@@ -11,12 +11,30 @@ that is not on `main` and then runs these steps in order:
 
 1. Deploys the email, sign-in, database, API and scheduled-job stacks.
 2. Builds the web app and deploys the website.
-3. Takes an on-demand AWS Backup of the prod database (`scripts/backup-now.sh prod`) and waits
+3. Wakes the prod database (`pnpm wake --stage prod`): one connection and one query that
+   reads nothing and changes nothing. See "An idle database" below.
+4. Takes an on-demand AWS Backup of the prod database (`scripts/backup-now.sh prod`) and waits
    for it to complete.
-4. Runs the database migrations.
-5. Checks that the site loads and shows the sign-in form.
+5. Runs the database migrations.
+6. Checks that the site loads and shows the sign-in form.
 
 A step that fails stops the ones after it, so **no migration runs without a completed backup**.
+
+### An idle database
+
+Aurora DSQL goes **Idle**, then **Inactive**, when nothing has connected to it for a while, and
+AWS Backup refuses to back up a cluster in either state. Prod can go days without a connection, and
+the migrations, which connect, come after the backup. So the pipeline connects first:
+
+- The wake-up step fails the run if the cluster can't be reached, so nothing after it runs.
+- If a backup job still fails because the cluster is not active yet (the message says it is in
+  the "Idle" or "Inactive" state), the script tries again after 60 seconds, up to 5 attempts in
+  all. The log says why it is waiting. After the fifth the step fails and says so.
+- Any other backup failure stops at once, as below.
+- Dev is not woken: it is used daily and takes no backup.
+
+A tag's run uses the workflow file as it was at the tag, so a change to these steps reaches prod
+with the first release tagged after it merges.
 
 ## Before tagging
 
@@ -60,7 +78,9 @@ The run stops before the migrations, so the database is unchanged. The new API a
 **already live** on the old database, and screens that need a new table will fail until the
 migrations run.
 
-1. Read the step's log for the job ID, then AWS Backup → Jobs → Backup jobs for the reason.
+1. Read the step's log for the job ID, then AWS Backup → Jobs → Backup jobs for the reason. If
+   the log says the cluster was still not active after 5 attempts, check the cluster's status
+   (Aurora DSQL → Clusters) and re-run once it shows Active.
 2. Fix the cause, then re-run the failed job (`gh run rerun <run id> --failed`). It deploys the
    same tag again and takes a new backup.
 3. Never skip the backup step, edit the script to ignore the state, or migrate by hand.

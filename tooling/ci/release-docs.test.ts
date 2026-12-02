@@ -47,6 +47,24 @@ describe('P2-12: docs/runbooks/release.md', () => {
   });
 });
 
+describe('P2-16: docs/runbooks/release.md on an idle cluster', () => {
+  const text = (): string => read('docs/runbooks/release.md');
+
+  it('P2-16: says an idle cluster needs a connection before a backup, and how the pipeline handles it', () => {
+    expect(text()).toMatch(/pnpm wake --stage prod/);
+    expect(text()).toMatch(/idle/i);
+    expect(text()).toMatch(/tries again/i);
+  });
+
+  it('P2-16: says the wake-up reads nothing', () => {
+    expect(text()).toMatch(/reads nothing/i);
+  });
+
+  it('P2-16: says a workflow fix reaches prod with the next release, not the tag it was found on', () => {
+    expect(text()).toMatch(/as it was at the tag/i);
+  });
+});
+
 describe('P2-12: the side-by-side comparison sheet', () => {
   const rows = (): string[][] =>
     read('docs/runbooks/side-by-side.csv')
