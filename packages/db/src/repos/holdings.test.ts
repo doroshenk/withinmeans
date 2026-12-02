@@ -200,17 +200,18 @@ describe('P3-01 holdings repository', () => {
 
   it('does not find another household’s holding, or an unknown one', async () => {
     const attempts = [
-      holdings.update(t.db, A.ctx(), B.holdingId, { priceCents: 1 }, TODAY),
-      holdings.update(
-        t.db,
-        A.ctx(),
-        '99999999-9999-4999-8999-999999999999',
-        { priceCents: 1 },
-        TODAY,
-      ),
-      holdings.remove(t.db, A.ctx(), B.holdingId),
+      () => holdings.update(t.db, A.ctx(), B.holdingId, { priceCents: 1 }, TODAY),
+      () =>
+        holdings.update(
+          t.db,
+          A.ctx(),
+          '99999999-9999-4999-8999-999999999999',
+          { priceCents: 1 },
+          TODAY,
+        ),
+      () => holdings.remove(t.db, A.ctx(), B.holdingId),
     ];
-    for (const attempt of attempts) await expect(attempt).rejects.toBeInstanceOf(NotFound);
+    for (const attempt of attempts) await expect(attempt()).rejects.toBeInstanceOf(NotFound);
     expect(await holdings.list(t.db, B.ctx())).toHaveLength(1);
   });
 
