@@ -202,6 +202,32 @@ describe('P2-12: a failed backup stops the prod deploy', () => {
   });
 });
 
+describe('P2-16: an idle prod cluster is woken before the backup', () => {
+  const file = 'deploy.yml';
+  const wake = (): Step | undefined => steps(file)[at(file, 'pnpm wake')];
+
+  it('P2-16: the prod pipeline connects to the cluster before it takes the backup', () => {
+    expect(wake()?.run?.trim()).toBe('pnpm wake --stage prod');
+    expect(at(file, 'pnpm wake')).toBeLessThan(at(file, 'scripts/backup-now.sh'));
+    // After the deploy, so the cluster exists on the very first prod release.
+    expect(at(file, 'pnpm wake')).toBeGreaterThan(at(file, 'cdk deploy'));
+  });
+
+  it('P2-16: the wake-up step fails the run when the cluster cannot be reached', () => {
+    expect(wake()?.['continue-on-error']).toBeUndefined();
+    // The command's exit code is the step's: nothing after it on the line.
+    expect(wake()?.run).not.toMatch(/\|\||;|&|\|/);
+    expect(wake()?.if ?? '').not.toMatch(/always|failure|cancelled/);
+    // A failed step stops everything after it, so the backup and the migration never run.
+    const after = steps(file).slice(at(file, 'pnpm wake') + 1);
+    for (const step of after) expect(step.if ?? '').not.toMatch(/always|failure|cancelled/);
+  });
+
+  it('P2-16: the wake-up step does not run for dev', () => {
+    expect(wake()?.if).toBe("inputs.stage == 'prod'");
+  });
+});
+
 describe('P2-12: the deploy job outlasts the backup wait', () => {
   it('P2-12: a stuck backup fails by the script giving up, not by a cancelled run', () => {
     const job = Object.values(load('deploy.yml').jobs)[0];
