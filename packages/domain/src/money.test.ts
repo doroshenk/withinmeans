@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { addCents, assertCents, formatMoney, subCents, sumCents, percentOf } from './money';
+import {
+  addCents,
+  assertCents,
+  formatMoney,
+  percentOf,
+  permilleOf,
+  subCents,
+  sumCents,
+} from './money';
 
 const MINUS = '−';
 
@@ -106,5 +114,26 @@ describe('P1-12 percentOf', () => {
     expect(() => percentOf(1, 100.5)).toThrow(/whole must be an integer/);
     expect(() => percentOf(1, 0)).toThrow(/whole must be greater than zero/);
     expect(() => percentOf(1, -5)).toThrow(/whole must be greater than zero/);
+  });
+});
+
+describe('P3-01 permilleOf (tenths of a percent, halves rounded up)', () => {
+  it.each([
+    [1, 3, 333],
+    [2, 3, 667],
+    [1, 2000, 1],
+    [1, 2001, 0],
+    [0, 5, 0],
+    [5, 5, 1000],
+    [1_574_400, 6_617_124, 238],
+  ])('%d of %d is %d tenths of a percent', (part, whole, tenths) => {
+    expect(permilleOf(part, whole)).toBe(tenths);
+  });
+
+  it('needs a positive whole, in whole cents', () => {
+    expect(() => permilleOf(1, 0)).toThrow(RangeError);
+    expect(() => permilleOf(1, -5)).toThrow(RangeError);
+    expect(() => permilleOf(1.5, 5)).toThrow(RangeError);
+    expect(() => permilleOf(1, 5.5)).toThrow(RangeError);
   });
 });
