@@ -185,6 +185,33 @@ export interface OtherIncomeTable {
   created_at: Generated<Date>;
 }
 
+export interface HoldingsTable {
+  id: Generated<string>;
+  household_id: string;
+  /** 1 to 6 capital letters. */
+  ticker: string;
+  pay_frequency: 'daily' | 'weekly' | 'monthly' | 'none';
+  /** Millionths of a share. */
+  shares_micro: number;
+  price_cents: number;
+  /** 'YYYY-MM-DD'; null until a price is entered. */
+  price_updated_on: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface ShareTradesTable {
+  id: Generated<string>;
+  household_id: string;
+  /** 'YYYY-MM-DD' */
+  date: string;
+  ticker: string;
+  side: 'buy' | 'sell';
+  shares_micro: number;
+  price_cents: number;
+  total_cents: number;
+  created_at: Generated<Date>;
+}
+
 export interface SetupProgressTable {
   household_id: string;
   step: number;
@@ -209,6 +236,8 @@ export interface DB {
   other_income: OtherIncomeTable;
   credit_cards: CreditCardsTable;
   card_statements: CardStatementsTable;
+  holdings: HoldingsTable;
+  share_trades: ShareTradesTable;
 }
 
 export type Database = Kysely<DB>;

@@ -32,6 +32,15 @@ export function percentOf(part: Cents, whole: Cents): number {
   return Math.floor((part * 200 + whole) / (whole * 2));
 }
 
+/** `part` as tenths of a percent of `whole` (which must be positive), halves rounded up. */
+export function permilleOf(part: Cents, whole: Cents): number {
+  assertCents(part, 'part');
+  assertCents(whole, 'whole');
+  if (whole <= 0) throw new RangeError('whole must be greater than zero');
+  // Integer math: (part × 2000 + whole) ÷ (whole × 2), rounded down. BigInt keeps it exact.
+  return Number((BigInt(part) * 2000n + BigInt(whole)) / (BigInt(whole) * 2n));
+}
+
 const MINUS = '−';
 
 /**

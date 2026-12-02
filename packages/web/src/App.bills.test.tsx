@@ -13,6 +13,7 @@ import { paychecksPageStub } from './pages/paychecksPageStub';
 import { paychecksStub } from './pages/paychecksStub';
 import { recurringBillsStub } from './pages/recurringBillsStub';
 import { welcomeStub } from './pages/welcomeStub';
+import { holdingsStub } from './pages/holdingsStub';
 
 const member: MeResult = {
   user: { name: 'Sam', email: 'sam@example.com' },
@@ -45,6 +46,7 @@ function start() {
     ...paychecksPageStub,
     ...paychecksStub,
     ...welcomeStub,
+    ...holdingsStub,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
   };

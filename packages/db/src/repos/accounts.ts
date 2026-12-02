@@ -168,6 +168,16 @@ export const accounts = {
   async archive(db: Database, ctx: HouseholdContext, id: string): Promise<void> {
     assertCanWrite(ctx);
     await inTransaction(db, async (trx) => {
+      const found = await trx
+        .selectFrom('accounts')
+        .select('type')
+        .where('id', '=', id)
+        .where('household_id', '=', ctx.householdId)
+        .executeTakeFirst();
+      // Its cash and snapshots live in this one account: a second would orphan them.
+      if (found?.type === 'brokerage') {
+        throw new InvalidInput('The brokerage account stays; change its cash and holdings instead');
+      }
       const result = await trx
         .updateTable('accounts')
         .set({ archived_at: new Date(), is_primary_checking: false })

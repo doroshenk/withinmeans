@@ -32,7 +32,9 @@ export const householdExport = {
             | 'paychecks'
             | 'other_income'
             | 'credit_cards'
-            | 'card_statements',
+            | 'card_statements'
+            | 'holdings'
+            | 'share_trades',
         ) => trx.selectFrom(table).selectAll().where('household_id', '=', h).execute();
         // One at a time: a transaction has a single connection.
         return {
@@ -72,6 +74,8 @@ export const householdExport = {
           other_income: await all('other_income'),
           credit_cards: await all('credit_cards'),
           card_statements: await all('card_statements'),
+          holdings: await all('holdings'),
+          share_trades: await all('share_trades'),
         };
       },
       'repeatable read',

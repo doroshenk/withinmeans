@@ -1,6 +1,6 @@
+import type { HoldingPayFrequency } from './holdings';
 import { assertCents, formatMoney, subCents, wholeTimes, type Cents } from './money';
 
-export type HoldingPayFrequency = 'daily' | 'weekly' | 'monthly' | 'none';
 export type ReinvestBucket = 'reinvest_weekly' | 'reinvest_monthly';
 
 /** Spec §5.5: the pay frequencies each bucket buys from. */

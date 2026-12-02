@@ -1,3 +1,4 @@
+import { daysInMonth } from '@withinmeans/domain';
 import type { Transaction } from 'kysely';
 import { Conflict, InvalidInput, NotFound, type HouseholdContext } from '../context.js';
 import type { Database, DB } from '../db.js';
@@ -12,6 +13,14 @@ export function assertYm(ym: string, what = 'month'): void {
 
 export function assertDate(date: string): void {
   if (!DATE.test(date)) throw new InvalidInput('date must look like 2026-11-18');
+}
+
+/** A date that exists: 'YYYY-MM-DD' with a day the month has (so not 2026-02-30). */
+export function assertRealDate(date: string): void {
+  assertDate(date);
+  if (Number(date.slice(8)) > daysInMonth(date.slice(0, 7))) {
+    throw new InvalidInput('date must be a real day, like 2026-11-18');
+  }
 }
 
 export function assertCents(cents: number): void {

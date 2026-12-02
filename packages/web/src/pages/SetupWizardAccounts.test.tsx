@@ -9,6 +9,7 @@ import { paychecksStub } from './paychecksStub';
 import { recurringBillsStub } from './recurringBillsStub';
 import { SetupWizard, type SetupClient } from './SetupWizard';
 import { welcomeStub } from './welcomeStub';
+import { holdingsStub } from './holdingsStub';
 
 function fakeClient(accountCount: number) {
   const save = vi.fn((input: { step: number; status: 'done' | 'skipped' }) =>
@@ -22,6 +23,7 @@ function fakeClient(accountCount: number) {
     ...recurringBillsStub,
     ...paychecksStub,
     ...welcomeStub,
+    ...holdingsStub,
     ...accountsStub,
     setupAccounts: {
       query: () =>

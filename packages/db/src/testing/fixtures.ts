@@ -21,6 +21,12 @@ export interface Seeded {
   statementId: string;
   /** A second schedule, already stopped, with no paychecks. */
   stoppedScheduleId: string;
+  /** One holding, `<A or B>` repeated four times, and a buy of it. */
+  holdingId: string;
+  holdingTicker: string;
+  shareTradeId: string;
+  /** What the seeded buy cost: it is the household's brokerage cash, below zero. */
+  tradeTotalCents: number;
   inviteId: string;
   inviteToken: string;
   /** The one finished setup step seeded for this household (A: 1, B: 2). */
@@ -46,6 +52,8 @@ export const HOUSEHOLD_TABLES = [
   'other_income',
   'credit_cards',
   'card_statements',
+  'holdings',
+  'share_trades',
 ] as const;
 
 /**
@@ -81,9 +89,14 @@ export async function seedHousehold(db: Database, label: 'A' | 'B'): Promise<See
     cardId: randomUUID(),
     statementId: randomUUID(),
     stoppedScheduleId: randomUUID(),
+    holdingId: randomUUID(),
+    shareTradeId: randomUUID(),
     inviteId: randomUUID(),
     inviteToken: `token-${label}-${randomUUID()}`,
   };
+  const holdingTicker = label.repeat(4);
+  // A: 10 shares at $31.20 is $312.00. B: 20 shares at $12.34 is $246.80.
+  const tradeTotalCents = label === 'A' ? 31_200 : 24_680;
   const setupStep = label === 'A' ? 1 : 2;
   const ym = label === 'A' ? '2026-11' : '2026-10';
   const secret = `${label}-secret`;
@@ -284,10 +297,37 @@ export async function seedHousehold(db: Database, label: 'A' | 'B'): Promise<See
       .insertInto('setup_progress')
       .values({ household_id: h, step: setupStep, status: 'done' })
       .execute(),
+    db
+      .insertInto('holdings')
+      .values({
+        id: ids.holdingId,
+        household_id: h,
+        ticker: holdingTicker,
+        pay_frequency: 'weekly',
+        shares_micro: 144_665_000,
+        price_cents: 2_452,
+        price_updated_on: `${ym}-15`,
+      })
+      .execute(),
+    db
+      .insertInto('share_trades')
+      .values({
+        id: ids.shareTradeId,
+        household_id: h,
+        date: `${ym}-16`,
+        ticker: holdingTicker,
+        side: 'buy',
+        shares_micro: label === 'A' ? 10_000_000 : 20_000_000,
+        price_cents: label === 'A' ? 3_120 : 1_234,
+        total_cents: tradeTotalCents,
+      })
+      .execute(),
   ]);
   return {
     label,
     ...ids,
+    holdingTicker,
+    tradeTotalCents,
     setupStep,
     ym,
     ctx: (role = 'owner') => ({ householdId: h, userId: ids.userId, role }),
