@@ -2667,6 +2667,12 @@ button.category-swatch {
 }
 
 @media (max-width: 767px) {
+  .brokerage > .card-head,
+  .trade-form > .card-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .holdings-totals {
     justify-content: flex-start;
   }
