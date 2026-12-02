@@ -21,3 +21,4 @@ export * from './billsPage';
 export * from './creditCards';
 export * from './quickAdd';
 export * from './holdings';
+export * from './reinvest';
