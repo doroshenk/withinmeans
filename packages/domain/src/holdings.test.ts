@@ -201,6 +201,14 @@ describe('P3-01 brokerage value (spec §5.8)', () => {
     expect(summary.holdingsCents).toBe(1_574_400);
   });
 
+  it('with only unpriced holdings there is nothing to divide: every share is 0%', () => {
+    const summary = brokerageSummary([holding('NEW', 'none', 10_000_000, 0)], 100);
+
+    expect(summary.holdingsCents).toBe(0);
+    expect(summary.totalCents).toBe(100);
+    expect(summary.rows[0]?.shareTenths).toBe(0);
+  });
+
   it.each([
     [0, '0.0%'],
     [1, '0.1%'],
@@ -387,6 +395,10 @@ describe('P3-01 a buy or sell (spec §5.8, design/Accounts.png)', () => {
     expect(tradeDraftError({ ...draft, sharesText: '0' })).toBe('Enter the number of shares.');
     expect(tradeDraftError({ ...draft, priceText: '' })).toBe('Enter the price per share.');
     expect(tradeDraftError({ ...draft, priceText: '0' })).toBe('Enter the price per share.');
+    expect(tradeDraftError({ ...draft, priceText: '1,000,000' })).toBeUndefined();
+    expect(tradeDraftError({ ...draft, priceText: '1,000,000.01' })).toBe(
+      'Enter a price of $1,000,000 or less.',
+    );
     expect(tradeDraftError({ ...draft, date: '2026-02-30' })).toBe('Pick the date of the trade.');
     expect(tradeDraftError({ ...draft, date: '' })).toBe('Pick the date of the trade.');
   });
