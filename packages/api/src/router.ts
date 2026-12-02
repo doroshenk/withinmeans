@@ -2,6 +2,11 @@ import { initTRPC, TRPCError } from '@trpc/server';
 import {
   acceptInviteInput,
   addAccountInput,
+  addHoldingInput,
+  recordShareTradeInput,
+  removeHoldingInput,
+  saveBrokerageCashInput,
+  updateHoldingInput,
   addRecurringBillInput,
   endRecurringBillInput,
   restartRecurringBillInput,
@@ -60,6 +65,14 @@ import {
   updateBill,
 } from './bills.js';
 import type { Context } from './context.js';
+import {
+  addHolding,
+  holdingsPage,
+  recordShareTrade,
+  removeHolding,
+  saveBrokerageCash,
+  updateHolding,
+} from './holdings.js';
 import {
   addCreditCard,
   listCreditCards,
@@ -343,6 +356,32 @@ export const appRouter = t.router({
   removeBill: writeProcedure
     .input(removeBillInput)
     .mutation(({ ctx, input }) => removeBill(ctx, input)),
+
+  /** Spec §5.8, §6.5: the brokerage holdings and cash. */
+  holdingsPage: memberProcedure.query(({ ctx }) => holdingsPage(ctx)),
+
+  addHolding: writeProcedure
+    .input(addHoldingInput)
+    .mutation(({ ctx, input }) => addHolding(ctx, input)),
+
+  /** Fixes a share count or a price directly. */
+  updateHolding: writeProcedure
+    .input(updateHoldingInput)
+    .mutation(({ ctx, input }) => updateHolding(ctx, input)),
+
+  removeHolding: writeProcedure
+    .input(removeHoldingInput)
+    .mutation(({ ctx, input }) => removeHolding(ctx, input)),
+
+  /** Spec §5.8: a buy or sell. Shares, cash and the trade change together. */
+  recordShareTrade: writeProcedure
+    .input(recordShareTradeInput)
+    .mutation(({ ctx, input }) => recordShareTrade(ctx, input)),
+
+  /** Spec §3 step 7: the brokerage cash as of today. */
+  saveBrokerageCash: writeProcedure
+    .input(saveBrokerageCashInput)
+    .mutation(({ ctx, input }) => saveBrokerageCash(ctx, input)),
 
   /** Spec §3 step 6: the cards still in use. */
   creditCards: memberProcedure.query(({ ctx }) => listCreditCards(ctx)),

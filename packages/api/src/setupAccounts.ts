@@ -27,13 +27,16 @@ export async function listSetupAccounts(ctx: Ctx): Promise<SetupAccountsView> {
   ]);
   if (household === undefined) throw new Error('Household not found');
   return {
-    accounts: rows.map((a) => ({
-      id: a.id,
-      name: a.name,
-      type: a.type,
-      balanceCents: a.balance_cents,
-      isPrimaryChecking: a.is_primary_checking,
-    })),
+    // The brokerage account has its own step: it is not a bank account.
+    accounts: rows
+      .filter((a) => a.type !== 'brokerage')
+      .map((a) => ({
+        id: a.id,
+        name: a.name,
+        type: a.type,
+        balanceCents: a.balance_cents,
+        isPrimaryChecking: a.is_primary_checking,
+      })),
     cushionCents: Number(household.cushion_cents),
   };
 }
@@ -59,6 +62,9 @@ export const saveCushion = (ctx: Ctx, input: { cushionCents: number }) =>
 
 /** Spec §3 step 2: the step cannot be finished without at least one account. */
 export async function requireAccounts(ctx: Ctx): Promise<void> {
-  const message = setupAccountsError((await accounts.list(ctx.db, ctx.household)).length);
+  const bankAccounts = (await accounts.list(ctx.db, ctx.household)).filter(
+    (a) => a.type !== 'brokerage',
+  );
+  const message = setupAccountsError(bankAccounts.length);
   if (message !== undefined) throw new TRPCError({ code: 'CONFLICT', message });
 }
