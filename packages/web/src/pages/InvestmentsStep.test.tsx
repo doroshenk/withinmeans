@@ -29,7 +29,7 @@ const DATA: HoldingsData = {
 };
 
 function fakeClient(initial: HoldingsData = DATA, options: { failAdd?: boolean } = {}) {
-  let data = structuredClone(initial);
+  const data = structuredClone(initial);
   const calls = { add: vi.fn(), remove: vi.fn(), cash: vi.fn() };
   const client: HoldingsClient = {
     holdingsPage: { query: () => Promise.resolve(structuredClone(data)) },

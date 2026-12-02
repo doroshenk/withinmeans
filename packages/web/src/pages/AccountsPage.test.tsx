@@ -37,7 +37,7 @@ const SEEDED: HoldingsData = {
 
 /** A fake API that remembers what it was told, like the real one. */
 function fakeClient(initial: HoldingsData = SEEDED, options: { fail?: boolean } = {}) {
-  let data = structuredClone(initial);
+  const data = structuredClone(initial);
   const calls = {
     add: vi.fn(),
     update: vi.fn(),
