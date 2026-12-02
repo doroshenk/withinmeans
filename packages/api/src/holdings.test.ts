@@ -249,3 +249,28 @@ describe('P3-01 holdings API', () => {
     expect(logged.join('')).not.toMatch(/Cents|780/);
   });
 });
+
+describe('P3-01 the brokerage account is not a bank account (setup step 2)', () => {
+  it('is not listed among the bank accounts, though it holds cash', async () => {
+    const owner = await caller('sub-owner');
+    await owner.addAccount({ name: 'Everyday checking', type: 'checking', balanceCents: 114_012 });
+
+    await owner.saveBrokerageCash({ cashCents: 15_445 });
+
+    const { accounts } = await owner.setupAccounts();
+    expect(accounts.map((a) => a.name)).toEqual(['Everyday checking']);
+  });
+
+  it('does not count as the bank account that step 2 needs', async () => {
+    const owner = await caller('sub-owner');
+    await owner.saveBrokerageCash({ cashCents: 15_445 });
+
+    await expect(owner.saveSetupStep({ step: 2, status: 'done' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+      message: 'Add at least one account.',
+    });
+
+    await owner.addAccount({ name: 'Everyday checking', type: 'checking', balanceCents: 1 });
+    await expect(owner.saveSetupStep({ step: 2, status: 'done' })).resolves.toBeTruthy();
+  });
+});
