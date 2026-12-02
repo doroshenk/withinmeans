@@ -245,6 +245,7 @@ describe('P1-08 setup wizard', () => {
       ...recurringBillsStub,
       ...paychecksStub,
       ...welcomeStub,
+      ...holdingsStub,
       setupProgress: { query: () => Promise.reject(new Error('boom')) },
       saveSetupStep: { mutate: vi.fn() },
     };
@@ -440,9 +441,17 @@ describe('P1-13 setup step 9: review and finish', () => {
   });
 
   it('reopening a finished setup does not land on a coming-soon step', async () => {
-    open(fakeClient([1, 2, 3, 4, 5, 6, 9].map((step) => ({ step, status: 'done' }) as Row)).client);
+    open(
+      fakeClient([1, 2, 3, 4, 5, 6, 7, 9].map((step) => ({ step, status: 'done' }) as Row)).client,
+    );
 
     expect(await screen.findByText('Step 9 of 9')).toBeInTheDocument();
+  });
+
+  it('P3-01: reopening a finished setup lands on step 7 if it was never answered', async () => {
+    open(fakeClient([1, 2, 3, 4, 5, 6, 9].map((step) => ({ step, status: 'done' }) as Row)).client);
+
+    expect(await screen.findByText('Step 7 of 9')).toBeInTheDocument();
   });
 
   it('P2-07: reopening a finished setup lands on step 6 if it was never answered', async () => {
