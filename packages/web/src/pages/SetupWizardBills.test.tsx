@@ -9,6 +9,7 @@ import { paychecksStub } from './paychecksStub';
 import { recurringBillsStub } from './recurringBillsStub';
 import { SetupWizard, type SetupClient } from './SetupWizard';
 import { welcomeStub } from './welcomeStub';
+import { holdingsStub } from './holdingsStub';
 
 function open() {
   const save = vi.fn((input: { step: number; status: 'done' | 'skipped' }) =>
@@ -20,6 +21,7 @@ function open() {
     },
     saveSetupStep: { mutate: save },
     ...welcomeStub,
+    ...holdingsStub,
     ...accountsStub,
     ...cardsStub,
     ...categoriesStub,

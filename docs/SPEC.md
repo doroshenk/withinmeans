@@ -170,7 +170,8 @@ PaySchedule      id, name, frequency(weekly|biweekly|semimonthly|monthly), ancho
 Paycheck         id, schedule_id, expected_date, expected_cents, received_date?, received_cents?   -- generated per month
 OtherIncome      id, date, source, type(side_work|sale|refund|gift|bonus|other), amount_cents, account_id, note?   -- one-time income
 
-Holding          id, ticker(upper), pay_frequency(daily|weekly|monthly|none), shares(decimal 6dp), price_cents, price_updated_at
+Holding          id, ticker(upper, 1-6 letters), pay_frequency(daily|weekly|monthly|none), shares(decimal 6dp), price_cents, price_updated_on(date)
+                 -- shares are stored as whole millionths of a share; price_updated_on is the date the price was typed in (empty: never)
 ShareTrade       id, date, ticker, side(buy|sell), shares, price_cents, total_cents   -- changes Holding.shares and brokerage cash
 
 OptionTrade      id, ticker, kind(put|call), strike_cents, expiration, contracts, open_date, premium_cents,
@@ -295,8 +296,10 @@ Trend: % of recurring total covered, per month of the year.
   - (a) log the gap as a one-time bill or one-time income;
   - (b) just accept the new balance.
 - **Brokerage value** = Σ shares × price + brokerage cash.
-  - Brokerage cash = last cash snapshot + reinvest moves in − buys + sells since that snapshot.
-  - The buy/sell form warns when a buy costs more than the cash in brokerage.
+  - Brokerage cash = last cash snapshot + reinvest moves in − buys + sells since that snapshot. A trade is "since" the snapshot if it is dated a later day, or the same day but saved after the cash was entered.
+  - The buy/sell form warns when a buy costs more than the cash in brokerage. The buy still goes ahead, and the cash can go below zero.
+  - Each holding's value is shares × price, rounded to the cent (halves up); the holdings total is the sum of those.
+  - The brokerage account is made when the cash is first entered. It is not a bank account: setup step 2 neither lists it nor counts it.
 - **Checking forecast** for each day to the end of the month, plus 2 weeks:
   - Start from today's checking balance.
   - Add expected paychecks on their dates and any one-time income.

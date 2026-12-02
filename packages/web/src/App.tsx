@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { AcceptInviteInput, InvitePartnerInput, SignUpInput } from '@withinmeans/domain';
 import type { AuthClient } from './auth/types';
 import { Accept, type InviteDetails } from './pages/Accept';
+import { AccountsPage } from './pages/AccountsPage';
 import { BillsPage } from './pages/BillsPage';
 import type { BillsPageClient } from './pages/bills/types';
 import { ForgotPassword } from './pages/ForgotPassword';
@@ -45,7 +46,8 @@ type View =
   | 'setup'
   | 'bills'
   | 'recurring'
-  | 'paychecks';
+  | 'paychecks'
+  | 'accounts';
 
 /** The pages that exist so far; later tickets add theirs. */
 const PAGES: Partial<Record<Route, View>> = {
@@ -53,6 +55,7 @@ const PAGES: Partial<Record<Route, View>> = {
   bills: 'bills',
   recurring: 'recurring',
   paychecks: 'paychecks',
+  accounts: 'accounts',
 };
 
 /** The secret from an invite link (`/accept?token=…`); undefined on any other page. */
@@ -127,7 +130,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
   if (view === 'setup') {
     return <SetupPage client={client} onExit={() => setView('hello')} {...account} />;
   }
-  if (view === 'bills' || view === 'recurring' || view === 'paychecks') {
+  if (view === 'bills' || view === 'recurring' || view === 'paychecks' || view === 'accounts') {
     const month = target.ym === undefined ? {} : { initialYm: target.ym };
     return withQuickAdd(
       <MemberScreen client={client} route={view} onNavigate={navigate} {...account}>
@@ -136,6 +139,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
         )}
         {view === 'recurring' && <RecurringPage client={client} />}
         {view === 'paychecks' && <PaychecksPage key={target.visit} client={client} {...month} />}
+        {view === 'accounts' && <AccountsPage client={client} />}
       </MemberScreen>,
     );
   }

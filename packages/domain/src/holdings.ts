@@ -252,10 +252,14 @@ export function priceUpdatedText(updatedOn: string | null, today: string): strin
   return days === 1 ? 'Updated yesterday' : `Updated ${days} days ago`;
 }
 
-const tickerInput = z
-  .string()
-  .refine((value) => normalizeTicker(value) !== undefined, { message: TICKER_MESSAGE })
-  .transform((value) => normalizeTicker(value) ?? value);
+const tickerInput = z.string().transform((value, ctx) => {
+  const stored = normalizeTicker(value);
+  if (stored === undefined) {
+    ctx.addIssue({ code: 'custom', message: TICKER_MESSAGE });
+    return z.NEVER;
+  }
+  return stored;
+});
 const sharesInput = z.number().int().min(0).max(MAX_SHARES_MICRO);
 const priceInput = z.number().int().min(0).max(MAX_SHARE_PRICE_CENTS);
 

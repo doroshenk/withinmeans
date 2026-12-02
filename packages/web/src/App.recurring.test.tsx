@@ -13,6 +13,7 @@ import { paychecksPageStub } from './pages/paychecksPageStub';
 import { paychecksStub } from './pages/paychecksStub';
 import { recurringBillsStub } from './pages/recurringBillsStub';
 import { welcomeStub } from './pages/welcomeStub';
+import { holdingsStub } from './pages/holdingsStub';
 
 function start(me: () => Promise<MeResult>) {
   const auth: AuthClient = {
@@ -40,6 +41,7 @@ function start(me: () => Promise<MeResult>) {
     ...paychecksPageStub,
     ...paychecksStub,
     ...welcomeStub,
+    ...holdingsStub,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
   };

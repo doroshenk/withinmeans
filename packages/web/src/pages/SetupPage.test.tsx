@@ -7,6 +7,7 @@ import { categoriesStub } from './categoriesStub';
 import { paychecksStub } from './paychecksStub';
 import { recurringBillsStub } from './recurringBillsStub';
 import { welcomeStub } from './welcomeStub';
+import { holdingsStub } from './holdingsStub';
 import { SetupPage } from './SetupPage';
 
 function client(me: Promise<MeResult>) {
@@ -17,6 +18,7 @@ function client(me: Promise<MeResult>) {
     ...recurringBillsStub,
     ...paychecksStub,
     ...welcomeStub,
+    ...holdingsStub,
     me: { query: () => me },
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: vi.fn() },
