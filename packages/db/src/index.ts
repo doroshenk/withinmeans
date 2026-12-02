@@ -13,11 +13,13 @@ export { lintMigration, type Violation } from './lint/migrationLinter.js';
 export { migrate } from './migrate.js';
 export { accounts, type Account } from './repos/accounts.js';
 export { balanceSnapshots, type BalanceSnapshot } from './repos/balanceSnapshots.js';
+export { brokerage, type BrokerageCash } from './repos/brokerage.js';
 export { bills, type Bill, type BillChange, type ListedBill, type NewBill } from './repos/bills.js';
 export { cardStatements, type CardStatement, type NewStatement } from './repos/cardStatements.js';
 export { categories, type Category } from './repos/categories.js';
 export { creditCards, type CreditCard, type NewCreditCard } from './repos/creditCards.js';
 export { householdExport, type HouseholdTables } from './repos/householdExport.js';
+export { holdings, type Holding, type HoldingChange, type NewHolding } from './repos/holdings.js';
 export { households } from './repos/households.js';
 export { identity, type Identity } from './repos/identity.js';
 export { invites, type Invite, type NewInvite } from './repos/invites.js';
@@ -32,6 +34,7 @@ export {
   type NewRecurringBill,
   type RecurringBill,
 } from './repos/recurringBills.js';
+export { shareTrades, type NewShareTrade, type ShareTrade } from './repos/shareTrades.js';
 export { withRetry, type RetryOptions } from './retry.js';
 export { signUp, type NewHousehold } from './repos/signUp.js';
 export { acceptInvite, type AcceptInput, type InvitePreview } from './repos/acceptInvite.js';

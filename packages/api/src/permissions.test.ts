@@ -53,6 +53,11 @@ const WRITE_PROCEDURES = [
   'saveCardStatement',
   'markCardPaid',
   'unmarkCardPaid',
+  'addHolding',
+  'updateHolding',
+  'removeHolding',
+  'recordShareTrade',
+  'saveBrokerageCash',
 ] as const;
 
 /** Mutations that need no membership: anyone may call them (the token or the new login is the credential). */

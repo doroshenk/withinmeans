@@ -7,9 +7,11 @@ import { createTestDb, type TestDb } from '../testing/harness.js';
 import { accounts } from './accounts.js';
 import { balanceSnapshots } from './balanceSnapshots.js';
 import { bills } from './bills.js';
+import { brokerage } from './brokerage.js';
 import { cardStatements } from './cardStatements.js';
 import { categories } from './categories.js';
 import { creditCards } from './creditCards.js';
+import { holdings } from './holdings.js';
 import { householdExport } from './householdExport.js';
 import { invites } from './invites.js';
 import { memberships } from './memberships.js';
@@ -20,6 +22,7 @@ import { paychecks } from './paychecks.js';
 import { paySchedules } from './paySchedules.js';
 import { recurringBills } from './recurringBills.js';
 import { setupProgress } from './setupProgress.js';
+import { shareTrades } from './shareTrades.js';
 
 /**
  * The isolation suite (P1-01). Every function of every new repository is listed here once:
@@ -61,6 +64,68 @@ const markSeededCardPaid = (db: TestDb['db'], t: Seeded) =>
   cardStatements.markPaid(db, t.ctx(), t.cardId, t.ym, 80_000, new Date('2026-11-18T12:00:00Z'));
 
 const cases: Case[] = [
+  {
+    name: 'holdings.list',
+    write: false,
+    marker: (t) => t.holdingTicker,
+    run: (db, ctx) => holdings.list(db, ctx),
+  },
+  {
+    name: 'holdings.add',
+    write: true,
+    run: (db, ctx) =>
+      holdings.add(db, ctx, {
+        ticker: 'NEWB',
+        payFrequency: 'weekly',
+        sharesMicro: 1_000_000,
+        priceCents: 100,
+        today: '2026-11-18',
+      }),
+  },
+  {
+    name: 'holdings.update',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) => holdings.update(db, ctx, t.holdingId, { priceCents: 999 }, '2026-11-18'),
+  },
+  {
+    name: 'holdings.remove',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) => holdings.remove(db, ctx, t.holdingId),
+  },
+  {
+    name: 'shareTrades.list',
+    write: false,
+    marker: (t) => t.holdingTicker,
+    run: (db, ctx) => shareTrades.list(db, ctx),
+  },
+  {
+    name: 'shareTrades.record',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) =>
+      shareTrades.record(db, ctx, {
+        ticker: t.holdingTicker,
+        side: 'buy',
+        date: '2026-11-18',
+        sharesMicro: 1_000_000,
+        priceCents: 500,
+        today: '2026-11-18',
+      }),
+  },
+  {
+    name: 'brokerage.get',
+    write: false,
+    // The seeded buy is the household's only cash movement, so its cost is its cash.
+    marker: (t) => String(t.tradeTotalCents),
+    run: (db, ctx) => brokerage.get(db, ctx),
+  },
+  {
+    name: 'brokerage.setCash',
+    write: true,
+    run: (db, ctx) => brokerage.setCash(db, ctx, 5_000, '2026-11-18'),
+  },
   { name: 'creditCards.list', write: false, run: (db, ctx) => creditCards.list(db, ctx) },
   {
     name: 'creditCards.create',
@@ -610,6 +675,9 @@ describe('P1-01 isolation: coverage of the table', () => {
       otherIncome,
       setupProgress,
       householdExport,
+      holdings,
+      shareTrades,
+      brokerage,
     };
     const everyFunction = Object.entries(repos).flatMap(([repo, fns]) =>
       Object.keys(fns).map((fn) => `${repo}.${fn}`),

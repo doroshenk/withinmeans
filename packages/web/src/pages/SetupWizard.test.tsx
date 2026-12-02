@@ -5,6 +5,7 @@ import { RoleProvider, type Role } from '../permissions';
 import { accountsStub } from './accountsStub';
 import { cardsStub } from './cardsStub';
 import { categoriesStub } from './categoriesStub';
+import { holdingsStub } from './holdingsStub';
 import { paychecksStub } from './paychecksStub';
 import { recurringBillsStub } from './recurringBillsStub';
 import { welcomeStub } from './welcomeStub';
@@ -33,6 +34,7 @@ function fakeClient(initial: Row[] = []) {
     ...recurringBillsStub,
     ...paychecksStub,
     ...welcomeStub,
+    ...holdingsStub,
   };
   return { client, save };
 }
@@ -141,7 +143,7 @@ describe('P1-08 setup wizard', () => {
     const { user } = open(fakeClient().client);
     await screen.findByText('Step 1 of 9');
 
-    await user.click(stepButton(/^Investments/));
+    await user.click(stepButton(/^Where income goes/));
 
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
   });
@@ -398,7 +400,7 @@ describe('P1-13 setup step 9: review and finish', () => {
       ['Bill categories', 'Not started', 'Finish this'],
       ['Recurring bills', 'Not started', 'Finish this'],
       ['Credit cards', 'Skipped', 'Add now'],
-      ['Investments', 'Coming soon', 'Add now'],
+      ['Investments', 'Done', 'Edit'],
       ['Where income goes', 'Coming soon', 'Finish this'],
     ] as const;
     for (const [title, status, action] of expected) {
@@ -409,25 +411,11 @@ describe('P1-13 setup step 9: review and finish', () => {
   });
 
   it('a coming-soon step never shows as done in the stepper or the count', async () => {
-    await openReview(saved);
+    await openReview([...saved, { step: 8, status: 'done' }]);
 
-    expect(stepButton(/^Investments/)).not.toHaveTextContent('Done');
-    expect(stepButton(/^Investments/)).toHaveTextContent('Holdings and current prices');
-    expect(screen.getByText('1 of 9 steps done')).toBeInTheDocument();
-  });
-
-  it('an optional coming-soon step can be skipped or passed, never saved as done', async () => {
-    const { client, save } = fakeClient();
-    const { user } = open(client);
-    await screen.findByText('Step 1 of 9');
-    await user.click(stepButton(/^Investments/));
-
-    expect(screen.queryByRole('button', { name: 'Save & continue' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Skip for now' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Next →' }));
-
-    expect(screen.getByText('Step 8 of 9')).toBeInTheDocument();
-    expect(save).not.toHaveBeenCalled();
+    expect(stepButton(/^Where income goes/)).not.toHaveTextContent('Done');
+    expect(stepButton(/^Where income goes/)).toHaveTextContent('Your starting splits');
+    expect(screen.getByText('2 of 9 steps done')).toBeInTheDocument();
   });
 
   it('the required coming-soon step 8 moves on to Review without saving', async () => {
