@@ -15,6 +15,7 @@
     "e2e": "playwright test",
     "format": "prettier --write .",
     "migrate": "pnpm --filter @withinmeans/db migrate",
+    "wake": "pnpm --filter @withinmeans/db wake",
     "seed:dev": "pnpm --filter @withinmeans/db seed --stage dev"
   },
   "devDependencies": {

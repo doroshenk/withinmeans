@@ -11,7 +11,7 @@ export interface MigrateCliDeps {
 }
 
 /** True only inside GitHub Actions on a `v*` tag run, i.e. the prod deploy workflow. */
-function isTagWorkflow(env: MigrateCliDeps['env']): boolean {
+export function isTagWorkflow(env: MigrateCliDeps['env']): boolean {
   return env['GITHUB_ACTIONS'] === 'true' && (env['GITHUB_REF'] ?? '').startsWith('refs/tags/v');
 }
 

@@ -2,7 +2,7 @@ name: Deploy a stage
 
 # Shared by deploy-dev.yml (merge to main) and deploy-prod.yml (a v* tag). Not run on its own.
 # Order matters: infrastructure first, then the web app (it needs the Cognito IDs), then a
-# backup (prod only) and the database migrations, then a smoke test of the live site.
+# wake-up and backup (prod only) and the database migrations, then a smoke test of the live site.
 on:
   workflow_call:
     inputs:
@@ -68,6 +68,13 @@ jobs:
           pnpm --filter @withinmeans/infra exec cdk deploy WebStack-${{ inputs.stage }} \
             --context stage=${{ inputs.stage }} --context certificateArn=$CERTIFICATE_ARN \
             --require-approval never
+
+      # Prod only: AWS Backup refuses an Aurora DSQL cluster that has been idle, and prod can go days without a
+      # connection. This connects once (a query that reads nothing) so the backup below finds it Active. It fails
+      # the run if the cluster can't be reached.
+      - name: Wake the database
+        if: inputs.stage == 'prod'
+        run: pnpm wake --stage prod
 
       # Prod only: a recovery point of the database before anything changes (ADR 0014). After the deploy so the
       # cluster exists on the very first prod release.

@@ -20,6 +20,7 @@ export default defineConfig({
         'src/cli/migrate.ts',
         // The command wiring: AWS calls only.
         'src/cli/seed.ts',
+        'src/cli/wake.ts',
         'src/cli/lookupClusterEndpoint.ts',
       ],
       thresholds: { lines: 95, statements: 95, functions: 95, branches: 90 },
