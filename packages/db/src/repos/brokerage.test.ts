@@ -87,6 +87,36 @@ describe('P3-01 brokerage cash (spec §5.8)', () => {
     expect((await brokerage.get(t.db, A.ctx())).cashCents).toBe(102_500);
   });
 
+  it('a trade of the snapshot’s own day counts if it was recorded after the cash was entered', async () => {
+    await brokerage.setCash(t.db, A.ctx(), 100_000, '2026-11-17');
+
+    await shareTrades.record(t.db, A.ctx(), {
+      ticker: 'AAAA',
+      side: 'buy',
+      date: '2026-11-17',
+      sharesMicro: 1_000_000,
+      priceCents: 2_500,
+      today: '2026-11-17',
+    });
+
+    expect((await brokerage.get(t.db, A.ctx())).cashCents).toBe(100_000 - 2_500);
+  });
+
+  it('a trade of the snapshot’s own day recorded before the cash was entered is already in it', async () => {
+    await shareTrades.record(t.db, A.ctx(), {
+      ticker: 'AAAA',
+      side: 'buy',
+      date: '2026-11-17',
+      sharesMicro: 1_000_000,
+      priceCents: 2_500,
+      today: '2026-11-17',
+    });
+
+    await brokerage.setCash(t.db, A.ctx(), 100_000, '2026-11-17');
+
+    expect((await brokerage.get(t.db, A.ctx())).cashCents).toBe(100_000);
+  });
+
   it('uses the newest snapshot', async () => {
     await brokerage.setCash(t.db, A.ctx(), 100_000, '2026-11-10');
     await brokerage.setCash(t.db, A.ctx(), 5_000, '2026-11-20');

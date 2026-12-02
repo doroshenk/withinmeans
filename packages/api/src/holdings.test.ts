@@ -154,10 +154,8 @@ describe('P3-01 holdings API', () => {
     expect((await owner.holdingsPage()).holdings[0]).toMatchObject({ priceCents: 900 });
   });
 
-  it('the cash entered is as of today', async () => {
+  it('cash entered after a trade of the same day already includes it', async () => {
     const owner = await caller('sub-owner');
-
-    await owner.saveBrokerageCash({ cashCents: 15_445 });
     await owner.addHolding(cony);
     await owner.recordShareTrade({
       ticker: 'CONY',
@@ -167,7 +165,8 @@ describe('P3-01 holdings API', () => {
       priceCents: 780,
     });
 
-    // A trade dated today is after nothing: the cash was entered as of today, so it counts it.
+    await owner.saveBrokerageCash({ cashCents: 15_445 });
+
     expect((await owner.holdingsPage()).cashCents).toBe(15_445);
   });
 

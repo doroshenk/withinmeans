@@ -212,15 +212,21 @@ describe('P3-01 brokerage value (spec §5.8)', () => {
 });
 
 describe('P3-01 brokerage cash (spec §5.8)', () => {
-  const trade = (date: string, side: 'buy' | 'sell', totalCents: number) => ({
+  const trade = (
+    date: string,
+    side: 'buy' | 'sell',
+    totalCents: number,
+    recordedAt = `${date}T15:00:00Z`,
+  ) => ({ date, side, totalCents, recordedAt });
+  const snapshot = (balanceCents: number, date: string, recordedAt = `${date}T12:00:00Z`) => ({
+    balanceCents,
     date,
-    side,
-    totalCents,
+    recordedAt,
   });
 
   it('is the last cash snapshot, less buys and plus sells made after it', () => {
     const cash = brokerageCashCents({
-      snapshot: { balanceCents: 15_445, date: '2026-11-18' },
+      snapshot: snapshot(15_445, '2026-11-18'),
       trades: [
         trade('2026-11-19', 'buy', 3_120),
         trade('2026-11-20', 'sell', 1_000),
@@ -231,10 +237,31 @@ describe('P3-01 brokerage cash (spec §5.8)', () => {
     expect(cash).toBe(15_445 - 3_120 + 1_000 - 500);
   });
 
-  it('ignores trades on or before the snapshot’s date: it already counts them', () => {
+  it('ignores trades dated before the snapshot: it already counts them', () => {
     const cash = brokerageCashCents({
-      snapshot: { balanceCents: 15_445, date: '2026-11-18' },
-      trades: [trade('2026-11-17', 'buy', 9_999), trade('2026-11-18', 'sell', 9_999)],
+      snapshot: snapshot(15_445, '2026-11-18'),
+      trades: [trade('2026-11-17', 'buy', 9_999), trade('2026-11-10', 'sell', 9_999)],
+    });
+
+    expect(cash).toBe(15_445);
+  });
+
+  it('a trade of the snapshot’s own day counts if it was recorded after the cash was entered', () => {
+    const cash = brokerageCashCents({
+      snapshot: snapshot(15_445, '2026-11-18', '2026-11-18T12:00:00Z'),
+      trades: [trade('2026-11-18', 'buy', 3_120, '2026-11-18T12:00:01Z')],
+    });
+
+    expect(cash).toBe(15_445 - 3_120);
+  });
+
+  it('a trade of the snapshot’s own day recorded before the cash was entered is already in it', () => {
+    const cash = brokerageCashCents({
+      snapshot: snapshot(15_445, '2026-11-18', '2026-11-18T12:00:00Z'),
+      trades: [
+        trade('2026-11-18', 'buy', 3_120, '2026-11-18T11:59:59Z'),
+        trade('2026-11-18', 'sell', 3_120, '2026-11-18T12:00:00Z'),
+      ],
     });
 
     expect(cash).toBe(15_445);
@@ -253,7 +280,7 @@ describe('P3-01 brokerage cash (spec §5.8)', () => {
   it('can go below zero: a buy above the cash is only warned about', () => {
     expect(
       brokerageCashCents({
-        snapshot: { balanceCents: 1_000, date: '2026-11-18' },
+        snapshot: snapshot(1_000, '2026-11-18'),
         trades: [trade('2026-11-19', 'buy', 3_000)],
       }),
     ).toBe(-2_000);
