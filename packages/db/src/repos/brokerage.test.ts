@@ -155,3 +155,20 @@ describe('P3-01 brokerage cash (spec §5.8)', () => {
     expect(await brokerageAccounts()).toEqual([]);
   });
 });
+
+describe('P3-01 the brokerage account cannot be archived like a bank account', () => {
+  it('refuses, so the cash and its snapshots stay in one account', async () => {
+    const { accountId } = await brokerage.setCash(t.db, A.ctx(), 15_445, '2026-11-18');
+
+    await expect(accounts.archive(t.db, A.ctx(), accountId)).rejects.toBeInstanceOf(InvalidInput);
+
+    expect(await brokerageAccounts()).toHaveLength(1);
+    expect((await brokerage.get(t.db, A.ctx())).cashCents).toBe(15_445);
+  });
+
+  it('still archives a bank account', async () => {
+    await accounts.archive(t.db, A.ctx(), A.accountId);
+
+    expect((await accounts.list(t.db, A.ctx())).map((a) => a.id)).not.toContain(A.accountId);
+  });
+});
