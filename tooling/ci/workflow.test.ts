@@ -21,6 +21,7 @@ interface Job {
   if?: string;
   steps?: Step[];
   outputs?: Record<string, string>;
+  'timeout-minutes'?: number;
 }
 interface Workflow {
   on: Record<string, unknown>;
@@ -66,6 +67,12 @@ describe('CI workflow (P0-03)', () => {
     expect(text).toContain('node-version-file: .nvmrc');
     expect(text).toMatch(/cache:\s*pnpm/);
     expect(text).not.toMatch(/^\s*version:\s*\d/m);
+  });
+
+  it('gives the checks job room to run every test twice, on a slow runner too', () => {
+    // `pnpm test` then `pnpm coverage` took 14 minutes on a good runner and was cancelled at 15
+    // on a slow one, with nothing failing.
+    expect(job('checks')['timeout-minutes']).toBeGreaterThanOrEqual(30);
   });
 
   it('has a CDK synth job that tolerates an infra package with no synth script yet', () => {
