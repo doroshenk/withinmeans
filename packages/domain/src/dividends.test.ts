@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dividendDateError,
   dividendIncomeType,
   dividendWeekGrid,
   logDividendInput,
@@ -69,6 +70,14 @@ describe('P3-03 the Mon–Fri week', () => {
       { date: '2026-11-19', amountCents: null },
       { date: '2026-11-20', amountCents: null },
     ]);
+  });
+});
+
+describe('P3-03 payment dates', () => {
+  it('a payment is logged on or after the day it arrives, never before', () => {
+    expect(dividendDateError('2026-11-17', '2026-11-18')).toBeUndefined();
+    expect(dividendDateError('2026-11-18', '2026-11-18')).toBeUndefined();
+    expect(dividendDateError('2026-11-19', '2026-11-18')).toBe('That day hasn’t come yet.');
   });
 });
 

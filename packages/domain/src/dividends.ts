@@ -48,6 +48,10 @@ export function weekdaysOf(weekOf: string): string[] {
   return Array.from({ length: WEEK_DAYS }, (_, days) => monday.add({ days }).toString());
 }
 
+export function dividendDateError(_date: string, _today: string): string | undefined {
+  throw new Error('not implemented');
+}
+
 /** What the grid shows for a ticker: what is logged on each day of the week. */
 export function dividendWeekGrid(
   payments: readonly Pick<DividendItem, 'ticker' | 'date' | 'amountCents'>[],
