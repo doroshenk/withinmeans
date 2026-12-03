@@ -7,6 +7,8 @@ import {
   logDividendInput,
   removeDividendInput,
   saveDividendWeekInput,
+  saveSplitsInput,
+  saveStartingSplitsInput,
   closeOptionTradeInput,
   expireOptionTradeInput,
   logOptionTradeInput,
@@ -82,6 +84,7 @@ import {
   saveBrokerageCash,
   updateHolding,
 } from './holdings.js';
+import { allocationView, saveSplits, saveStartingSplits } from './splits.js';
 import { dividendsView, logDividend, removeDividend, saveDividendWeek } from './dividends.js';
 import {
   assignOptionTrade,
@@ -446,6 +449,18 @@ export const appRouter = t.router({
   removeDividend: writeProcedure
     .input(removeDividendInput)
     .mutation(({ ctx, input }) => removeDividend(ctx, input)),
+
+  /** Spec §5.2, §6.7: the splits, with this month's income to preview them. */
+  allocationPage: memberProcedure.query(({ ctx }) => allocationView(ctx)),
+
+  saveSplits: writeProcedure
+    .input(saveSplitsInput)
+    .mutation(({ ctx, input }) => saveSplits(ctx, input)),
+
+  /** Spec §3 step 8: the first splits, from a preset. */
+  saveStartingSplits: writeProcedure
+    .input(saveStartingSplitsInput)
+    .mutation(({ ctx, input }) => saveStartingSplits(ctx, input)),
 
   /** Spec §3 step 6: the cards still in use. */
   creditCards: memberProcedure.query(({ ctx }) => listCreditCards(ctx)),

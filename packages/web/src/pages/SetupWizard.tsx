@@ -1,16 +1,15 @@
 import {
   SETUP_STEPS,
   type FirstMonthChoice,
-  type ReviewRow,
   markStep,
   setupCardsError,
   resumeStep,
   reviewRows,
   setupAccountsError,
   setupPaychecksError,
-  shownStatus,
   stepStatus,
   type SetupProgress,
+  type SplitPresetId,
 } from '@withinmeans/domain';
 import { useEffect, useState } from 'react';
 import { GENERIC_ERROR } from '../auth/errors';
@@ -18,7 +17,9 @@ import { useCan } from '../permissions';
 import { AccountsStep, type AccountsClient } from './AccountsStep';
 import type { CardsClient } from './cards/types';
 import type { HoldingsClient } from './accounts/types';
+import type { AllocationClient } from './allocation/types';
 import { CardsStep } from './CardsStep';
+import { SplitsStep } from './SplitsStep';
 import { InvestmentsStep } from './InvestmentsStep';
 import { CategoriesStep, type CategoriesClient } from './CategoriesStep';
 import { PaychecksStep, type PaychecksClient } from './PaychecksStep';
@@ -28,6 +29,7 @@ import { WelcomeStep, type WelcomeClient } from './WelcomeStep';
 export interface SetupClient
   extends
     AccountsClient,
+    AllocationClient,
     CardsClient,
     CategoriesClient,
     HoldingsClient,
@@ -55,9 +57,6 @@ type Load =
 
 const LAST = SETUP_STEPS.length;
 
-/** Steps with no screen yet. The ticket that builds a step removes it (P3-05). */
-const COMING_SOON: ReadonlySet<number> = new Set([8]);
-
 const STATUS_LABEL = { todo: '', done: 'Done', skipped: 'Skipped' } as const;
 
 /** Spec §3: the first-time setup wizard. Saves on continue, resumes, jumps, skips optional steps. */
@@ -69,6 +68,7 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
   const [blocked, setBlocked] = useState<string | null>(null);
   const [firstOpened, setFirstOpened] = useState(false);
   const [firstChoice, setFirstChoice] = useState<FirstMonthChoice>('this');
+  const [preset, setPreset] = useState<SplitPresetId>('balanced');
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +76,7 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
       (rows) => {
         if (cancelled) return;
         const progress: SetupProgress = Object.fromEntries(rows.map((r) => [r.step, r.status]));
-        setLoad({ kind: 'ready', progress, current: resumeStep(progress, COMING_SOON) });
+        setLoad({ kind: 'ready', progress, current: resumeStep(progress) });
       },
       () => !cancelled && setLoad({ kind: 'error' }),
     );
@@ -91,10 +91,7 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
   const { progress, current } = load;
   const step = SETUP_STEPS[current - 1];
   if (step === undefined) return null;
-  const doneCount = SETUP_STEPS.filter(
-    (s) => shownStatus(progress, s.id, COMING_SOON) === 'done',
-  ).length;
-  const soon = COMING_SOON.has(step.id);
+  const doneCount = SETUP_STEPS.filter((s) => stepStatus(progress, s.id) === 'done').length;
 
   const goTo = (id: number) => {
     setSaveFailed(false);
@@ -132,6 +129,11 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
           setBlocked(problem);
           return;
         }
+      }
+      // Step 8 saves the chosen preset, unless the household already has splits.
+      if (step.id === 8 && status === 'done') {
+        const { settings } = await client.allocationPage.query();
+        if (settings.length === 0) await client.saveStartingSplits.mutate({ preset });
       }
       // Step 1 commits the month first; once it is saved the choice is final.
       if (
@@ -177,7 +179,7 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
         <nav aria-label="Setup steps">
           <ol className="wizard-steps">
             {SETUP_STEPS.map((s) => {
-              const status = shownStatus(progress, s.id, COMING_SOON);
+              const status = stepStatus(progress, s.id);
               return (
                 <li key={s.id}>
                   <button
@@ -237,7 +239,7 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
         ) : step.id === 7 ? (
           <InvestmentsStep client={client} />
         ) : (
-          soon && <p className="wizard-soon">Coming soon</p>
+          <SplitsStep client={client} choice={preset} onChoice={setPreset} />
         )}
 
         {blocked !== null && <p role="alert">{blocked}</p>}
@@ -260,7 +262,7 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
                 Skip for now
               </button>
             )}
-            {can.write && !soon && step.id < LAST && (
+            {can.write && step.id < LAST && (
               <button
                 type="button"
                 className="button"
@@ -280,7 +282,7 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
                 Finish setup
               </button>
             )}
-            {(!can.write || soon) && step.id < LAST && (
+            {!can.write && step.id < LAST && (
               <button type="button" className="button" onClick={() => goTo(step.id + 1)}>
                 Next →
               </button>
@@ -294,11 +296,6 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
 
 const REVIEW_STATUS = { todo: 'Not started', done: 'Done', skipped: 'Skipped' } as const;
 
-function reviewLabel({ status, comingSoon }: ReviewRow): string {
-  if (!comingSoon) return REVIEW_STATUS[status];
-  return status === 'skipped' ? 'Skipped · Coming soon' : 'Coming soon';
-}
-
 /** Spec §3 step 9: each step with its state and Edit, Add now or Finish this (View if read-only). */
 function ReviewList({
   progress,
@@ -310,11 +307,11 @@ function ReviewList({
   const can = useCan();
   return (
     <ul className="wizard-review" aria-label="Review">
-      {reviewRows(progress, COMING_SOON).map((row) => (
+      {reviewRows(progress).map((row) => (
         <li key={row.id}>
           <span className="wizard-review-title">{row.title}</span>
           <span className={`wizard-review-status wizard-review-${row.status}`}>
-            {reviewLabel(row)}
+            {REVIEW_STATUS[row.status]}
           </span>
           <button type="button" className="button button-quiet" onClick={() => onJump(row.id)}>
             {can.write ? row.action : 'View'}

@@ -237,9 +237,10 @@ const cases: Case[] = [
   {
     name: 'splitSettings.saveStarting',
     write: true,
-    // Only a household with no splits yet takes starting ones.
-    prepare: (db, t) =>
-      db.deleteFrom('split_settings').where('household_id', '=', t.householdId).execute(),
+    // Only a household with no splits yet takes starting ones. The caller is always A; B keeps its
+    // own when it is the one aimed at.
+    prepare: (db) =>
+      db.deleteFrom('split_settings').where('household_id', '=', A.householdId).execute(),
     run: (db, ctx) =>
       splitSettings.saveStarting(db, ctx, { effectiveYm: '2026-12', splits: newSplits }),
   },
