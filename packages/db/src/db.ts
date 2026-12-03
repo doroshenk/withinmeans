@@ -199,6 +199,17 @@ export interface HoldingsTable {
   created_at: Generated<Date>;
 }
 
+export interface DividendPaymentsTable {
+  id: Generated<string>;
+  household_id: string;
+  /** 'YYYY-MM-DD' */
+  date: string;
+  ticker: string;
+  amount_cents: number;
+  income_type: 'weekly' | 'monthly';
+  created_at: Generated<Date>;
+}
+
 export interface OptionTradesTable {
   id: Generated<string>;
   household_id: string;
@@ -261,6 +272,7 @@ export interface DB {
   holdings: HoldingsTable;
   share_trades: ShareTradesTable;
   option_trades: OptionTradesTable;
+  dividend_payments: DividendPaymentsTable;
 }
 
 export type Database = Kysely<DB>;

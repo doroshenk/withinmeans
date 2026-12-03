@@ -29,6 +29,10 @@ export interface Seeded {
   tradeTotalCents: number;
   /** An open put on `holdingTicker`, opened on the 10th of `ym` and expiring on the 11th. */
   optionTradeId: string;
+  /** A weekly payment from `holdingTicker` on the 12th of `ym`. */
+  dividendId: string;
+  /** The Monday of the week that payment is in. */
+  dividendWeekOf: string;
   inviteId: string;
   inviteToken: string;
   /** The one finished setup step seeded for this household (A: 1, B: 2). */
@@ -57,6 +61,7 @@ export const HOUSEHOLD_TABLES = [
   'holdings',
   'share_trades',
   'option_trades',
+  'dividend_payments',
 ] as const;
 
 /**
@@ -95,6 +100,7 @@ export async function seedHousehold(db: Database, label: 'A' | 'B'): Promise<See
     holdingId: randomUUID(),
     shareTradeId: randomUUID(),
     optionTradeId: randomUUID(),
+    dividendId: randomUUID(),
     inviteId: randomUUID(),
     inviteToken: `token-${label}-${randomUUID()}`,
   };
@@ -340,12 +346,24 @@ export async function seedHousehold(db: Database, label: 'A' | 'B'): Promise<See
         premium_cents: label === 'A' ? 24_600 : 18_400,
       })
       .execute(),
+    db
+      .insertInto('dividend_payments')
+      .values({
+        id: ids.dividendId,
+        household_id: h,
+        date: `${ym}-12`,
+        ticker: holdingTicker,
+        amount_cents: label === 'A' ? 409 : 1_235,
+        income_type: 'weekly',
+      })
+      .execute(),
   ]);
   return {
     label,
     ...ids,
     holdingTicker,
     tradeTotalCents,
+    dividendWeekOf: label === 'A' ? '2026-11-09' : '2026-10-12',
     setupStep,
     ym,
     ctx: (role = 'owner') => ({ householdId: h, userId: ids.userId, role }),

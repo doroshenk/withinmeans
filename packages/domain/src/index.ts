@@ -23,3 +23,4 @@ export * from './quickAdd';
 export * from './holdings';
 export * from './reinvest';
 export * from './options';
+export * from './dividends';

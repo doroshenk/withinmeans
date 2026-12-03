@@ -11,6 +11,7 @@ import { brokerage } from './brokerage.js';
 import { cardStatements } from './cardStatements.js';
 import { categories } from './categories.js';
 import { creditCards } from './creditCards.js';
+import { dividendPayments } from './dividendPayments.js';
 import { holdings } from './holdings.js';
 import { householdExport } from './householdExport.js';
 import { invites } from './invites.js';
@@ -173,6 +174,49 @@ const cases: Case[] = [
     write: true,
     namesId: true,
     run: (db, ctx, t) => optionTrades.remove(db, ctx, t.optionTradeId),
+  },
+  {
+    name: 'dividendPayments.list',
+    write: false,
+    marker: (t) => t.holdingTicker,
+    run: (db, ctx) => dividendPayments.list(db, ctx),
+  },
+  {
+    name: 'dividendPayments.add',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) =>
+      dividendPayments.add(db, ctx, {
+        ticker: t.holdingTicker,
+        date: '2026-11-18',
+        amountCents: 100,
+        today: '2026-11-18',
+      }),
+  },
+  {
+    name: 'dividendPayments.saveWeek',
+    write: true,
+    namesId: true,
+    // Only daily payers have a week grid.
+    prepare: (db, t) =>
+      db
+        .updateTable('holdings')
+        .set({ pay_frequency: 'daily' })
+        .where('id', '=', t.holdingId)
+        .execute(),
+    run: (db, ctx, t) =>
+      dividendPayments.saveWeek(db, ctx, {
+        ticker: t.holdingTicker,
+        weekOf: t.dividendWeekOf,
+        amounts: [100, null, null, null, null],
+        today: '2026-11-18',
+      }),
+  },
+  {
+    name: 'dividendPayments.remove',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) => dividendPayments.remove(db, ctx, t.dividendId),
   },
   {
     name: 'brokerage.get',
@@ -739,6 +783,7 @@ describe('P1-01 isolation: coverage of the table', () => {
       shareTrades,
       brokerage,
       optionTrades,
+      dividendPayments,
     };
     const everyFunction = Object.entries(repos).flatMap(([repo, fns]) =>
       Object.keys(fns).map((fn) => `${repo}.${fn}`),
