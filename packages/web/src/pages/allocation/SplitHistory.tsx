@@ -7,6 +7,12 @@ import {
 } from '@withinmeans/domain';
 import { useId } from 'react';
 
+const HEADINGS = {
+  options: 'Options premiums',
+  weekly: 'Weekly & daily',
+  monthly: 'Monthly dividends',
+} as const;
+
 /** Spec §5.2: each month's splits, newest first. */
 export function SplitHistory({
   settings,
@@ -27,9 +33,11 @@ export function SplitHistory({
           <thead>
             <tr>
               <th scope="col">Month</th>
-              <th scope="col">Options premiums</th>
-              <th scope="col">Weekly &amp; daily</th>
-              <th scope="col">Monthly dividends</th>
+              {INCOME_TYPES.map((type) => (
+                <th key={type} scope="col">
+                  {HEADINGS[type]}
+                </th>
+              ))}
               <th scope="col">Note</th>
             </tr>
           </thead>
@@ -38,9 +46,11 @@ export function SplitHistory({
               <tr key={row.ym} className={row.upcoming ? 'split-upcoming' : undefined}>
                 <th scope="row">{monthLabel(row.ym)}</th>
                 {INCOME_TYPES.map((type) => (
-                  <td key={type}>{splitNumbersText(row.splits[type])}</td>
+                  <td key={type} data-label={HEADINGS[type]}>
+                    {splitNumbersText(row.splits[type])}
+                  </td>
                 ))}
-                <td>{row.note}</td>
+                <td className="split-note">{row.note}</td>
               </tr>
             ))}
           </tbody>

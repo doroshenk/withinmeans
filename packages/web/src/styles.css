@@ -2687,6 +2687,12 @@ button.category-swatch {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  /* So the history table scrolls in its own box instead of widening the page. */
+  min-width: 0;
+}
+
+.allocation > * {
+  min-width: 0;
 }
 
 .allocation-first {
@@ -2839,9 +2845,12 @@ button.category-swatch {
   flex-basis: 0;
 }
 
+.split-card h2 {
+  font-size: 20px;
+}
+
 .split-row-head {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -2849,13 +2858,19 @@ button.category-swatch {
 }
 
 .split-row-head label {
+  min-width: 0;
   font-weight: 600;
 }
 
+.split-row-head > span {
+  flex: none;
+  white-space: nowrap;
+}
+
 .split-row-head input {
-  width: 68px;
+  width: 56px;
   margin-right: 2px;
-  padding: 0 8px;
+  padding: 0 6px;
   text-align: right;
   font-weight: 700;
 }
@@ -2944,4 +2959,52 @@ button.category-swatch {
 
 .preset small {
   font-variant-numeric: tabular-nums;
+}
+
+/* Spec §6.15: on a phone each month of the history is a card. */
+@media (max-width: 767px) {
+  .split-history table,
+  .split-history tbody,
+  .split-history tr,
+  .split-history th[scope='row'],
+  .split-history td {
+    display: block;
+    min-width: 0;
+  }
+
+  .split-history thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .split-history tr {
+    margin-bottom: 10px;
+    padding: 6px 0;
+    border: 1px solid var(--color-border-card);
+    border-radius: 12px;
+  }
+
+  .split-history th[scope='row'],
+  .split-history td {
+    padding: 4px 12px;
+    border: 0;
+  }
+
+  .split-history td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .split-history td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-muted);
+  }
+
+  .split-history .split-note:empty {
+    display: none;
+  }
 }
