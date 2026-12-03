@@ -50,7 +50,8 @@ const TERMS_MESSAGE = 'The expiration can’t be before the trade is opened.';
 
 /**
  * Spec §5.3: options income of month `ym`, by week: the premiums of trades opened that week, less
- * the buy-back costs paid that week. A week can be negative; the money moves treat that as $0.
+ * the buy-back costs paid that week. A week can be negative; `movableIncome` says what that means
+ * for the money moves.
  */
 export function optionsIncomeByWeek(
   trades: readonly OptionTradeItem[],

@@ -220,7 +220,8 @@ These rules define the numbers on every page, so implement them as **one shared 
   - `assigned`: record the date. **Do not change holdings.** Show a link to Accounts to record the share trade.
 - **Deleting a trade:** removing the new trade of a roll reopens the old one; a rolled trade can't be removed while its new trade exists. Closed months apply (§5.11).
 - **Weekly/daily and monthly dividends:** the sum of DividendPayments in the week. A holding's pay frequency decides whether its payments count as `weekly` or `monthly`. A payment needs a holding that pays, and can't be dated after today.
-- **A month's investment income** = the sum of its weeks. It can't go below zero for a type in a week. If buy-backs exceed premiums, the options value is shown negative and the moves for that week are $0.
+- **A month's investment income** = the sum of its weeks, as shown: a negative options week lowers the month.
+- **A week where buy-backs exceed premiums:** the options value is shown negative, and options give $0 to that week's new moves. The shortfall comes out of the same week's dividends, `weekly` and `monthly` each giving up its share in proportion (to the cent, weekly rounded halves up, monthly the rest). A shortfall the dividends can't cover is dropped: new moves are $0, carry-over is untouched and later weeks aren't reduced.
 
 ### 5.4 Money moves (weekly, per bucket)
 

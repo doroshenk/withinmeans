@@ -78,6 +78,12 @@ export function wholeTimes(amount: Cents, unit: Cents): number {
 }
 
 /** The share of `amount` that `part` is of `whole`, to the cent, halves rounded up. */
-export function proportionOf(_amount: Cents, _part: Cents, _whole: Cents): Cents {
-  throw new Error('not implemented');
+export function proportionOf(amount: Cents, part: Cents, whole: Cents): Cents {
+  assertCents(amount, 'amount');
+  assertCents(part, 'part');
+  assertCents(whole, 'whole');
+  if (amount < 0 || part < 0) throw new RangeError('amount and part must not be negative');
+  if (whole <= 0) throw new RangeError('whole must be greater than zero');
+  // Integer math: (amount × part × 2 + whole) ÷ (whole × 2), rounded down. BigInt keeps it exact.
+  return Number((BigInt(amount) * BigInt(part) * 2n + BigInt(whole)) / (BigInt(whole) * 2n));
 }

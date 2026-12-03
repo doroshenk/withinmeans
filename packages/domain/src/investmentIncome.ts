@@ -1,7 +1,8 @@
-import type { Week, YearMonth } from './dates';
+import { Temporal } from 'temporal-polyfill';
+import { monthOf, week, type Week, type YearMonth } from './dates';
 import type { DividendItem } from './dividends';
-import type { Cents } from './money';
-import type { OptionTradeItem } from './options';
+import { addCents, proportionOf, subCents, sumCents, type Cents } from './money';
+import { optionsIncomeByWeek, type OptionTradeItem } from './options';
 
 export const INCOME_TYPES = ['options', 'weekly', 'monthly'] as const;
 export type IncomeType = (typeof INCOME_TYPES)[number];
@@ -23,16 +24,56 @@ export interface MonthIncome {
   totalCents: Cents;
 }
 
-export function movableIncome(_shown: IncomeByType): IncomeByType {
-  throw new Error('not implemented');
+/**
+ * Spec §5.3: what a week's new moves are split from. Options never go below $0 there. What was
+ * paid out beyond the week's premiums comes out of its weekly and monthly dividends, each giving
+ * up its share; anything the dividends cannot cover is dropped.
+ */
+export function movableIncome(shown: IncomeByType): IncomeByType {
+  const { options, weekly, monthly } = shown;
+  if (options >= 0) return { options, weekly, monthly };
+  const shortfall = subCents(0, options);
+  const dividends = addCents(weekly, monthly);
+  if (shortfall >= dividends) return { options: 0, weekly: 0, monthly: 0 };
+  const fromWeekly = proportionOf(shortfall, weekly, dividends);
+  return {
+    options: 0,
+    weekly: subCents(weekly, fromWeekly),
+    monthly: subCents(monthly, subCents(shortfall, fromWeekly)),
+  };
 }
 
+const total = (income: IncomeByType): Cents => sumCents(INCOME_TYPES.map((type) => income[type]));
+
+/** Spec §5.3: the investment income of month `ym`, by week and type. */
 export function investmentIncome(
-  _ym: YearMonth,
-  _sources: {
+  ym: YearMonth,
+  sources: {
     trades: readonly OptionTradeItem[];
     dividends: readonly Pick<DividendItem, 'date' | 'amountCents' | 'incomeType'>[];
   },
 ): MonthIncome {
-  throw new Error('not implemented');
+  const options = optionsIncomeByWeek(sources.trades, ym);
+  const dividends = sources.dividends.map((payment) => {
+    const day = Temporal.PlainDate.from(payment.date);
+    return { ...payment, ym: monthOf(day), week: week(day) };
+  });
+  const weekIncome = (n: Week): WeekIncome => {
+    const paid = (type: DividendItem['incomeType']) =>
+      sumCents(
+        dividends
+          .filter((p) => p.ym === ym && p.week === n && p.incomeType === type)
+          .map((p) => p.amountCents),
+      );
+    const shown = { options: options[n], weekly: paid('weekly'), monthly: paid('monthly') };
+    return { shown, totalCents: total(shown), movable: movableIncome(shown) };
+  };
+  const weeks = { 1: weekIncome(1), 2: weekIncome(2), 3: weekIncome(3), 4: weekIncome(4) };
+  const monthTotal = (type: IncomeType) => sumCents(Object.values(weeks).map((w) => w.shown[type]));
+  const totals = {
+    options: monthTotal('options'),
+    weekly: monthTotal('weekly'),
+    monthly: monthTotal('monthly'),
+  };
+  return { weeks, totals, totalCents: total(totals) };
 }
