@@ -26,3 +26,37 @@ describe('withRetry', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('spacing the tries at random, so that files retrying together drift apart', () => {
+  /** The pauses `withRetry` asks for, without waiting them out. */
+  async function pauses(random?: () => number): Promise<number[]> {
+    const asked: number[] = [];
+    const timer = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((
+      resume: () => void,
+      ms: number,
+    ) => {
+      asked.push(ms);
+      resume();
+      return 0;
+    }) as unknown as typeof setTimeout);
+    try {
+      const fn = vi.fn<() => Promise<string>>().mockRejectedValue(occError());
+      await expect(
+        withRetry(fn, { maxTries: 3, delayMs: 100, ...(random && { random }) }),
+      ).rejects.toMatchObject({ code: '40001' });
+    } finally {
+      timer.mockRestore();
+    }
+    return asked;
+  }
+
+  it('pauses between half and one and a half times the usual wait', async () => {
+    expect(await pauses(() => 0)).toEqual([50, 100]);
+    expect(await pauses(() => 0.5)).toEqual([100, 200]);
+    expect(await pauses(() => 0.999)).toEqual([149.9, 299.8]);
+  });
+
+  it('keeps the usual wait when no randomness is given', async () => {
+    expect(await pauses()).toEqual([100, 200]);
+  });
+});
