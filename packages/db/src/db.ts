@@ -199,6 +199,19 @@ export interface HoldingsTable {
   created_at: Generated<Date>;
 }
 
+export interface SplitSettingsTable {
+  id: Generated<string>;
+  household_id: string;
+  /** 'YYYY-MM' */
+  effective_ym: string;
+  income_type: 'options' | 'weekly' | 'monthly';
+  savings_pct: number;
+  checking_pct: number;
+  reinvest_weekly_pct: number;
+  reinvest_monthly_pct: number;
+  created_at: Generated<Date>;
+}
+
 export interface DividendPaymentsTable {
   id: Generated<string>;
   household_id: string;
@@ -273,6 +286,7 @@ export interface DB {
   share_trades: ShareTradesTable;
   option_trades: OptionTradesTable;
   dividend_payments: DividendPaymentsTable;
+  split_settings: SplitSettingsTable;
 }
 
 export type Database = Kysely<DB>;

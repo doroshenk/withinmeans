@@ -62,6 +62,7 @@ export const HOUSEHOLD_TABLES = [
   'share_trades',
   'option_trades',
   'dividend_payments',
+  'split_settings',
 ] as const;
 
 /**
@@ -355,6 +356,19 @@ export async function seedHousehold(db: Database, label: 'A' | 'B'): Promise<See
         ticker: holdingTicker,
         amount_cents: label === 'A' ? 409 : 1_235,
         income_type: 'weekly',
+      })
+      .execute(),
+    db
+      .insertInto('split_settings')
+      .values({
+        household_id: h,
+        // A's and B's differ, so a leak shows.
+        effective_ym: ym,
+        income_type: 'options',
+        savings_pct: label === 'A' ? 40 : 60,
+        checking_pct: 20,
+        reinvest_weekly_pct: label === 'A' ? 20 : 10,
+        reinvest_monthly_pct: label === 'A' ? 20 : 10,
       })
       .execute(),
   ]);

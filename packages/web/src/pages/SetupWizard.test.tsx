@@ -6,6 +6,7 @@ import { accountsStub } from './accountsStub';
 import { cardsStub } from './cardsStub';
 import { categoriesStub } from './categoriesStub';
 import { holdingsStub } from './holdingsStub';
+import { splitsStub } from './splitsStub';
 import { paychecksStub } from './paychecksStub';
 import { recurringBillsStub } from './recurringBillsStub';
 import { welcomeStub } from './welcomeStub';
@@ -35,6 +36,7 @@ function fakeClient(initial: Row[] = []) {
     ...paychecksStub,
     ...welcomeStub,
     ...holdingsStub,
+    ...splitsStub,
   };
   return { client, save };
 }
@@ -139,13 +141,14 @@ describe('P1-08 setup wizard', () => {
     expect(screen.getByText('Step 1 of 9')).toBeInTheDocument();
   });
 
-  it('unbuilt steps say "Coming soon"', async () => {
+  it('P3-05: step 8 shows the split presets instead of "Coming soon"', async () => {
     const { user } = open(fakeClient().client);
     await screen.findByText('Step 1 of 9');
 
     await user.click(stepButton(/^Where income goes/));
 
-    expect(screen.getByText('Coming soon')).toBeInTheDocument();
+    expect(await screen.findByRole('radiogroup', { name: 'Starting splits' })).toBeInTheDocument();
+    expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
   });
 
   it('P1-11: step 4 shows the bill categories instead of "Coming soon"', async () => {
@@ -246,6 +249,7 @@ describe('P1-08 setup wizard', () => {
       ...paychecksStub,
       ...welcomeStub,
       ...holdingsStub,
+      ...splitsStub,
       setupProgress: { query: () => Promise.reject(new Error('boom')) },
       saveSetupStep: { mutate: vi.fn() },
     };
@@ -391,7 +395,7 @@ describe('P1-13 setup step 9: review and finish', () => {
     { step: 7, status: 'done' },
   ];
 
-  it('P1-13: Review reflects saved, skipped and coming-soon steps correctly', async () => {
+  it('P1-13: Review reflects saved, skipped and unanswered steps correctly', async () => {
     await openReview(saved);
 
     const expected = [
@@ -402,7 +406,7 @@ describe('P1-13 setup step 9: review and finish', () => {
       ['Recurring bills', 'Not started', 'Finish this'],
       ['Credit cards', 'Skipped', 'Add now'],
       ['Investments', 'Done', 'Edit'],
-      ['Where income goes', 'Coming soon', 'Finish this'],
+      ['Where income goes', 'Not started', 'Finish this'],
     ] as const;
     for (const [title, status, action] of expected) {
       const row = reviewRow(title);
@@ -411,25 +415,27 @@ describe('P1-13 setup step 9: review and finish', () => {
     }
   });
 
-  it('a coming-soon step never shows as done in the stepper or the count', async () => {
+  it('P3-05: a saved step 8 shows as done in the stepper and the count', async () => {
     await openReview([...saved, { step: 8, status: 'done' }]);
 
-    expect(stepButton(/^Where income goes/)).not.toHaveTextContent('Done');
-    expect(stepButton(/^Where income goes/)).toHaveTextContent('Your starting splits');
-    expect(screen.getByText('2 of 9 steps done')).toBeInTheDocument();
+    expect(stepButton(/^Where income goes/)).toHaveTextContent('Done');
+    expect(screen.getByText('3 of 9 steps done')).toBeInTheDocument();
   });
 
-  it('the required coming-soon step 8 moves on to Review without saving', async () => {
+  it('P3-05: the required step 8 saves the chosen preset and itself, then shows Review', async () => {
     const { client, save } = fakeClient();
+    const start = vi.fn(() => Promise.resolve({}));
+    client.saveStartingSplits = { mutate: start };
     const { user } = open(client);
     await screen.findByText('Step 1 of 9');
     await user.click(stepButton(/^Where income goes/));
+    await screen.findByRole('radiogroup', { name: 'Starting splits' });
 
-    expect(screen.queryByRole('button', { name: 'Save & continue' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Next →' }));
+    await user.click(screen.getByRole('button', { name: 'Save & continue' }));
 
-    expect(screen.getByRole('list', { name: 'Review' })).toBeInTheDocument();
-    expect(save).not.toHaveBeenCalled();
+    expect(await screen.findByRole('list', { name: 'Review' })).toBeInTheDocument();
+    expect(start).toHaveBeenCalledWith({ preset: 'balanced' });
+    expect(save).toHaveBeenCalledWith({ step: 8, status: 'done' });
   });
 
   it('a view-only member can open each step from Review, with no editing words', async () => {
@@ -440,12 +446,12 @@ describe('P1-13 setup step 9: review and finish', () => {
     expect(screen.getByText('Step 1 of 9')).toBeInTheDocument();
   });
 
-  it('reopening a finished setup does not land on a coming-soon step', async () => {
+  it('P3-05: reopening a finished setup lands on step 8 if it was never answered', async () => {
     open(
       fakeClient([1, 2, 3, 4, 5, 6, 7, 9].map((step) => ({ step, status: 'done' }) as Row)).client,
     );
 
-    expect(await screen.findByText('Step 9 of 9')).toBeInTheDocument();
+    expect(await screen.findByText('Step 8 of 9')).toBeInTheDocument();
   });
 
   it('P3-01: reopening a finished setup lands on step 7 if it was never answered', async () => {
