@@ -39,3 +39,10 @@ export { withRetry, type RetryOptions } from './retry.js';
 export { signUp, type NewHousehold } from './repos/signUp.js';
 export { acceptInvite, type AcceptInput, type InvitePreview } from './repos/acceptInvite.js';
 export { setupProgress, type SetupProgressRow } from './repos/setupProgress.js';
+export {
+  optionTrades,
+  type NewOptionTrade,
+  type OptionClose,
+  type OptionRoll,
+  type OptionTrade,
+} from './repos/optionTrades.js';

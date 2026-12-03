@@ -176,6 +176,7 @@ ShareTrade       id, date, ticker, side(buy|sell), shares, price_cents, total_ce
 
 OptionTrade      id, ticker, kind(put|call), strike_cents, expiration, contracts, open_date, premium_cents,
                  status(open|expired|closed|rolled|assigned), close_date?, close_cost_cents?, rolled_from_id?
+                 -- premium_cents and close_cost_cents are totals for all contracts; close_date is empty only while open
 DividendPayment  id, date, ticker, amount_cents, income_type(weekly|monthly)   -- daily payers are income_type=weekly
 
 SplitSetting     id, effective_ym, income_type(options|weekly|monthly),
@@ -212,10 +213,11 @@ These rules define the numbers on every page, so implement them as **one shared 
   - Plus: the premiums of trades opened that week.
   - Minus: buy-back costs (`close_cost`) paid that week.
 - **Options status changes:**
-  - `expired`: no cost.
+  - `expired`: no cost. Allowed from the expiration day, and dated it.
   - `closed`: enter the buy-back cost and date.
-  - `rolled`: close the old trade at a cost and open a new trade linked by `rolled_from_id`. The new trade's premium counts in its own open week.
+  - `rolled`: close the old trade at a cost and open a new trade linked by `rolled_from_id`, both on one date. The new trade's premium counts in its own open week.
   - `assigned`: record the date. **Do not change holdings.** Show a link to Accounts to record the share trade.
+- **Deleting a trade:** removing the new trade of a roll reopens the old one; a rolled trade can't be removed while its new trade exists. Closed months apply (§5.11).
 - **Weekly/daily and monthly dividends:** the sum of DividendPayments in the week. A holding's pay frequency decides whether its payments count as `weekly` or `monthly`.
 - **A month's investment income** = the sum of its weeks. It can't go below zero for a type in a week. If buy-backs exceed premiums, the options value is shown negative and the moves for that week are $0.
 

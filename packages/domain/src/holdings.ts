@@ -252,7 +252,7 @@ export function priceUpdatedText(updatedOn: string | null, today: string): strin
   return days === 1 ? 'Updated yesterday' : `Updated ${days} days ago`;
 }
 
-const tickerInput = z.string().transform((value, ctx) => {
+export const tickerInput = z.string().transform((value, ctx) => {
   const stored = normalizeTicker(value);
   if (stored === undefined) {
     ctx.addIssue({ code: 'custom', message: TICKER_MESSAGE });

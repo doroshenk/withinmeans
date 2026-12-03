@@ -199,6 +199,28 @@ export interface HoldingsTable {
   created_at: Generated<Date>;
 }
 
+export interface OptionTradesTable {
+  id: Generated<string>;
+  household_id: string;
+  ticker: string;
+  kind: 'put' | 'call';
+  strike_cents: number;
+  /** 'YYYY-MM-DD' */
+  expiration: string;
+  contracts: number;
+  /** 'YYYY-MM-DD' */
+  open_date: string;
+  /** For all the contracts, like close_cost_cents. */
+  premium_cents: number;
+  status: Generated<'open' | 'expired' | 'closed' | 'rolled' | 'assigned'>;
+  /** 'YYYY-MM-DD'; null while open. */
+  close_date: Generated<string | null>;
+  /** Only for a closed or rolled trade. */
+  close_cost_cents: Generated<number | null>;
+  rolled_from_id: Generated<string | null>;
+  created_at: Generated<Date>;
+}
+
 export interface ShareTradesTable {
   id: Generated<string>;
   household_id: string;
@@ -238,6 +260,7 @@ export interface DB {
   card_statements: CardStatementsTable;
   holdings: HoldingsTable;
   share_trades: ShareTradesTable;
+  option_trades: OptionTradesTable;
 }
 
 export type Database = Kysely<DB>;

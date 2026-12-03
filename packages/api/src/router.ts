@@ -3,6 +3,12 @@ import {
   acceptInviteInput,
   addAccountInput,
   addHoldingInput,
+  assignOptionTradeInput,
+  closeOptionTradeInput,
+  expireOptionTradeInput,
+  logOptionTradeInput,
+  removeOptionTradeInput,
+  rollOptionTradeInput,
   recordShareTradeInput,
   removeHoldingInput,
   saveBrokerageCashInput,
@@ -73,6 +79,15 @@ import {
   saveBrokerageCash,
   updateHolding,
 } from './holdings.js';
+import {
+  assignOptionTrade,
+  closeOptionTrade,
+  expireOptionTrade,
+  logOptionTrade,
+  optionTradesView,
+  removeOptionTrade,
+  rollOptionTrade,
+} from './options.js';
 import {
   addCreditCard,
   listCreditCards,
@@ -382,6 +397,35 @@ export const appRouter = t.router({
   saveBrokerageCash: writeProcedure
     .input(saveBrokerageCashInput)
     .mutation(({ ctx, input }) => saveBrokerageCash(ctx, input)),
+
+  /** Spec §5.3, §6.6: the options trades. */
+  optionTrades: memberProcedure.query(({ ctx }) => optionTradesView(ctx)),
+
+  logOptionTrade: writeProcedure
+    .input(logOptionTradeInput)
+    .mutation(({ ctx, input }) => logOptionTrade(ctx, input)),
+
+  expireOptionTrade: writeProcedure
+    .input(expireOptionTradeInput)
+    .mutation(({ ctx, input }) => expireOptionTrade(ctx, input)),
+
+  closeOptionTrade: writeProcedure
+    .input(closeOptionTradeInput)
+    .mutation(({ ctx, input }) => closeOptionTrade(ctx, input)),
+
+  /** Buys one trade back and opens the next, together. */
+  rollOptionTrade: writeProcedure
+    .input(rollOptionTradeInput)
+    .mutation(({ ctx, input }) => rollOptionTrade(ctx, input)),
+
+  /** Holdings stay as they are; the answer says which share trade to record. */
+  assignOptionTrade: writeProcedure
+    .input(assignOptionTradeInput)
+    .mutation(({ ctx, input }) => assignOptionTrade(ctx, input)),
+
+  removeOptionTrade: writeProcedure
+    .input(removeOptionTradeInput)
+    .mutation(({ ctx, input }) => removeOptionTrade(ctx, input)),
 
   /** Spec §3 step 6: the cards still in use. */
   creditCards: memberProcedure.query(({ ctx }) => listCreditCards(ctx)),

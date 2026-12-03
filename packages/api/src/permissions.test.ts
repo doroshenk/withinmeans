@@ -58,6 +58,12 @@ const WRITE_PROCEDURES = [
   'removeHolding',
   'recordShareTrade',
   'saveBrokerageCash',
+  'logOptionTrade',
+  'expireOptionTrade',
+  'closeOptionTrade',
+  'rollOptionTrade',
+  'assignOptionTrade',
+  'removeOptionTrade',
 ] as const;
 
 /** Mutations that need no membership: anyone may call them (the token or the new login is the credential). */
