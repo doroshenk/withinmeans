@@ -25,6 +25,7 @@ import { paySchedules } from './paySchedules.js';
 import { recurringBills } from './recurringBills.js';
 import { setupProgress } from './setupProgress.js';
 import { shareTrades } from './shareTrades.js';
+import { splitSettings } from './splitSettings.js';
 
 /**
  * The isolation suite (P1-01). Every function of every new repository is listed here once:
@@ -46,6 +47,9 @@ interface Case {
   prepare?: (db: Database, t: Seeded) => Promise<unknown>;
   run(db: Database, ctx: HouseholdContext, t: Seeded): Promise<unknown>;
 }
+
+const evenSplit = { savings: 25, checking: 25, reinvest_weekly: 25, reinvest_monthly: 25 };
+const newSplits = { options: evenSplit, weekly: evenSplit, monthly: evenSplit };
 
 const newInvite = () => ({
   name: 'Pat',
@@ -217,6 +221,28 @@ const cases: Case[] = [
     write: true,
     namesId: true,
     run: (db, ctx, t) => dividendPayments.remove(db, ctx, t.dividendId),
+  },
+  {
+    name: 'splitSettings.list',
+    write: false,
+    marker: (t) => t.ym,
+    run: (db, ctx) => splitSettings.list(db, ctx),
+  },
+  {
+    name: 'splitSettings.saveFrom',
+    write: true,
+    run: (db, ctx) =>
+      splitSettings.saveFrom(db, ctx, { effectiveYm: '2026-12', splits: newSplits }),
+  },
+  {
+    name: 'splitSettings.saveStarting',
+    write: true,
+    // Only a household with no splits yet takes starting ones. The caller is always A; B keeps its
+    // own when it is the one aimed at.
+    prepare: (db) =>
+      db.deleteFrom('split_settings').where('household_id', '=', A.householdId).execute(),
+    run: (db, ctx) =>
+      splitSettings.saveStarting(db, ctx, { effectiveYm: '2026-12', splits: newSplits }),
   },
   {
     name: 'brokerage.get',
@@ -784,6 +810,7 @@ describe('P1-01 isolation: coverage of the table', () => {
       brokerage,
       optionTrades,
       dividendPayments,
+      splitSettings,
     };
     const everyFunction = Object.entries(repos).flatMap(([repo, fns]) =>
       Object.keys(fns).map((fn) => `${repo}.${fn}`),

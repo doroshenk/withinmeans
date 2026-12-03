@@ -206,6 +206,8 @@ These rules define the numbers on every page, so implement them as **one shared 
 
 - `splitsFor(ym, income_type)` returns the SplitSetting with the latest `effective_ym ≤ ym`.
 - Saving new splits asks "Apply from" (this month or next month) and creates a new SplitSetting row. Earlier months keep their own splits.
+- There is one row per month and income type. Saving replaces anything saved for the chosen month or a later one. A closed month can't be changed (§5.11).
+- The household's first splits (setup step 8) apply from the first tracked month, or from this month if that is earlier. Setup never overwrites splits that exist.
 - The Allocation settings page shows the history table "Splits by month".
 
 ### 5.3 Investment income

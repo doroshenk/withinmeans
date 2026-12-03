@@ -25,3 +25,4 @@ export * from './reinvest';
 export * from './options';
 export * from './dividends';
 export * from './investmentIncome';
+export * from './splits';

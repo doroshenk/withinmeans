@@ -3,6 +3,8 @@ import type { AcceptInviteInput, InvitePartnerInput, SignUpInput } from '@within
 import type { AuthClient } from './auth/types';
 import { Accept, type InviteDetails } from './pages/Accept';
 import { AccountsPage } from './pages/AccountsPage';
+import { AllocationPage } from './pages/AllocationPage';
+import type { AllocationClient } from './pages/allocation/types';
 import { BillsPage } from './pages/BillsPage';
 import type { BillsPageClient } from './pages/bills/types';
 import { ForgotPassword } from './pages/ForgotPassword';
@@ -23,6 +25,7 @@ export interface AppProps {
   /** Builds the API client; injected so tests can supply a fake. */
   createClient: (auth: AuthClient) => HelloProps['client'] &
     SetupClient &
+    AllocationClient &
     RecurringClient &
     BillsPageClient &
     PaychecksPageClient & {
@@ -47,7 +50,8 @@ type View =
   | 'bills'
   | 'recurring'
   | 'paychecks'
-  | 'accounts';
+  | 'accounts'
+  | 'allocation';
 
 /** The pages that exist so far; later tickets add theirs. */
 const PAGES: Partial<Record<Route, View>> = {
@@ -56,6 +60,7 @@ const PAGES: Partial<Record<Route, View>> = {
   recurring: 'recurring',
   paychecks: 'paychecks',
   accounts: 'accounts',
+  allocation: 'allocation',
 };
 
 /** The secret from an invite link (`/accept?token=…`); undefined on any other page. */
@@ -130,7 +135,13 @@ export function App({ auth, createClient, location = window.location }: AppProps
   if (view === 'setup') {
     return <SetupPage client={client} onExit={() => setView('hello')} {...account} />;
   }
-  if (view === 'bills' || view === 'recurring' || view === 'paychecks' || view === 'accounts') {
+  if (
+    view === 'bills' ||
+    view === 'recurring' ||
+    view === 'paychecks' ||
+    view === 'accounts' ||
+    view === 'allocation'
+  ) {
     const month = target.ym === undefined ? {} : { initialYm: target.ym };
     return withQuickAdd(
       <MemberScreen client={client} route={view} onNavigate={navigate} {...account}>
@@ -140,6 +151,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
         {view === 'recurring' && <RecurringPage client={client} />}
         {view === 'paychecks' && <PaychecksPage key={target.visit} client={client} {...month} />}
         {view === 'accounts' && <AccountsPage client={client} />}
+        {view === 'allocation' && <AllocationPage client={client} />}
       </MemberScreen>,
     );
   }

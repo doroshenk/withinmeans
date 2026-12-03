@@ -1,0 +1,233 @@
+import { z } from 'zod';
+import { addMonths, type YearMonth } from './dates';
+import { monthName } from './firstMonth';
+import { INCOME_TYPES, type IncomeType } from './investmentIncome';
+import { addCents, proportionOf, subCents, sumCents, type Cents } from './money';
+
+export const BUCKETS = ['savings', 'checking', 'reinvest_weekly', 'reinvest_monthly'] as const;
+export type Bucket = (typeof BUCKETS)[number];
+export const BUCKET_LABELS: Record<Bucket, string> = {
+  savings: 'Long-term savings',
+  checking: 'Checking',
+  reinvest_weekly: 'Reinvest · weekly payers',
+  reinvest_monthly: 'Reinvest · monthly payers',
+};
+export const SPLIT_TYPE_LABELS: Record<IncomeType, string> = {
+  options: 'Options premiums',
+  weekly: 'Weekly dividends',
+  monthly: 'Monthly dividends',
+};
+
+/** Whole percents of one income type, by bucket. */
+export type Split = Record<Bucket, number>;
+export type SplitSet = Record<IncomeType, Split>;
+
+export interface SplitSettingItem {
+  /** The first month it applies to. */
+  effectiveYm: YearMonth;
+  incomeType: IncomeType;
+  split: Split;
+}
+
+export const SPLIT_PRESET_IDS = ['balanced', 'build_savings', 'reinvest_more'] as const;
+export type SplitPresetId = (typeof SPLIT_PRESET_IDS)[number];
+export interface SplitPreset {
+  id: SplitPresetId;
+  label: string;
+  description: string;
+  splits: SplitSet;
+}
+const split = (
+  savings: number,
+  checking: number,
+  reinvest_weekly: number,
+  reinvest_monthly: number,
+): Split => ({ savings, checking, reinvest_weekly, reinvest_monthly });
+
+/** Spec §3 step 8: the starting splits setup offers. */
+export const SPLIT_PRESETS: readonly SplitPreset[] = [
+  {
+    id: 'balanced',
+    label: 'Balanced',
+    description: 'Some to savings and checking, the rest reinvested.',
+    splits: {
+      options: split(40, 20, 20, 20),
+      weekly: split(0, 25, 75, 0),
+      monthly: split(30, 20, 0, 50),
+    },
+  },
+  {
+    id: 'build_savings',
+    label: 'Build savings',
+    description: 'Sends more to long-term savings while you build a cushion.',
+    splits: {
+      options: split(60, 20, 10, 10),
+      weekly: split(30, 30, 40, 0),
+      monthly: split(50, 20, 0, 30),
+    },
+  },
+  {
+    id: 'reinvest_more',
+    label: 'Reinvest more',
+    description: 'Grows your dividend income fastest, so it covers more bills sooner.',
+    splits: {
+      options: split(20, 10, 35, 35),
+      weekly: split(0, 10, 90, 0),
+      monthly: split(10, 10, 0, 80),
+    },
+  },
+];
+
+export type ApplyFrom = 'this' | 'next';
+
+export interface SplitHistoryRow {
+  ym: YearMonth;
+  upcoming: boolean;
+  splits: SplitSet;
+  note: string;
+}
+
+const WHOLE = 100;
+const RANGE_MESSAGE = 'Enter whole percents from 0 to 100.';
+const TOTAL_MESSAGE = 'The four percentages must total 100%.';
+
+/** Spec §5.2: the split with the latest `effectiveYm` up to `ym`; undefined before the first. */
+export function splitsFor(
+  settings: readonly SplitSettingItem[],
+  ym: YearMonth,
+  incomeType: IncomeType,
+): Split | undefined {
+  let latest: SplitSettingItem | undefined;
+  for (const setting of settings) {
+    if (setting.incomeType !== incomeType || setting.effectiveYm > ym) continue;
+    if (latest === undefined || setting.effectiveYm > latest.effectiveYm) latest = setting;
+  }
+  return latest?.split;
+}
+
+/** All three splits of month `ym`; undefined unless every income type has one. */
+export function splitSetFor(
+  settings: readonly SplitSettingItem[],
+  ym: YearMonth,
+): SplitSet | undefined {
+  const options = splitsFor(settings, ym, 'options');
+  const weekly = splitsFor(settings, ym, 'weekly');
+  const monthly = splitsFor(settings, ym, 'monthly');
+  if (options === undefined || weekly === undefined || monthly === undefined) return undefined;
+  return { options, weekly, monthly };
+}
+
+export function splitTotal(value: Split): number {
+  return BUCKETS.reduce((total, bucket) => total + value[bucket], 0);
+}
+
+/** "100% ✓", or how far from 100 the four percentages are. */
+export function splitRemainderText(value: Split): string {
+  const total = splitTotal(value);
+  if (total === WHOLE) return '100% ✓';
+  return total < WHOLE ? `${WHOLE - total}% left to assign` : `${total - WHOLE}% over`;
+}
+
+/** What is wrong with a split, if anything. */
+export function splitError(value: Split): string | undefined {
+  const whole = (pct: number) => Number.isInteger(pct) && pct >= 0 && pct <= WHOLE;
+  if (!BUCKETS.every((bucket) => whole(value[bucket]))) return RANGE_MESSAGE;
+  return splitTotal(value) === WHOLE ? undefined : TOTAL_MESSAGE;
+}
+
+/** "40 · 20 · 20 · 20": savings · checking · reinvest weekly · reinvest monthly. */
+export function splitNumbersText(value: Split): string {
+  return BUCKETS.map((bucket) => value[bucket]).join(' · ');
+}
+
+/**
+ * Spec §5.4's rounding: each bucket's share of `total` to the cent; a cent over or short goes to
+ * the bucket with the largest share (the first, when level). Nothing to split at $0 or less.
+ */
+export function splitAmounts(total: Cents, value: Split): Record<Bucket, Cents> {
+  const amounts: Record<Bucket, Cents> = {
+    savings: 0,
+    checking: 0,
+    reinvest_weekly: 0,
+    reinvest_monthly: 0,
+  };
+  if (total <= 0) return amounts;
+  for (const bucket of BUCKETS) amounts[bucket] = proportionOf(total, value[bucket], WHOLE);
+  const largest = BUCKETS.reduce<Bucket>(
+    (best, bucket) => (value[bucket] > value[best] ? bucket : best),
+    'savings',
+  );
+  const short = subCents(total, sumCents(BUCKETS.map((bucket) => amounts[bucket])));
+  amounts[largest] = addCents(amounts[largest], short);
+  return amounts;
+}
+
+/** The first splits cover every tracked month so far, and this month at the latest. */
+export function startingSplitsYm(firstYm: YearMonth, currentYm: YearMonth): YearMonth {
+  return firstYm < currentYm ? firstYm : currentYm;
+}
+
+export function applyFromYm(currentYm: YearMonth, applyFrom: ApplyFrom): YearMonth {
+  return applyFrom === 'this' ? currentYm : addMonths(currentYm, 1);
+}
+
+export function applyFromLabels(currentYm: YearMonth): Record<ApplyFrom, string> {
+  return {
+    this: `${monthName(currentYm)} too`,
+    next: `${monthName(addMonths(currentYm, 1))} onward`,
+  };
+}
+
+export function savedSplitsText(currentYm: YearMonth, applyFrom: ApplyFrom): string {
+  const month = monthName(currentYm);
+  if (applyFrom === 'this') return `Saved. Applies to ${month} and every month after.`;
+  return `Saved. Applies from ${monthName(addMonths(currentYm, 1))}. ${month} keeps its splits.`;
+}
+
+const sameSplits = (a: SplitSet, b: SplitSet): boolean =>
+  INCOME_TYPES.every((type) => splitNumbersText(a[type]) === splitNumbersText(b[type]));
+
+function historyNote(upcoming: boolean, splits: SplitSet, previous: SplitSet | undefined): string {
+  const changed = previous !== undefined && !sameSplits(splits, previous);
+  if (!upcoming) return changed ? 'Splits changed' : '';
+  return previous === undefined || changed
+    ? 'Starts with your saved splits'
+    : 'Upcoming · uses today’s splits';
+}
+
+/** Spec §6.7 "Splits by month": next month first, back to the first month that has splits. */
+export function splitHistory(
+  settings: readonly SplitSettingItem[],
+  currentYm: YearMonth,
+): SplitHistoryRow[] {
+  const nextYm = addMonths(currentYm, 1);
+  const history: SplitHistoryRow[] = [];
+  let ym = nextYm;
+  let splits = splitSetFor(settings, ym);
+  while (splits !== undefined) {
+    const before = addMonths(ym, -1);
+    const previous = splitSetFor(settings, before);
+    const upcoming = ym === nextYm;
+    history.push({ ym, upcoming, splits, note: historyNote(upcoming, splits, previous) });
+    ym = before;
+    splits = previous;
+  }
+  return history;
+}
+
+const percentInput = z.number().int().min(0).max(WHOLE);
+const splitInput = z
+  .object({
+    savings: percentInput,
+    checking: percentInput,
+    reinvest_weekly: percentInput,
+    reinvest_monthly: percentInput,
+  })
+  .refine((value) => splitTotal(value) === WHOLE, { message: TOTAL_MESSAGE });
+
+export const saveSplitsInput = z.object({
+  applyFrom: z.enum(['this', 'next']),
+  splits: z.object({ options: splitInput, weekly: splitInput, monthly: splitInput }),
+});
+
+export const saveStartingSplitsInput = z.object({ preset: z.enum(SPLIT_PRESET_IDS) });

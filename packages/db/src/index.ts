@@ -52,3 +52,4 @@ export {
   type DividendWeek,
   type NewDividend,
 } from './repos/dividendPayments.js';
+export { splitSettings, type NewSplits, type SplitSetting } from './repos/splitSettings.js';

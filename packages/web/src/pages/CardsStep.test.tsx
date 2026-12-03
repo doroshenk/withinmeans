@@ -12,6 +12,7 @@ import { recurringBillsStub } from './recurringBillsStub';
 import { SetupWizard, type SetupClient } from './SetupWizard';
 import { welcomeStub } from './welcomeStub';
 import { holdingsStub } from './holdingsStub';
+import { splitsStub } from './splitsStub';
 
 const TRAVEL: CreditCardView = { id: 'c1', nickname: 'Travel card', dueDay: 26, usualPlan: 'full' };
 
@@ -186,6 +187,7 @@ describe('P2-07 step 6 in the wizard', () => {
       saveSetupStep: { mutate: save },
       ...welcomeStub,
       ...holdingsStub,
+      ...splitsStub,
       ...accountsStub,
       ...categoriesStub,
       ...recurringBillsStub,

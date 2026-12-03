@@ -9,6 +9,7 @@ import { cardsStub } from './pages/cardsStub';
 import { categoriesStub } from './pages/categoriesStub';
 import type { MeResult } from './pages/Hello';
 import { holdingsStub } from './pages/holdingsStub';
+import { splitsStub } from './pages/splitsStub';
 import { otherIncomeStub } from './pages/otherIncomeStub';
 import { paychecksPageStub } from './pages/paychecksPageStub';
 import { paychecksStub } from './pages/paychecksStub';
@@ -47,6 +48,7 @@ function start() {
     ...paychecksStub,
     ...welcomeStub,
     ...holdingsStub,
+    ...splitsStub,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
   };
@@ -80,5 +82,22 @@ describe('P3-01 getting to the Accounts page', () => {
     await user.click(within(nav()).getByRole('link', { name: 'Dashboard' }));
 
     expect(await screen.findByRole('heading', { name: 'Hello Sam' })).toBeInTheDocument();
+  });
+});
+
+describe('P3-05 getting to Allocation settings', () => {
+  it('opens from the sidebar', async () => {
+    const user = start();
+    await screen.findByRole('navigation', { name: 'Main' });
+
+    await user.click(within(nav()).getByRole('link', { name: 'Allocation settings' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Where your investment income goes' }),
+    ).toBeInTheDocument();
+    expect(within(nav()).getByRole('link', { name: 'Allocation settings' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 });
