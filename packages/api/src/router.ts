@@ -4,6 +4,9 @@ import {
   addAccountInput,
   addHoldingInput,
   assignOptionTradeInput,
+  logDividendInput,
+  removeDividendInput,
+  saveDividendWeekInput,
   closeOptionTradeInput,
   expireOptionTradeInput,
   logOptionTradeInput,
@@ -79,6 +82,7 @@ import {
   saveBrokerageCash,
   updateHolding,
 } from './holdings.js';
+import { dividendsView, logDividend, removeDividend, saveDividendWeek } from './dividends.js';
 import {
   assignOptionTrade,
   closeOptionTrade,
@@ -426,6 +430,22 @@ export const appRouter = t.router({
   removeOptionTrade: writeProcedure
     .input(removeOptionTradeInput)
     .mutation(({ ctx, input }) => removeOptionTrade(ctx, input)),
+
+  /** Spec §5.3, §6.6: the dividend payments. */
+  dividendPayments: memberProcedure.query(({ ctx }) => dividendsView(ctx)),
+
+  logDividend: writeProcedure
+    .input(logDividendInput)
+    .mutation(({ ctx, input }) => logDividend(ctx, input)),
+
+  /** A daily payer's Mon–Fri week: replaces what is on those days. */
+  saveDividendWeek: writeProcedure
+    .input(saveDividendWeekInput)
+    .mutation(({ ctx, input }) => saveDividendWeek(ctx, input)),
+
+  removeDividend: writeProcedure
+    .input(removeDividendInput)
+    .mutation(({ ctx, input }) => removeDividend(ctx, input)),
 
   /** Spec §3 step 6: the cards still in use. */
   creditCards: memberProcedure.query(({ ctx }) => listCreditCards(ctx)),

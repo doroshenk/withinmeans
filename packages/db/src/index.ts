@@ -46,3 +46,9 @@ export {
   type OptionRoll,
   type OptionTrade,
 } from './repos/optionTrades.js';
+export {
+  dividendPayments,
+  type DividendPayment,
+  type DividendWeek,
+  type NewDividend,
+} from './repos/dividendPayments.js';

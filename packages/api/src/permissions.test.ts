@@ -64,6 +64,9 @@ const WRITE_PROCEDURES = [
   'rollOptionTrade',
   'assignOptionTrade',
   'removeOptionTrade',
+  'logDividend',
+  'saveDividendWeek',
+  'removeDividend',
 ] as const;
 
 /** Mutations that need no membership: anyone may call them (the token or the new login is the credential). */
