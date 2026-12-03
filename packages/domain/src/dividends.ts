@@ -48,8 +48,9 @@ export function weekdaysOf(weekOf: string): string[] {
   return Array.from({ length: WEEK_DAYS }, (_, days) => monday.add({ days }).toString());
 }
 
-export function dividendDateError(_date: string, _today: string): string | undefined {
-  throw new Error('not implemented');
+/** Spec §5.3: only money that has arrived is logged. Dates are "YYYY-MM-DD". */
+export function dividendDateError(date: string, today: string): string | undefined {
+  return date > today ? 'That day hasn’t come yet.' : undefined;
 }
 
 /** What the grid shows for a ticker: what is logged on each day of the week. */

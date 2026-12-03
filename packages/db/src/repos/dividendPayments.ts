@@ -1,4 +1,5 @@
 import {
+  dividendDateError,
   dividendIncomeType,
   MAX_DIVIDEND_CENTS,
   sumCents,
@@ -37,9 +38,9 @@ function assertAmount(cents: number): void {
   }
 }
 
-/** Spec §5.3: only money that has arrived is logged. */
 function assertArrived(date: string, today: string): void {
-  if (date > today) throw new InvalidInput('that day has not come yet');
+  const refused = dividendDateError(date, today);
+  if (refused !== undefined) throw new InvalidInput(refused);
 }
 
 function weekdays(weekOf: string): string[] {
