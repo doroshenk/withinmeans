@@ -219,6 +219,8 @@ describe('P3-05 Allocation settings', () => {
     await user.click(screen.getByRole('button', { name: 'Save splits' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Saved, but this page couldn’t');
+    // Review finding: what is shown is stale, so another save could skip “Apply from”.
+    expect(screen.getByRole('button', { name: 'Save splits' })).toBeDisabled();
   });
 
   it('says when it cannot load', async () => {

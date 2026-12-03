@@ -63,6 +63,12 @@ describe('P3-05 splits by month', () => {
     expect(splitSetFor(t13, '2024-12')).toBeUndefined();
   });
 
+  it.each(['options', 'weekly', 'monthly'])('is not a full set without %s', (missing) => {
+    const two = rows('2025-01', before).filter((s) => s.incomeType !== missing);
+
+    expect(splitSetFor(two, '2025-04')).toBeUndefined();
+  });
+
   it('gives all three types for a month, each from its own latest row', () => {
     const onlyWeekly = [
       ...rows('2025-01', before),

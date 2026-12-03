@@ -129,6 +129,25 @@ describe('P3-05 setup step 8', () => {
     expect(start).not.toHaveBeenCalled();
   });
 
+  it('review finding: cannot continue before the presets are shown', async () => {
+    const { client, user, start, save } = await openStep();
+    await preset('Balanced');
+    client.allocationPage.query = () => new Promise<AllocationData>(() => {});
+    const go = (name: RegExp) =>
+      user.click(
+        within(screen.getByRole('navigation', { name: 'Setup steps' })).getByRole('button', {
+          name,
+        }),
+      );
+
+    await go(/Investments/);
+    await go(/Where income goes/);
+
+    expect(screen.getByRole('button', { name: 'Save & continue' })).toBeDisabled();
+    expect(start).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('says when the splits cannot load', async () => {
     const offline: AllocationData = empty;
     const { client, user } = await openStep(offline);
@@ -142,5 +161,6 @@ describe('P3-05 setup step 8', () => {
     );
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(screen.getByRole('button', { name: 'Save & continue' })).toBeDisabled();
   });
 });
