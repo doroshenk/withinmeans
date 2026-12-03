@@ -260,6 +260,15 @@ describe('P3-02 lifecycle', () => {
 });
 
 describe('P3-02 removing a trade', () => {
+  it('refuses to remove a trade bought back in a month that has since closed', async () => {
+    const { id } = await log({ openDate: '2026-10-30' });
+    await optionTrades.close(t.db, A.ctx(), id, { date: '2026-11-02', costCents: 1 });
+    await closeMonth('2026-11');
+
+    await expect(optionTrades.remove(t.db, A.ctx(), id)).rejects.toThrow(Conflict);
+    expect(await all()).toHaveLength(1);
+  });
+
   it('removes it', async () => {
     const { id } = await log();
 
