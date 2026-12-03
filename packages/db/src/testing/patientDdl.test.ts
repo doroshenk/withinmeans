@@ -53,8 +53,9 @@ describe('P2-13: test schema changes outlast conflicts with other test files', (
 
     await runTestDdl(db, 'CREATE TABLE spaced (id uuid PRIMARY KEY)');
 
-    // Twelve pauses inside the two rounds, and one between them.
-    expect(random).toHaveBeenCalledTimes(13);
+    // Twelve pauses inside the two rounds, and one between them. At least: on DSQL a real
+    // conflict adds one.
+    expect(random.mock.calls.length).toBeGreaterThanOrEqual(13);
     random.mockRestore();
   }, 60_000);
 
