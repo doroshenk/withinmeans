@@ -76,3 +76,8 @@ export function wholeTimes(amount: Cents, unit: Cents): number {
   // Integer math: removing the remainder first makes the division exact.
   return (amount - (amount % unit)) / unit;
 }
+
+/** The share of `amount` that `part` is of `whole`, to the cent, halves rounded up. */
+export function proportionOf(_amount: Cents, _part: Cents, _whole: Cents): Cents {
+  throw new Error('not implemented');
+}
