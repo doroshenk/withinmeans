@@ -27,6 +27,8 @@ export interface Seeded {
   shareTradeId: string;
   /** What the seeded buy cost: it is the household's brokerage cash, below zero. */
   tradeTotalCents: number;
+  /** An open put on `holdingTicker`, opened on the 10th of `ym` and expiring on the 11th. */
+  optionTradeId: string;
   inviteId: string;
   inviteToken: string;
   /** The one finished setup step seeded for this household (A: 1, B: 2). */
@@ -54,6 +56,7 @@ export const HOUSEHOLD_TABLES = [
   'card_statements',
   'holdings',
   'share_trades',
+  'option_trades',
 ] as const;
 
 /**
@@ -91,6 +94,7 @@ export async function seedHousehold(db: Database, label: 'A' | 'B'): Promise<See
     stoppedScheduleId: randomUUID(),
     holdingId: randomUUID(),
     shareTradeId: randomUUID(),
+    optionTradeId: randomUUID(),
     inviteId: randomUUID(),
     inviteToken: `token-${label}-${randomUUID()}`,
   };
@@ -320,6 +324,20 @@ export async function seedHousehold(db: Database, label: 'A' | 'B'): Promise<See
         shares_micro: label === 'A' ? 10_000_000 : 20_000_000,
         price_cents: label === 'A' ? 3_120 : 1_234,
         total_cents: tradeTotalCents,
+      })
+      .execute(),
+    db
+      .insertInto('option_trades')
+      .values({
+        id: ids.optionTradeId,
+        household_id: h,
+        ticker: holdingTicker,
+        kind: 'put',
+        strike_cents: label === 'A' ? 22_000 : 2_500,
+        expiration: `${ym}-11`,
+        contracts: 1,
+        open_date: `${ym}-10`,
+        premium_cents: label === 'A' ? 24_600 : 18_400,
       })
       .execute(),
   ]);

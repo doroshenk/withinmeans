@@ -16,6 +16,7 @@ import { householdExport } from './householdExport.js';
 import { invites } from './invites.js';
 import { memberships } from './memberships.js';
 import { months } from './months.js';
+import { optionTrades } from './optionTrades.js';
 import { openMonth } from './openMonth.js';
 import { otherIncome } from './otherIncome.js';
 import { paychecks } from './paychecks.js';
@@ -113,6 +114,65 @@ const cases: Case[] = [
         priceCents: 500,
         today: '2026-11-18',
       }),
+  },
+  {
+    name: 'optionTrades.list',
+    write: false,
+    marker: (t) => t.holdingTicker,
+    run: (db, ctx) => optionTrades.list(db, ctx),
+  },
+  {
+    name: 'optionTrades.create',
+    write: true,
+    run: (db, ctx) =>
+      optionTrades.create(db, ctx, {
+        ticker: 'AMD',
+        kind: 'put',
+        strikeCents: 22_000,
+        expiration: '2026-11-21',
+        contracts: 1,
+        openDate: '2026-11-18',
+        premiumCents: 100,
+      }),
+  },
+  {
+    name: 'optionTrades.expire',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) => optionTrades.expire(db, ctx, t.optionTradeId, '2026-11-18'),
+  },
+  {
+    name: 'optionTrades.close',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) =>
+      optionTrades.close(db, ctx, t.optionTradeId, { date: `${t.ym}-11`, costCents: 100 }),
+  },
+  {
+    name: 'optionTrades.roll',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) =>
+      optionTrades.roll(db, ctx, t.optionTradeId, {
+        date: `${t.ym}-11`,
+        costCents: 100,
+        strikeCents: 21_000,
+        expiration: `${t.ym}-25`,
+        contracts: 1,
+        premiumCents: 200,
+      }),
+  },
+  {
+    name: 'optionTrades.assign',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) => optionTrades.assign(db, ctx, t.optionTradeId, { date: `${t.ym}-11` }),
+  },
+  {
+    name: 'optionTrades.remove',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) => optionTrades.remove(db, ctx, t.optionTradeId),
   },
   {
     name: 'brokerage.get',
@@ -678,6 +738,7 @@ describe('P1-01 isolation: coverage of the table', () => {
       holdings,
       shareTrades,
       brokerage,
+      optionTrades,
     };
     const everyFunction = Object.entries(repos).flatMap(([repo, fns]) =>
       Object.keys(fns).map((fn) => `${repo}.${fn}`),
