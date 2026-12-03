@@ -178,6 +178,7 @@ OptionTrade      id, ticker, kind(put|call), strike_cents, expiration, contracts
                  status(open|expired|closed|rolled|assigned), close_date?, close_cost_cents?, rolled_from_id?
                  -- premium_cents and close_cost_cents are totals for all contracts; close_date is empty only while open
 DividendPayment  id, date, ticker, amount_cents, income_type(weekly|monthly)   -- daily payers are income_type=weekly
+                 -- income_type is taken from the holding's pay frequency when the payment is logged, and kept
 
 SplitSetting     id, effective_ym, income_type(options|weekly|monthly),
                  savings_pct, checking_pct, reinvest_weekly_pct, reinvest_monthly_pct   -- sum = 100
@@ -218,7 +219,7 @@ These rules define the numbers on every page, so implement them as **one shared 
   - `rolled`: close the old trade at a cost and open a new trade linked by `rolled_from_id`, both on one date. The new trade's premium counts in its own open week.
   - `assigned`: record the date. **Do not change holdings.** Show a link to Accounts to record the share trade.
 - **Deleting a trade:** removing the new trade of a roll reopens the old one; a rolled trade can't be removed while its new trade exists. Closed months apply (§5.11).
-- **Weekly/daily and monthly dividends:** the sum of DividendPayments in the week. A holding's pay frequency decides whether its payments count as `weekly` or `monthly`.
+- **Weekly/daily and monthly dividends:** the sum of DividendPayments in the week. A holding's pay frequency decides whether its payments count as `weekly` or `monthly`. A payment needs a holding that pays, and can't be dated after today.
 - **A month's investment income** = the sum of its weeks. It can't go below zero for a type in a week. If buy-backs exceed premiums, the options value is shown negative and the moves for that week are $0.
 
 ### 5.4 Money moves (weekly, per bucket)
@@ -467,7 +468,7 @@ Desktop-first, with a left sidebar. The nav links are Dashboard, Bills & cash fl
 - **Tabs:** Options (the default), Weekly & daily, Monthly.
   - **Options:** a trade list with status chips. "Log a trade" form: date, ticker, put/call, strike, expiration, contracts, premium. An action panel per open trade: expired, close (cost), roll (cost + new trade), assigned.
   - **Weekly & daily:**
-    - Per ticker. Daily payers (STRC) get a whole-week grid, Mon–Fri, for the selected week. Leave a day blank if nothing paid; saving replaces that week's days.
+    - Per ticker. Daily payers (STRC) get a whole-week grid, Mon–Fri, for the selected week. Leave a day blank if nothing paid; saving replaces that week's days. The grid's week is a calendar Monday–Friday (each payment still counts in the §5.1 week of its date).
     - Also a single-payment mode: date and amount.
     - Add a new ticker with its frequency.
   - **Monthly:** payments by ticker, with a "{n} of {m} paid this month" count.
