@@ -227,6 +227,7 @@ These rules define the numbers on every page, so implement them as **one shared 
 
 ```text
 new[w][b]     = Σ over income types t: income[w][t] × splitsFor(ym, t)[b] / 100
+                -- income[w][t] here is what the week's moves are split from (§5.3), not the shown figure
 available[w][b] = carryIn[w][b] + new[w][b]
 moved[w][b]   = MoneyMove.moved_cents (0 if not done)
 carryOut[w][b]  = available[w][b] − moved[w][b]

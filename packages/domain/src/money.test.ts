@@ -168,6 +168,8 @@ describe('P3-04 proportionOf', () => {
 
   it('stays exact for amounts whose product a float would lose', () => {
     expect(proportionOf(1_000_000_000, 999_999_999, 1_000_000_000)).toBe(999_999_999);
+    // Float math would answer 499,999,968.
+    expect(proportionOf(999_999_937, 999_999_999, 1_999_999_998)).toBe(499_999_969);
   });
 
   it('needs whole cents, nothing negative and a whole above zero', () => {
