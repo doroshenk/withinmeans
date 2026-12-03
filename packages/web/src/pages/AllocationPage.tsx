@@ -82,6 +82,8 @@ function Allocation({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  /** Saved, but what is shown is from before: another save could skip "Apply from". */
+  const [stale, setStale] = useState(false);
   const first = data.settings.length === 0;
 
   if (first && !can.write) {
@@ -109,6 +111,7 @@ function Allocation({
       await reload();
     } catch {
       setProblem(RELOAD_ERROR);
+      setStale(true);
     }
     setSaving(false);
   };
@@ -140,7 +143,7 @@ function Allocation({
           <button
             type="button"
             className="button"
-            disabled={saving || !addsUp}
+            disabled={saving || stale || !addsUp}
             onClick={() => void save()}
           >
             Save splits

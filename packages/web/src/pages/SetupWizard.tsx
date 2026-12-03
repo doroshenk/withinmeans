@@ -69,6 +69,7 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
   const [firstOpened, setFirstOpened] = useState(false);
   const [firstChoice, setFirstChoice] = useState<FirstMonthChoice>('this');
   const [preset, setPreset] = useState<SplitPresetId>('balanced');
+  const [splitsShown, setSplitsShown] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -239,7 +240,12 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
         ) : step.id === 7 ? (
           <InvestmentsStep client={client} />
         ) : (
-          <SplitsStep client={client} choice={preset} onChoice={setPreset} />
+          <SplitsStep
+            client={client}
+            choice={preset}
+            onChoice={setPreset}
+            onShown={setSplitsShown}
+          />
         )}
 
         {blocked !== null && <p role="alert">{blocked}</p>}
@@ -266,7 +272,8 @@ export function SetupWizard({ client, householdName, onExit }: SetupWizardProps)
               <button
                 type="button"
                 className="button"
-                disabled={saving}
+                // Step 8 saves a preset, so not before the presets have been seen.
+                disabled={saving || (step.id === 8 && !splitsShown)}
                 onClick={() => void save('done')}
               >
                 Save & continue

@@ -16,6 +16,8 @@ export interface SplitsStepProps {
   client: AllocationClient;
   choice: SplitPresetId;
   onChoice: (choice: SplitPresetId) => void;
+  /** True while the presets, or the splits already set, are on screen. */
+  onShown: (shown: boolean) => void;
 }
 
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: AllocationData };
@@ -26,7 +28,7 @@ const SHORT_TYPE = { options: 'Options', weekly: 'Weekly & daily', monthly: 'Mon
  * Spec §3 step 8: the starting splits, from a preset. The wizard saves the choice on continue.
  * Splits that already exist are only shown: Allocation settings changes them.
  */
-export function SplitsStep({ client, choice, onChoice }: SplitsStepProps) {
+export function SplitsStep({ client, choice, onChoice, onShown }: SplitsStepProps) {
   const can = useCan();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
 
@@ -40,6 +42,12 @@ export function SplitsStep({ client, choice, onChoice }: SplitsStepProps) {
       cancelled = true;
     };
   }, [client]);
+
+  const shown = load.kind === 'ready';
+  useEffect(() => {
+    onShown(shown);
+    return () => onShown(false);
+  }, [shown, onShown]);
 
   if (load.kind === 'loading') return <p role="status">Loading…</p>;
   if (load.kind === 'error') return <p role="alert">{GENERIC_ERROR}</p>;
