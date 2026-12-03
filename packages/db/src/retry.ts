@@ -2,6 +2,11 @@ export interface RetryOptions {
   maxTries: number;
   /** Base delay between tries; grows linearly. Default 10 ms. */
   delayMs?: number;
+  /**
+   * A source of numbers from 0 up to 1. When given, each pause is between half and one and a half
+   * times as long, so that callers that collided do not come back together and collide again.
+   */
+  random?: () => number;
 }
 
 /** Postgres serialization failure, plus DSQL's optimistic-concurrency codes. */
@@ -21,7 +26,8 @@ export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions): Pr
       return await fn();
     } catch (err) {
       if (!isRetryable(err) || attempt >= opts.maxTries) throw err;
-      await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
+      const spread = opts.random === undefined ? 1 : 0.5 + opts.random();
+      await new Promise((resolve) => setTimeout(resolve, delayMs * attempt * spread));
     }
   }
 }

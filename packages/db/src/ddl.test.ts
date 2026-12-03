@@ -17,7 +17,19 @@ afterAll(async () => {
   await t.destroy();
 });
 
-/** A db whose first `failures` queries matching `pattern` fail the way DSQL does under DDL contention. */
+const CONFLICTS = new Set(['40001', 'OC000', 'OC001']);
+const isConflict = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  CONFLICTS.has(String(error.code));
+
+/**
+ * A db whose first `failures` queries matching `pattern` fail the way DSQL does under DDL
+ * contention. `attempts` counts those, and the first answer that is not a conflict of the
+ * cluster's own: on real DSQL other test files change the schema too, and each real conflict
+ * adds a try this test did not ask for.
+ */
 function flaky(db: Database, pattern: RegExp, failures: number, code = 'OC001') {
   let left = failures;
   const attempts = { count: 0 };
@@ -26,16 +38,24 @@ function flaky(db: Database, pattern: RegExp, failures: number, code = 'OC001') 
     get(target, prop) {
       if (prop === 'executeQuery') {
         return async (compiled: { sql: string }, ...rest: unknown[]) => {
-          if (pattern.test(compiled.sql)) {
+          const run = () =>
+            (target.executeQuery as (...a: unknown[]) => Promise<unknown>)(compiled, ...rest);
+          if (!pattern.test(compiled.sql)) return run();
+          if (left > 0) {
+            left -= 1;
             attempts.count += 1;
-            if (left > 0) {
-              left -= 1;
-              throw Object.assign(new Error('schema has been updated by another transaction'), {
-                code,
-              });
-            }
+            throw Object.assign(new Error('schema has been updated by another transaction'), {
+              code,
+            });
           }
-          return (target.executeQuery as (...a: unknown[]) => unknown)(compiled, ...rest);
+          try {
+            const result = await run();
+            attempts.count += 1;
+            return result;
+          } catch (error) {
+            if (!isConflict(error)) attempts.count += 1;
+            throw error;
+          }
         };
       }
       const value = Reflect.get(target, prop) as unknown;

@@ -40,7 +40,11 @@ const quoteIdent = (name: string): string => `"${name.replaceAll('"', '""')}"`;
 /** `runDdl` for the harness's own schema changes, which collide with other test files'. */
 export async function runTestDdl(db: Database, statement: string): Promise<void> {
   // Each try here is itself runDdl's 12, with a longer pause between them.
-  await withRetry(() => runDdl(db, statement), { maxTries: 10, delayMs: 200 });
+  await withRetry(() => runDdl(db, statement), {
+    maxTries: 10,
+    delayMs: 200,
+    random: Math.random,
+  });
 }
 
 /**
