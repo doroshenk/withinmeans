@@ -995,7 +995,7 @@ Holdings, options, dividends, splits, weekly money moves with carry-over, reinve
 **Tests to write first (red):**
 
 - [ ] November seed totals: options $960.00, weekly/daily $278.73, monthly $674.45 (total $1,913.18)
-- [ ] When buy-backs exceed premiums in a week, options show negative and that week's new move amounts are $0
+- [ ] When buy-backs exceed premiums in a week, options show negative and that week's new move amounts are $0 (with no dividends; a shortfall comes out of that week's dividends, spec §5.3)
 
 
 #### P3-05 · Splits, Allocation settings and setup step 8

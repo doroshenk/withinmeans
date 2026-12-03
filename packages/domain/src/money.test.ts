@@ -5,6 +5,7 @@ import {
   formatMoney,
   percentOf,
   permilleOf,
+  proportionOf,
   subCents,
   sumCents,
   wholeTimes,
@@ -153,5 +154,30 @@ describe('P3-07 wholeTimes', () => {
     expect(() => wholeTimes(-1, 1)).toThrow('amount must not be negative');
     expect(() => wholeTimes(1, 0)).toThrow('unit must be greater than zero');
     expect(() => wholeTimes(1, -1)).toThrow('unit must be greater than zero');
+  });
+});
+
+describe('P3-04 proportionOf', () => {
+  it('is the part’s share of the amount, to the cent, halves up', () => {
+    expect(proportionOf(9_600, 5_000, 25_000)).toBe(1_920);
+    expect(proportionOf(100, 1, 3)).toBe(33);
+    expect(proportionOf(100, 2, 3)).toBe(67);
+    expect(proportionOf(1, 1, 2)).toBe(1);
+    expect(proportionOf(0, 1, 2)).toBe(0);
+  });
+
+  it('stays exact for amounts whose product a float would lose', () => {
+    expect(proportionOf(1_000_000_000, 999_999_999, 1_000_000_000)).toBe(999_999_999);
+    // Float math would answer 499,999,968.
+    expect(proportionOf(999_999_937, 999_999_999, 1_999_999_998)).toBe(499_999_969);
+  });
+
+  it('needs whole cents, nothing negative and a whole above zero', () => {
+    expect(() => proportionOf(1.5, 1, 2)).toThrow(RangeError);
+    expect(() => proportionOf(1, 1.5, 2)).toThrow(RangeError);
+    expect(() => proportionOf(1, 1, 2.5)).toThrow(RangeError);
+    expect(() => proportionOf(-1, 1, 2)).toThrow('amount and part must not be negative');
+    expect(() => proportionOf(1, -1, 2)).toThrow('amount and part must not be negative');
+    expect(() => proportionOf(1, 1, 0)).toThrow('whole must be greater than zero');
   });
 });
