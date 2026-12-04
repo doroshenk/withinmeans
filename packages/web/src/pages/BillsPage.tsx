@@ -30,6 +30,8 @@ export interface BillsPageProps {
   onNavigate?: (route: Route) => void;
   /** The month to open on ("YYYY-MM"); this month when not given. */
   initialYm?: string;
+  /** Opens the Investment income page on a month. */
+  onViewMoves?: (ym: string) => void;
 }
 
 const RELOAD_ERROR = 'Saved, but this page couldn’t refresh. Reload it before trying again.';

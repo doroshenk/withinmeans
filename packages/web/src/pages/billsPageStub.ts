@@ -16,6 +16,8 @@ export const billsPageStub: BillsPageClient = {
         paychecks: [],
         otherIncome: [],
         cards: [],
+        checkingMovedCents: 0,
+        investmentIncomeCents: 0,
       }),
   },
   openMonth: { mutate: done },

@@ -59,6 +59,8 @@ const november = (over: Partial<BillsData> = {}): BillsData => ({
   paychecks: [],
   otherIncome: [],
   cards: CARDS,
+  checkingMovedCents: 0,
+  investmentIncomeCents: 0,
   ...over,
 });
 

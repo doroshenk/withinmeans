@@ -134,6 +134,11 @@ export function moneyMoves(sources: {
   };
 }
 
+/** Spec §5.6: what was actually moved to checking, which is what counts as money in. */
+export function checkingMoved(_moves: readonly MoneyMoveItem[]): Cents {
+  throw new Error('not implemented');
+}
+
 /** Spec §5.4: checking off a move records everything available, unless another amount is given. */
 export function defaultMoveCents(availableCents: Cents): Cents {
   assertCents(availableCents, 'available');

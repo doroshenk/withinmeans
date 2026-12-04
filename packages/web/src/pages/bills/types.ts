@@ -20,6 +20,10 @@ export interface BillsData {
   paychecks: PageRow[];
   otherIncome: { id: string; type: OtherIncomeType; amountCents: number }[];
   cards: CardRow[];
+  /** Investment income actually moved to checking this month. */
+  checkingMovedCents: number;
+  /** All of the month's investment income. */
+  investmentIncomeCents: number;
 }
 
 export interface BillFields {

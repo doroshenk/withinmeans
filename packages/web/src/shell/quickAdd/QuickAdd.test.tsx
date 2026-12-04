@@ -37,6 +37,8 @@ const bills = (over: Partial<BillsData> = {}): BillsData => ({
   paychecks: [],
   otherIncome: [],
   cards: [card({ cardId: 'gas', nickname: 'Gas card' })],
+  checkingMovedCents: 0,
+  investmentIncomeCents: 0,
   ...over,
 });
 

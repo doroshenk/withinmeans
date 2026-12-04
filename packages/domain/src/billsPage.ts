@@ -157,6 +157,14 @@ export function billsMonthSummary(
   };
 }
 
+/** Spec §6.2: why only part of the investment income counts as money in. */
+export function investmentRestText(
+  _investmentIncomeCents: Cents,
+  _checkingMovedCents: Cents,
+): string | null {
+  throw new Error('not implemented');
+}
+
 /** Spec §6.2 "By category": largest first, with credit cards as their own line. */
 export function billCategoryTotals(
   bills: readonly BillLine[],

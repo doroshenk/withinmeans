@@ -26,6 +26,11 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   for (const table of [
+    'money_moves',
+    'carry_ins',
+    'split_settings',
+    'dividend_payments',
+    'holdings',
     'bills',
     'paychecks',
     'pay_schedules',
@@ -294,5 +299,62 @@ describe('P2-06 changing bills', () => {
 
     await expect(owner.setBillPaid({ id, paid: true })).rejects.toMatchObject({ code: 'CONFLICT' });
     expect((await owner.billsPage({ ym: '2026-11' })).status).toBe('closed');
+  });
+});
+
+describe('P3-10 money moved to checking on the Bills page (spec §5.6)', () => {
+  /** November open, with Balanced splits and a $400 weekly dividend in week 1. */
+  async function withIncome() {
+    const { owner } = await setUp();
+    await owner.saveStartingSplits({ preset: 'balanced' });
+    await owner.openMonth({ ym: '2026-11' });
+    await owner.addHolding({
+      ticker: 'YMAX',
+      payFrequency: 'weekly',
+      sharesMicro: 0,
+      priceCents: 1_385,
+    });
+    await owner.logDividend({ ticker: 'YMAX', date: '2026-11-05', amountCents: 40_000 });
+    return owner;
+  }
+
+  it('counts only what was actually moved to checking, beside the whole investment income', async () => {
+    const owner = await withIncome();
+
+    await expect(owner.billsPage({})).resolves.toMatchObject({
+      checkingMovedCents: 0,
+      investmentIncomeCents: 40_000,
+    });
+
+    await owner.checkOffMove({ ym: '2026-11', week: 1, bucket: 'checking', movedCents: 6_000 });
+    await owner.checkOffMove({ ym: '2026-11', week: 2, bucket: 'checking' });
+    await owner.checkOffMove({ ym: '2026-11', week: 1, bucket: 'reinvest_weekly' });
+
+    // 25% of $400 is $100: $60 in week 1, and the $40 it left in week 2.
+    await expect(owner.billsPage({})).resolves.toMatchObject({
+      checkingMovedCents: 10_000,
+      investmentIncomeCents: 40_000,
+    });
+  });
+
+  it("keeps another month's moves and income out", async () => {
+    const owner = await withIncome();
+    await owner.checkOffMove({ ym: '2026-11', week: 1, bucket: 'checking' });
+
+    await expect(owner.billsPage({ ym: '2026-12' })).resolves.toMatchObject({
+      checkingMovedCents: 0,
+      investmentIncomeCents: 0,
+    });
+  });
+
+  it("never shows another household's moves", async () => {
+    const owner = await withIncome();
+    await owner.checkOffMove({ ym: '2026-11', week: 1, bucket: 'checking' });
+    const other = await caller('sub-other');
+
+    await expect(other.billsPage({})).resolves.toMatchObject({
+      checkingMovedCents: 0,
+      investmentIncomeCents: 0,
+    });
   });
 });

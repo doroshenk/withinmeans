@@ -7,6 +7,7 @@ import {
   billsMonthSummary,
   billWeeks,
   canOpenMonth,
+  investmentRestText,
   monthBillPreview,
   oneTimeBillDraftError,
   openMonthInput,
@@ -176,6 +177,23 @@ describe('P2-06 the tiles (spec §5.6, §6.2)', () => {
     const summary = billsMonthSummary({ bills, paychecks: [], otherIncome: [], cards: [] });
 
     expect(summary.leftCents).toBe(-318_700);
+  });
+});
+
+describe('P3-10 how the month adds up (spec §6.2)', () => {
+  it('says what happens to the investment income not moved to checking', () => {
+    expect(investmentRestText(191_318, 35_805)).toBe(
+      'Of $1,913.18 investment income, the rest goes to savings and reinvesting, so it isn’t counted as spending money',
+    );
+  });
+
+  it.each([
+    [0, 0],
+    [-500, 0],
+    [10_000, 10_000],
+    [10_000, 11_240],
+  ])('says nothing for income of %i with %i moved: there is no rest', (income, moved) => {
+    expect(investmentRestText(income, moved)).toBeNull();
   });
 });
 
