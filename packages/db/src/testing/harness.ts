@@ -7,11 +7,12 @@ import { createDsqlDb } from '../dsql.js';
 import { migrate, MIGRATIONS_DIR } from '../migrate.js';
 import { withRetry } from '../retry.js';
 import { testTarget } from './target.js';
+import type { TeardownOptions } from './teardown.js';
 
 export interface TestDb {
   db: Database;
   schema: string;
-  destroy(): Promise<void>;
+  destroy(options?: TeardownOptions): Promise<void>;
 }
 
 let container: Promise<StartedPostgreSqlContainer> | undefined;
