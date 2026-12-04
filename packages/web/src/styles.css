@@ -2181,6 +2181,7 @@ button.category-swatch {
   padding: 12px;
   border-radius: 10px;
   background: var(--color-primary-soft);
+  color: var(--color-primary);
   font-weight: 700;
   text-align: center;
   text-decoration: none;
