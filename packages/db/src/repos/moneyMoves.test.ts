@@ -255,6 +255,20 @@ describe('P3-08: one move per month, week and bucket', () => {
     expect(await recorded()).toHaveLength(1);
   });
 
+  it('two weeks at once cannot both move the same money', async () => {
+    await weeksOneAndTwo();
+    // Week 3's savings is also all that week 4 has.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await Promise.allSettled([move(3, 'savings'), move(4, 'savings')]);
+
+      const rows = (await moneyMoves.list(t.db, A.ctx())).filter(
+        (m) => m.bucket === 'savings' && m.week > 2,
+      );
+      expect(rows.reduce((sum, m) => sum + m.moved_cents, 0)).toBe(7_176);
+      await t.db.deleteFrom('money_moves').where('week', '>', 2).execute();
+    }
+  });
+
   it('the database refuses a second row for (ym, week, bucket) in a household', async () => {
     const row = { ym: YM, week: 1, bucket: 'savings' as const, moved_cents: 1, done_at: at };
     const insert = (household_id: string) =>
@@ -334,6 +348,17 @@ describe('P3-08: reinvest moves go into the brokerage cash', () => {
 
     await uncheck(1, 'reinvest_weekly');
     expect(await cash()).toBe(2_000);
+  });
+
+  it('a changed amount counts only if the move was checked off after the cash was entered', async () => {
+    await move(1, 'reinvest_weekly', 1_000);
+    await brokerage.setCash(t.db, A.ctx(), 5_000, '2026-11-18');
+    await move(1, 'reinvest_monthly', 2_000);
+
+    await move(1, 'reinvest_weekly', 1_500);
+    await move(1, 'reinvest_monthly', 2_500);
+
+    expect(await cash()).toBe(7_500);
   });
 
   it('leaves out moves recorded before the cash was entered', async () => {

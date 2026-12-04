@@ -306,7 +306,7 @@ Trend: % of recurring total covered, per month of the year.
   - (a) log the gap as a one-time bill or one-time income;
   - (b) just accept the new balance.
 - **Brokerage value** = Σ shares × price + brokerage cash.
-  - Brokerage cash = last cash snapshot + reinvest moves in − buys + sells since that snapshot. A trade is "since" the snapshot if it is dated a later day, or the same day but saved after the cash was entered. A reinvest move is "since" it if it was checked off after the cash was entered.
+  - Brokerage cash = last cash snapshot + reinvest moves in − buys + sells since that snapshot. A trade is "since" the snapshot if it is dated a later day, or the same day but saved after the cash was entered. A reinvest move is "since" it if it was checked off after the cash was entered; changing its amount later doesn't change when that was.
   - The buy/sell form warns when a buy costs more than the cash in brokerage. The buy still goes ahead, and the cash can go below zero.
   - Each holding's value is shares × price, rounded to the cent (halves up); the holdings total is the sum of those.
   - The brokerage account is made when the cash is first entered. It is not a bank account: setup step 2 neither lists it nor counts it.

@@ -290,7 +290,8 @@ describe('P3-08: money move input', () => {
 
   it('names a month, a week from 1 to 4 and a bucket', () => {
     expect(moveKeyInput.safeParse(key).success).toBe(true);
-    for (const wrong of [{ ym: '2026-13' }, { week: 0 }, { week: 5 }, { bucket: 'cash' }]) {
+    const wrongMonths = ['2026-13', '2026-111', '12026-11'].map((ym) => ({ ym }));
+    for (const wrong of [...wrongMonths, { week: 0 }, { week: 5 }, { bucket: 'cash' }]) {
       expect(moveKeyInput.safeParse({ ...key, ...wrong }).success).toBe(false);
     }
   });
