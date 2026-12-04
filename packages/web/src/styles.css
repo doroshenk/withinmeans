@@ -2166,6 +2166,26 @@ button.category-swatch {
   white-space: nowrap;
 }
 
+.adds-up li {
+  flex-wrap: wrap;
+}
+
+.adds-up-note {
+  flex-basis: 100%;
+  margin: -6px 0 0;
+}
+
+.adds-up-link {
+  display: block;
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--color-primary-soft);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
 .adds-up li:last-child {
   padding-top: 12px;
   border-top: 1px solid var(--color-border-card);

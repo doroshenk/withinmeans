@@ -135,8 +135,8 @@ export function moneyMoves(sources: {
 }
 
 /** Spec §5.6: what was actually moved to checking, which is what counts as money in. */
-export function checkingMoved(_moves: readonly MoneyMoveItem[]): Cents {
-  throw new Error('not implemented');
+export function checkingMoved(moves: readonly MoneyMoveItem[]): Cents {
+  return sumCents(moves.filter((m) => m.bucket === 'checking').map((m) => m.movedCents));
 }
 
 /** Spec §5.4: checking off a move records everything available, unless another amount is given. */

@@ -6,7 +6,7 @@ import { addMonths, monthOf, parseYm, week, weekRangeText } from './dates';
 import type { Week, YearMonth } from './dates';
 import { monthLabel } from './firstMonth';
 import { billsForMonth, type MonthBill, type RecurringBillTemplate } from './monthBills';
-import { percentOf, subCents, sumCents, type Cents } from './money';
+import { formatMoney, percentOf, subCents, sumCents, type Cents } from './money';
 import { otherIncomeTotalCents } from './otherIncome';
 
 export type BillKind = 'recurring' | 'one_time';
@@ -157,12 +157,13 @@ export function billsMonthSummary(
   };
 }
 
-/** Spec §6.2: why only part of the investment income counts as money in. */
+/** Spec §6.2: why only part of the investment income counts as money in; null with no rest. */
 export function investmentRestText(
-  _investmentIncomeCents: Cents,
-  _checkingMovedCents: Cents,
+  investmentIncomeCents: Cents,
+  checkingMovedCents: Cents,
 ): string | null {
-  throw new Error('not implemented');
+  if (investmentIncomeCents <= checkingMovedCents) return null;
+  return `Of ${formatMoney(investmentIncomeCents)} investment income, the rest goes to savings and reinvesting, so it isn’t counted as spending money`;
 }
 
 /** Spec §6.2 "By category": largest first, with credit cards as their own line. */

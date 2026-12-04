@@ -2,7 +2,9 @@ import { moneyMoves } from '@withinmeans/db';
 import type {
   applyMoveSuggestionInput,
   checkOffMoveInput,
+  MoneyMoveItem,
   moveKeyInput,
+  Week,
 } from '@withinmeans/domain';
 import type { z } from 'zod';
 import { translated } from './errors.js';
@@ -15,6 +17,13 @@ export interface RecordedMove {
 }
 
 const now = (ctx: Ctx) => new Date(ctx.clock.now().epochMilliseconds);
+
+/** A month's checked-off moves, as the domain rules take them. */
+export async function monthMoveItems(ctx: Ctx, ym: string): Promise<MoneyMoveItem[]> {
+  return (await moneyMoves.list(ctx.db, ctx.household))
+    .filter((m) => m.ym === ym)
+    .map((m) => ({ week: m.week as Week, bucket: m.bucket, movedCents: Number(m.moved_cents) }));
+}
 
 /** Spec §5.4: checks off a move, for everything available or for a different amount. */
 export const checkOffMove = (ctx: Ctx, input: z.infer<typeof checkOffMoveInput>) =>
