@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { Week } from './dates';
 import { investmentIncome } from './investmentIncome';
 import {
+  applyMoveSuggestionInput,
+  checkOffMoveInput,
   defaultMoveCents,
+  moveKeyInput,
+  moveRefusal,
   moneyMoves,
   moveError,
   newMoney,
@@ -219,5 +223,92 @@ describe('P3-06 checking off a move', () => {
   it('rejects a negative or fractional amount', () => {
     expect(moveError(-1, 1_420)).toBe('Enter an amount of $0.00 or more.');
     expect(() => moveError(1.5, 1_420)).toThrow(RangeError);
+  });
+});
+
+describe('P3-08: what can be recorded for a week', () => {
+  const later = (week: Week, movedCents: number): MoneyMoveItem => ({
+    week,
+    bucket: 'reinvest_weekly',
+    movedCents,
+  });
+
+  it('allows up to what is available, and no more', () => {
+    const result = month(moved);
+
+    expect(moveRefusal(result, 3, 'reinvest_weekly', 1_420)).toBeUndefined();
+    expect(moveRefusal(result, 3, 'reinvest_weekly', 0)).toBeUndefined();
+    expect(moveRefusal(result, 3, 'reinvest_weekly', 1_421)).toBe(
+      'Only $14.20 is available to move.',
+    );
+    expect(moveRefusal(result, 3, 'reinvest_weekly', -1)).toBe('Enter an amount of $0.00 or more.');
+  });
+
+  it('refuses money that a later week has already moved', () => {
+    // Week 4 gets nothing new, so all it moved came through week 3.
+    const result = month([...moved, later(4, 1_000)]);
+
+    expect(moveRefusal(result, 3, 'reinvest_weekly', 420)).toBeUndefined();
+    expect(moveRefusal(result, 3, 'reinvest_weekly', 421)).toBe(
+      'Week 4 already moved some of this money. Uncheck it first, or enter $4.20 or less.',
+    );
+    // Another bucket's later move changes nothing.
+    expect(moveRefusal(result, 3, 'savings', 7_176)).toBeUndefined();
+  });
+
+  it('lets a checked-off move be kept or lowered, whatever later weeks moved', () => {
+    const result = month([...moved, later(3, 1_000), later(4, 420)]);
+
+    expect(moveRefusal(result, 3, 'reinvest_weekly', 1_000)).toBeUndefined();
+    expect(moveRefusal(result, 3, 'reinvest_weekly', 200)).toBeUndefined();
+    expect(moveRefusal(result, 3, 'reinvest_weekly', 1_001)).toBe(
+      'Week 4 already moved some of this money. Uncheck it first, or enter $10.00 or less.',
+    );
+  });
+
+  it('offers $0 when a later week has moved more than there is', () => {
+    const result = month([later(4, 900_000)]);
+
+    expect(moveRefusal(result, 1, 'reinvest_weekly', 1)).toBe(
+      'Week 4 already moved some of this money. Uncheck it first, or enter $0.00 or less.',
+    );
+    expect(moveRefusal(result, 1, 'reinvest_weekly', 0)).toBeUndefined();
+  });
+
+  it('names the later week with the least to spare', () => {
+    const result = month([...moved, later(3, 0), later(4, 1_420)]);
+
+    expect(moveRefusal(result, 2, 'savings', 17_200)).toBeUndefined();
+    expect(moveRefusal(result, 1, 'reinvest_weekly', 21_552)).toBe(
+      'Week 4 already moved some of this money. Uncheck it first, or enter $215.51 or less.',
+    );
+  });
+});
+
+describe('P3-08: money move input', () => {
+  const key = { ym: '2026-11', week: 3, bucket: 'checking' };
+
+  it('names a month, a week from 1 to 4 and a bucket', () => {
+    expect(moveKeyInput.safeParse(key).success).toBe(true);
+    for (const wrong of [{ ym: '2026-13' }, { week: 0 }, { week: 5 }, { bucket: 'cash' }]) {
+      expect(moveKeyInput.safeParse({ ...key, ...wrong }).success).toBe(false);
+    }
+  });
+
+  it('takes a different amount in whole cents, or none', () => {
+    expect(checkOffMoveInput.safeParse(key).success).toBe(true);
+    expect(checkOffMoveInput.safeParse({ ...key, movedCents: 0 }).success).toBe(true);
+    for (const movedCents of [-1, 1.5, null]) {
+      expect(checkOffMoveInput.safeParse({ ...key, movedCents }).success).toBe(false);
+    }
+  });
+
+  it('takes a suggestion only for a reinvest bucket', () => {
+    for (const bucket of ['reinvest_weekly', 'reinvest_monthly']) {
+      expect(applyMoveSuggestionInput.safeParse({ ...key, bucket }).success).toBe(true);
+    }
+    for (const bucket of ['savings', 'checking']) {
+      expect(applyMoveSuggestionInput.safeParse({ ...key, bucket }).success).toBe(false);
+    }
   });
 });

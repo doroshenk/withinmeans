@@ -53,3 +53,11 @@ export {
   type NewDividend,
 } from './repos/dividendPayments.js';
 export { splitSettings, type NewSplits, type SplitSetting } from './repos/splitSettings.js';
+export {
+  moneyMoves,
+  type CheckOff,
+  type MoneyMove,
+  type MoveKey,
+  type SuggestionMove,
+} from './repos/moneyMoves.js';
+export { carryIns, type CarryIn } from './repos/carryIns.js';

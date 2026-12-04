@@ -167,6 +167,8 @@ export function brokerageCashCents(input: {
     totalCents: Cents;
     recordedAt: string;
   }[];
+  /** Money moves checked off into the two reinvest buckets. */
+  reinvestMoves?: readonly { movedCents: Cents; recordedAt: string }[];
 }): Cents {
   const { snapshot, trades } = input;
   return trades

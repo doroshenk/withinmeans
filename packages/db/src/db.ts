@@ -1,4 +1,4 @@
-import type { OtherIncomeType } from '@withinmeans/domain';
+import type { Bucket, OtherIncomeType } from '@withinmeans/domain';
 import { Kysely, PostgresDialect, type Generated } from 'kysely';
 import pg from 'pg';
 
@@ -212,6 +212,28 @@ export interface SplitSettingsTable {
   created_at: Generated<Date>;
 }
 
+export interface MoneyMovesTable {
+  id: Generated<string>;
+  household_id: string;
+  /** 'YYYY-MM' */
+  ym: string;
+  /** 1 to 4. */
+  week: number;
+  bucket: Bucket;
+  moved_cents: number;
+  done_at: Date;
+  note: Generated<string>;
+  created_at: Generated<Date>;
+}
+
+export interface CarryInsTable {
+  household_id: string;
+  /** 'YYYY-MM' */
+  ym: string;
+  bucket: Bucket;
+  amount_cents: number;
+}
+
 export interface DividendPaymentsTable {
   id: Generated<string>;
   household_id: string;
@@ -287,6 +309,8 @@ export interface DB {
   option_trades: OptionTradesTable;
   dividend_payments: DividendPaymentsTable;
   split_settings: SplitSettingsTable;
+  money_moves: MoneyMovesTable;
+  carry_ins: CarryInsTable;
 }
 
 export type Database = Kysely<DB>;

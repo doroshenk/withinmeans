@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { Week } from './dates';
 import { INCOME_TYPES, type IncomeByType, type MonthIncome } from './investmentIncome';
 import { addCents, assertCents, formatMoney, subCents, sumCents, type Cents } from './money';
@@ -144,3 +145,16 @@ export function moveError(movedCents: Cents, availableCents: Cents): string | un
   if (movedCents > most) return `Only ${formatMoney(most)} is available to move.`;
   return undefined;
 }
+
+export function moveRefusal(
+  _month: MonthMoves,
+  _week: Week,
+  _bucket: Bucket,
+  _movedCents: Cents,
+): string | undefined {
+  throw new Error('not implemented');
+}
+
+export const moveKeyInput = z.never();
+export const checkOffMoveInput = z.never();
+export const applyMoveSuggestionInput = z.never();
