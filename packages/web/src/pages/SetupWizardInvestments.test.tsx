@@ -6,6 +6,7 @@ import { accountsStub } from './accountsStub';
 import { cardsStub } from './cardsStub';
 import { categoriesStub } from './categoriesStub';
 import { holdingsStub } from './holdingsStub';
+import { incomeStub } from './incomeStub';
 import { splitsStub } from './splitsStub';
 import { paychecksStub } from './paychecksStub';
 import { recurringBillsStub } from './recurringBillsStub';
@@ -25,6 +26,7 @@ function open(initial: { step: number; status: 'done' | 'skipped' }[] = []) {
     ...welcomeStub,
     ...holdingsStub,
     ...splitsStub,
+    ...incomeStub,
     holdingsPage: {
       query: () =>
         Promise.resolve({

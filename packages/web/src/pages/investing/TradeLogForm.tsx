@@ -1,0 +1,103 @@
+import {
+  normalizeTicker,
+  OPTION_KINDS,
+  optionTermsError,
+  tickerError,
+  type OptionKind,
+} from '@withinmeans/domain';
+import { useId, useState } from 'react';
+import { contractCount, positiveCents } from './amounts';
+import { Field } from './Field';
+import type { NewTradeInput } from './types';
+
+/** Spec §6.6 "Log a trade". */
+export function TradeLogForm({
+  today,
+  saving,
+  onProblem,
+  onSave,
+  onCancel,
+}: {
+  today: string;
+  saving: boolean;
+  onProblem: (problem: string | null) => void;
+  onSave: (input: NewTradeInput) => void;
+  onCancel: () => void;
+}) {
+  const id = useId();
+  const [ticker, setTicker] = useState('');
+  const [kind, setKind] = useState<OptionKind>('put');
+  const [strike, setStrike] = useState('');
+  const [expiration, setExpiration] = useState('');
+  const [contracts, setContracts] = useState('1');
+  const [openDate, setOpenDate] = useState(today);
+  const [premium, setPremium] = useState('');
+
+  const submit = () => {
+    const strikeCents = positiveCents(strike);
+    const premiumCents = positiveCents(premium);
+    const count = contractCount(contracts);
+    const problem =
+      tickerError(ticker) ??
+      (strikeCents === undefined ? 'Enter the strike price.' : undefined) ??
+      (expiration === '' ? 'Pick the expiration date.' : undefined) ??
+      (count === undefined ? 'Enter a whole number of contracts.' : undefined) ??
+      (openDate === '' ? 'Pick the date you opened it.' : undefined) ??
+      (premiumCents === undefined ? 'Enter the premium you collected.' : undefined) ??
+      optionTermsError({ openDate, expiration });
+    onProblem(problem ?? null);
+    if (problem !== undefined || !strikeCents || !premiumCents || !count) return;
+    onSave({
+      ticker: normalizeTicker(ticker) ?? ticker,
+      kind,
+      strikeCents,
+      expiration,
+      contracts: count,
+      openDate,
+      premiumCents,
+    });
+  };
+
+  return (
+    <form
+      className="income-form"
+      aria-label="Log a trade"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <div className="income-fields">
+        <Field label="Date" type="date" value={openDate} onValue={setOpenDate} />
+        <Field label="Ticker" maxLength={12} value={ticker} onValue={setTicker} />
+        <div className="field">
+          <label htmlFor={`${id}-kind`}>Put or call</label>
+          <select
+            id={`${id}-kind`}
+            value={kind}
+            onChange={(e) => setKind(e.target.value as OptionKind)}
+          >
+            {OPTION_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {k === 'put' ? 'Put' : 'Call'}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Field label="Strike" inputMode="decimal" value={strike} onValue={setStrike} />
+        <Field label="Expiration" type="date" value={expiration} onValue={setExpiration} />
+        <Field label="Contracts" inputMode="numeric" value={contracts} onValue={setContracts} />
+        <Field label="Premium collected" inputMode="decimal" value={premium} onValue={setPremium} />
+      </div>
+      <div className="form-actions">
+        <button type="button" className="button button-quiet" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="submit" className="button" disabled={saving}>
+          Save trade
+        </button>
+      </div>
+    </form>
+  );
+}

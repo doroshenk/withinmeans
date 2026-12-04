@@ -10,6 +10,7 @@ import { recurringBillsStub } from './recurringBillsStub';
 import { SetupWizard, type SetupClient } from './SetupWizard';
 import { welcomeStub } from './welcomeStub';
 import { holdingsStub } from './holdingsStub';
+import { incomeStub } from './incomeStub';
 import { splitsStub } from './splitsStub';
 
 function open(paycheckCalls: Partial<SetupClient> = {}) {
@@ -24,6 +25,7 @@ function open(paycheckCalls: Partial<SetupClient> = {}) {
     ...welcomeStub,
     ...holdingsStub,
     ...splitsStub,
+    ...incomeStub,
     ...accountsStub,
     ...cardsStub,
     ...categoriesStub,

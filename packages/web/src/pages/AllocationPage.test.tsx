@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
 import type { AllocationClient, AllocationData } from './allocation/types';
 import { AllocationPage } from './AllocationPage';
+import { incomeStub } from './incomeStub';
 import { splitsStub } from './splitsStub';
 
 const balanced = SPLIT_PRESETS[0]?.splits as SplitSet;
@@ -30,6 +31,7 @@ const data: AllocationData = {
 function open(over: Partial<AllocationData> = {}, role: Role = 'owner') {
   const client: AllocationClient = {
     ...splitsStub,
+    ...incomeStub,
     allocationPage: { query: vi.fn(() => Promise.resolve({ ...data, ...over })) },
     saveSplits: { mutate: vi.fn(() => Promise.resolve({})) },
   };

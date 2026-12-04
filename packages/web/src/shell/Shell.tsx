@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useCan } from '../permissions';
+import { MovesCardPanel } from './movesCard';
 import { useQuickAdd } from './quickAdd/context';
 import { QuickAddDialog } from './quickAdd/QuickAddDialog';
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery';
@@ -90,10 +91,7 @@ function Sidebar({ route, onNavigate, onAdd }: NavProps) {
           ))}
         </ul>
       </nav>
-      <section className="moves-card">
-        <p>This week&apos;s money moves</p>
-        <p className="moves-card-note">Nothing to move yet.</p>
-      </section>
+      <MovesCardPanel route={route} onNavigate={onNavigate} />
     </aside>
   );
 }

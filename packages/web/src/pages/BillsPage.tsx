@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GENERIC_ERROR, apiErrorMessage } from '../auth/errors';
 import { useCan } from '../permissions';
 import { MonthNavigator } from '../shell/MonthNavigator';
+import { useNoteMovesChanged } from '../shell/movesCard';
 import { useSavedByQuickAdd } from '../shell/quickAdd/context';
 import type { Route } from '../shell/Shell';
 import { BillTiles } from './bills/BillTiles';
@@ -49,6 +50,7 @@ type Editing =
 /** Spec §6.2: a month's bills week by week, with the paychecks and how the month adds up. */
 export function BillsPage({ client, onNavigate = () => {}, initialYm }: BillsPageProps) {
   const can = useCan();
+  const noteMovesChanged = useNoteMovesChanged();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ section: Section; text: string } | null>(null);
@@ -170,7 +172,11 @@ export function BillsPage({ client, onNavigate = () => {}, initialYm }: BillsPag
   };
 
   const openMonth = () =>
-    void act(() => client.openMonth.mutate({ ym: data.ym }), report('page'), `${month} is open.`);
+    void act(
+      () => client.openMonth.mutate({ ym: data.ym }),
+      report('page'),
+      `${month} is open.`,
+    ).then((opened) => opened && noteMovesChanged());
 
   const edited = editing?.kind === 'edit' ? data.bills.find((b) => b.id === editing.id) : undefined;
 

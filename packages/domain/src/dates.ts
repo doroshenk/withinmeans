@@ -65,3 +65,17 @@ export function formatShortDate(date: string): string {
   const { dayOfWeek, month, day } = Temporal.PlainDate.from(date);
   return `${WEEKDAYS[dayOfWeek - 1]}, ${SHORT_MONTHS[month - 1]} ${day}`;
 }
+
+const WEEK_FIRST_DAY: Record<Week, number> = { 1: 1, 2: 8, 3: 15, 4: 22 };
+
+/** Spec §5.1: a week's dates, as "Nov 15 – 21". Week 4 runs to the end of the month. */
+export function weekRangeText(ym: YearMonth, n: Week): string {
+  const first = WEEK_FIRST_DAY[n];
+  const last = n === 4 ? daysInMonth(ym) : first + 6;
+  return `${formatMonthDay(`${ym}-${String(first).padStart(2, '0')}`)} – ${last}`;
+}
+
+/** The date `weeks` whole weeks after `date` (before it, when negative). */
+export function shiftWeeks(date: string, weeks: number): string {
+  return Temporal.PlainDate.from(date).add({ weeks }).toString();
+}

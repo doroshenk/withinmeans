@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { apiErrorMessage, GENERIC_ERROR } from '../auth/errors';
 import { useCan } from '../permissions';
+import { useNoteMovesChanged } from '../shell/movesCard';
 import { BucketLegend, SplitCard } from './allocation/SplitCard';
 import { SplitHistory } from './allocation/SplitHistory';
 import type { AllocationClient, AllocationData } from './allocation/types';
@@ -77,6 +78,7 @@ function Allocation({
   reload: () => Promise<void>;
 }) {
   const can = useCan();
+  const noteMovesChanged = useNoteMovesChanged();
   const [draft, setDraft] = useState<SplitSet>(() => startingDraft(data));
   const [applyFrom, setApplyFrom] = useState<ApplyFrom>('next');
   const [saving, setSaving] = useState(false);
@@ -106,6 +108,7 @@ function Allocation({
       setSaving(false);
       return;
     }
+    noteMovesChanged();
     setSaved(first ? 'Saved. These are your splits.' : savedSplitsText(data.currentYm, from));
     try {
       await reload();
