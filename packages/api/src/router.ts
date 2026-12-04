@@ -45,6 +45,7 @@ import {
   otherIncomeInput,
   removeOtherIncomeInput,
   applyMoveSuggestionInput,
+  incomePageInput,
   checkOffMoveInput,
   moveKeyInput,
   addBillInput,
@@ -87,6 +88,7 @@ import {
   saveBrokerageCash,
   updateHolding,
 } from './holdings.js';
+import { incomePage } from './incomePage.js';
 import { applyMoveSuggestion, checkOffMove, uncheckMove } from './moneyMoves.js';
 import { allocationView, saveSplits, saveStartingSplits } from './splits.js';
 import { dividendsView, logDividend, removeDividend, saveDividendWeek } from './dividends.js';
@@ -465,6 +467,11 @@ export const appRouter = t.router({
   saveStartingSplits: writeProcedure
     .input(saveStartingSplitsInput)
     .mutation(({ ctx, input }) => saveStartingSplits(ctx, input)),
+
+  /** Spec §6.6: a month's investment income and money moves (this month when none is given). */
+  incomePage: memberProcedure
+    .input(incomePageInput)
+    .query(({ ctx, input }) => incomePage(ctx, input.ym)),
 
   checkOffMove: writeProcedure
     .input(checkOffMoveInput)
