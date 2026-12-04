@@ -1,6 +1,8 @@
+import { z } from 'zod';
 import type { Week } from './dates';
 import { INCOME_TYPES, type IncomeByType, type MonthIncome } from './investmentIncome';
 import { addCents, assertCents, formatMoney, subCents, sumCents, type Cents } from './money';
+import { REINVEST_BUCKETS } from './reinvest';
 import { BUCKETS, roundShares, type Bucket, type BucketAmounts, type SplitSet } from './splits';
 
 /** A move that has been checked off. A bucket and week without one is not done. */
@@ -9,6 +11,8 @@ export interface MoneyMoveItem {
   bucket: Bucket;
   movedCents: Cents;
 }
+
+const WEEKS = [1, 2, 3, 4] as const;
 
 export interface MoveAmounts {
   carryInCents: Cents;
@@ -144,3 +148,44 @@ export function moveError(movedCents: Cents, availableCents: Cents): string | un
   if (movedCents > most) return `Only ${formatMoney(most)} is available to move.`;
   return undefined;
 }
+
+/**
+ * Why a move can't be recorded for a week, if it can't. Beyond what is available there (spec
+ * §5.4), what is moved comes out of every later week, so it can't take what a later checked-off
+ * move already used. Keeping or lowering a recorded amount takes nothing from them.
+ */
+export function moveRefusal(
+  month: MonthMoves,
+  week: Week,
+  bucket: Bucket,
+  movedCents: Cents,
+): string | undefined {
+  const row = month.weeks[week].buckets[bucket];
+  const error = moveError(movedCents, row.availableCents);
+  if (error !== undefined) return error;
+  // The later checked-off week with the least left over.
+  const [tightest] = WEEKS.filter((n) => n > week)
+    .map((n) => ({ week: n, ...month.weeks[n].buckets[bucket] }))
+    .filter((later) => later.done)
+    .sort((a, b) => a.carryOutCents - b.carryOutCents);
+  if (tightest === undefined) return undefined;
+  const mostCents = addCents(row.movedCents, defaultMoveCents(tightest.carryOutCents));
+  if (movedCents <= mostCents) return undefined;
+  return `Week ${tightest.week} already moved some of this money. Uncheck it first, or enter ${formatMoney(mostCents)} or less.`;
+}
+
+const week = z.literal(WEEKS);
+
+/** One move: a month, a week of it and a bucket. */
+export const moveKeyInput = z.object({
+  ym: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  week,
+  bucket: z.enum(BUCKETS),
+});
+/** Without an amount, everything available is moved. */
+export const checkOffMoveInput = moveKeyInput.extend({
+  movedCents: z.number().int().min(0).optional(),
+});
+export const applyMoveSuggestionInput = moveKeyInput.extend({
+  bucket: z.enum(REINVEST_BUCKETS),
+});

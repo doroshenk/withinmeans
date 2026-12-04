@@ -44,6 +44,9 @@ import {
   addOtherIncomeInput,
   otherIncomeInput,
   removeOtherIncomeInput,
+  applyMoveSuggestionInput,
+  checkOffMoveInput,
+  moveKeyInput,
   addBillInput,
   billsPageInput,
   openMonthInput,
@@ -84,6 +87,7 @@ import {
   saveBrokerageCash,
   updateHolding,
 } from './holdings.js';
+import { applyMoveSuggestion, checkOffMove, uncheckMove } from './moneyMoves.js';
 import { allocationView, saveSplits, saveStartingSplits } from './splits.js';
 import { dividendsView, logDividend, removeDividend, saveDividendWeek } from './dividends.js';
 import {
@@ -461,6 +465,18 @@ export const appRouter = t.router({
   saveStartingSplits: writeProcedure
     .input(saveStartingSplitsInput)
     .mutation(({ ctx, input }) => saveStartingSplits(ctx, input)),
+
+  checkOffMove: writeProcedure
+    .input(checkOffMoveInput)
+    .mutation(({ ctx, input }) => checkOffMove(ctx, input)),
+
+  applyMoveSuggestion: writeProcedure
+    .input(applyMoveSuggestionInput)
+    .mutation(({ ctx, input }) => applyMoveSuggestion(ctx, input)),
+
+  uncheckMove: writeProcedure
+    .input(moveKeyInput)
+    .mutation(({ ctx, input }) => uncheckMove(ctx, input)),
 
   /** Spec §3 step 6: the cards still in use. */
   creditCards: memberProcedure.query(({ ctx }) => listCreditCards(ctx)),

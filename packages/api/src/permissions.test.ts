@@ -69,6 +69,9 @@ const WRITE_PROCEDURES = [
   'removeDividend',
   'saveSplits',
   'saveStartingSplits',
+  'checkOffMove',
+  'applyMoveSuggestion',
+  'uncheckMove',
 ] as const;
 
 /** Mutations that need no membership: anyone may call them (the token or the new login is the credential). */

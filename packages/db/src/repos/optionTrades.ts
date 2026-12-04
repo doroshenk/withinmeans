@@ -6,6 +6,7 @@ import {
   optionActionError,
   optionTermsError,
   type OptionAction,
+  type OptionTradeItem,
 } from '@withinmeans/domain';
 import type { Selectable, Transaction } from 'kysely';
 import {
@@ -20,6 +21,22 @@ import { cleanTicker } from './holdings.js';
 import { assertMonthNotClosed, assertRealDate, inTransaction } from './shared.js';
 
 export type OptionTrade = Selectable<OptionTradesTable>;
+
+/** A row as the domain's rules read it. */
+export const optionTradeItem = (row: OptionTrade): OptionTradeItem => ({
+  id: row.id,
+  ticker: row.ticker,
+  kind: row.kind,
+  strikeCents: Number(row.strike_cents),
+  expiration: row.expiration,
+  contracts: row.contracts,
+  openDate: row.open_date,
+  premiumCents: Number(row.premium_cents),
+  status: row.status,
+  closeDate: row.close_date,
+  closeCostCents: row.close_cost_cents === null ? null : Number(row.close_cost_cents),
+  rolledFromId: row.rolled_from_id,
+});
 
 export interface NewOptionTrade {
   ticker: string;

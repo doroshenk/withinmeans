@@ -544,3 +544,20 @@ describe('P3-01 API inputs', () => {
     expect(saveBrokerageCashInput.safeParse({ cashCents: 1.5 }).success).toBe(false);
   });
 });
+
+describe('P3-08: reinvest moves go into the brokerage cash (spec §5.8)', () => {
+  const entered = '2026-11-18T12:00:00.000Z';
+  const snapshot = { balanceCents: 10_000, date: '2026-11-18', recordedAt: entered };
+  const reinvestMoves = [
+    { movedCents: 1_385, recordedAt: '2026-11-18T11:00:00.000Z' },
+    { movedCents: 13_407, recordedAt: '2026-11-18T13:00:00.000Z' },
+  ];
+
+  it('adds the moves recorded since the cash was entered', () => {
+    expect(brokerageCashCents({ snapshot, trades: [], reinvestMoves })).toBe(23_407);
+  });
+
+  it('adds them all when no cash was ever entered', () => {
+    expect(brokerageCashCents({ snapshot: null, trades: [], reinvestMoves })).toBe(14_792);
+  });
+});

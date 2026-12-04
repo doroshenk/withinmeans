@@ -241,6 +241,9 @@ carryIn[w+1][b] = carryOut[w][b]
 - **Checking off a move** records `moved = available` by default.
 - **"Moved a different amount"** lets the user enter less than available, and the rest carries over. Moving more than available is rejected.
 - Unchecking a move deletes its moved amount.
+- Moves can be checked off or unchecked only in a month that has been started and isn't closed (§5.11), and only once the month has splits.
+- What a week moves comes out of every later week. Moving more in an earlier week than a later checked-off move leaves over is rejected: uncheck the later one first, or enter less.
+- **"Use"** on a reinvest suggestion checks the move off for the suggestion's total (§5.5), worked out at the current prices when it is saved.
 - The **week card** shows carry-in, + new, = available, moved and carries over, plus a total row.
 - The month header shows "Carried in from {prev}" and "Carries into {next}".
 - The **sidebar card** "This week's money moves" shows the current week: "{done} of 4 done · ${total available} ready to move".
@@ -303,7 +306,7 @@ Trend: % of recurring total covered, per month of the year.
   - (a) log the gap as a one-time bill or one-time income;
   - (b) just accept the new balance.
 - **Brokerage value** = Σ shares × price + brokerage cash.
-  - Brokerage cash = last cash snapshot + reinvest moves in − buys + sells since that snapshot. A trade is "since" the snapshot if it is dated a later day, or the same day but saved after the cash was entered.
+  - Brokerage cash = last cash snapshot + reinvest moves in − buys + sells since that snapshot. A trade is "since" the snapshot if it is dated a later day, or the same day but saved after the cash was entered. A reinvest move is "since" it if it was checked off after the cash was entered; changing its amount later doesn't change when that was.
   - The buy/sell form warns when a buy costs more than the cash in brokerage. The buy still goes ahead, and the cash can go below zero.
   - Each holding's value is shares × price, rounded to the cent (halves up); the holdings total is the sum of those.
   - The brokerage account is made when the cash is first entered. It is not a bank account: setup step 2 neither lists it nor counts it.

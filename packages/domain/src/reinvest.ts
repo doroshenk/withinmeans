@@ -1,7 +1,8 @@
 import type { HoldingPayFrequency } from './holdings';
 import { assertCents, formatMoney, subCents, wholeTimes, type Cents } from './money';
 
-export type ReinvestBucket = 'reinvest_weekly' | 'reinvest_monthly';
+export const REINVEST_BUCKETS = ['reinvest_weekly', 'reinvest_monthly'] as const;
+export type ReinvestBucket = (typeof REINVEST_BUCKETS)[number];
 
 /** Spec §5.5: the pay frequencies each bucket buys from. */
 const BUCKET_FREQUENCIES: Record<ReinvestBucket, readonly HoldingPayFrequency[]> = {

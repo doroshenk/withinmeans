@@ -7,6 +7,7 @@ import { createTestDb, type TestDb } from '../testing/harness.js';
 import { accounts } from './accounts.js';
 import { balanceSnapshots } from './balanceSnapshots.js';
 import { bills } from './bills.js';
+import { carryIns } from './carryIns.js';
 import { brokerage } from './brokerage.js';
 import { cardStatements } from './cardStatements.js';
 import { categories } from './categories.js';
@@ -16,6 +17,7 @@ import { holdings } from './holdings.js';
 import { householdExport } from './householdExport.js';
 import { invites } from './invites.js';
 import { memberships } from './memberships.js';
+import { moneyMoves } from './moneyMoves.js';
 import { months } from './months.js';
 import { optionTrades } from './optionTrades.js';
 import { openMonth } from './openMonth.js';
@@ -50,6 +52,12 @@ interface Case {
 
 const evenSplit = { savings: 25, checking: 25, reinvest_weekly: 25, reinvest_monthly: 25 };
 const newSplits = { options: evenSplit, weekly: evenSplit, monthly: evenSplit };
+
+/** The fixtures give each household one split row; moving money needs all three. */
+const withSplits = (db: Database, t: Seeded) =>
+  splitSettings.saveFrom(db, t.ctx(), { effectiveYm: t.ym, splits: newSplits });
+
+const checkedAt = new Date('2026-11-18T12:00:00Z');
 
 const newInvite = () => ({
   name: 'Pat',
@@ -702,6 +710,42 @@ const cases: Case[] = [
     run: (db, ctx) => setupProgress.save(db, ctx, 4, 'done'),
   },
 
+  { name: 'moneyMoves.list', write: false, run: (db, ctx) => moneyMoves.list(db, ctx) },
+  {
+    name: 'moneyMoves.checkOff',
+    write: true,
+    // The month is named, and B's is not one of A's.
+    namesId: true,
+    prepare: withSplits,
+    run: (db, ctx, t) =>
+      moneyMoves.checkOff(db, ctx, { ym: t.ym, week: 2, bucket: 'checking', at: checkedAt }),
+  },
+  {
+    name: 'moneyMoves.applySuggestion',
+    write: true,
+    namesId: true,
+    prepare: withSplits,
+    run: (db, ctx, t) =>
+      moneyMoves.applySuggestion(db, ctx, {
+        ym: t.ym,
+        week: 2,
+        bucket: 'reinvest_weekly',
+        at: checkedAt,
+      }),
+  },
+  {
+    name: 'moneyMoves.uncheck',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) => moneyMoves.uncheck(db, ctx, { ym: t.ym, week: 1, bucket: 'savings' }),
+  },
+  {
+    name: 'carryIns.list',
+    write: false,
+    marker: (t) => t.ym,
+    run: (db, ctx, t) => carryIns.list(db, ctx, t.ym),
+  },
+
   { name: 'householdExport.read', write: false, run: (db, ctx) => householdExport.read(db, ctx) },
 ];
 
@@ -811,6 +855,8 @@ describe('P1-01 isolation: coverage of the table', () => {
       optionTrades,
       dividendPayments,
       splitSettings,
+      moneyMoves,
+      carryIns,
     };
     const everyFunction = Object.entries(repos).flatMap(([repo, fns]) =>
       Object.keys(fns).map((fn) => `${repo}.${fn}`),

@@ -63,6 +63,8 @@ export const HOUSEHOLD_TABLES = [
   'option_trades',
   'dividend_payments',
   'split_settings',
+  'money_moves',
+  'carry_ins',
 ] as const;
 
 /**
@@ -369,6 +371,28 @@ export async function seedHousehold(db: Database, label: 'A' | 'B'): Promise<See
         checking_pct: 20,
         reinvest_weekly_pct: label === 'A' ? 20 : 10,
         reinvest_monthly_pct: label === 'A' ? 20 : 10,
+      })
+      .execute(),
+    db
+      .insertInto('money_moves')
+      .values({
+        household_id: h,
+        ym,
+        week: 1,
+        // Not a reinvest bucket, so the brokerage cash stays what the seeded trade made it.
+        bucket: 'savings',
+        moved_cents: label === 'A' ? 1_100 : 2_200,
+        done_at: new Date(`${ym}-07T12:00:00Z`),
+        note: `${secret} move note`,
+      })
+      .execute(),
+    db
+      .insertInto('carry_ins')
+      .values({
+        household_id: h,
+        ym,
+        bucket: 'checking',
+        amount_cents: label === 'A' ? 1_240 : 3_360,
       })
       .execute(),
   ]);
