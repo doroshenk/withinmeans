@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Database } from './db.js';
 import { runDdl } from './ddl.js';
 import { migrate } from './migrate.js';
@@ -17,7 +17,19 @@ afterAll(async () => {
   await t.destroy();
 });
 
-/** A db whose first `failures` queries matching `pattern` fail the way DSQL does under DDL contention. */
+const CONFLICTS = new Set(['40001', 'OC000', 'OC001']);
+const isConflict = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  CONFLICTS.has(String(error.code));
+
+/**
+ * A db whose first `failures` queries matching `pattern` fail the way DSQL does under DDL
+ * contention. `attempts` counts those, and the first answer that is not a conflict of the
+ * cluster's own: on real DSQL other test files change the schema too, and each real conflict
+ * adds a try this test did not ask for.
+ */
 function flaky(db: Database, pattern: RegExp, failures: number, code = 'OC001') {
   let left = failures;
   const attempts = { count: 0 };
@@ -26,16 +38,24 @@ function flaky(db: Database, pattern: RegExp, failures: number, code = 'OC001') 
     get(target, prop) {
       if (prop === 'executeQuery') {
         return async (compiled: { sql: string }, ...rest: unknown[]) => {
-          if (pattern.test(compiled.sql)) {
+          const run = () =>
+            (target.executeQuery as (...a: unknown[]) => Promise<unknown>)(compiled, ...rest);
+          if (!pattern.test(compiled.sql)) return run();
+          if (left > 0) {
+            left -= 1;
             attempts.count += 1;
-            if (left > 0) {
-              left -= 1;
-              throw Object.assign(new Error('schema has been updated by another transaction'), {
-                code,
-              });
-            }
+            throw Object.assign(new Error('schema has been updated by another transaction'), {
+              code,
+            });
           }
-          return (target.executeQuery as (...a: unknown[]) => unknown)(compiled, ...rest);
+          try {
+            const result = await run();
+            attempts.count += 1;
+            return result;
+          } catch (error) {
+            if (!isConflict(error)) attempts.count += 1;
+            throw error;
+          }
         };
       }
       const value = Reflect.get(target, prop) as unknown;
@@ -58,6 +78,27 @@ describe('P0-07: DDL under DSQL catalog conflicts', () => {
     await runDdl(db, 'CREATE TABLE r1 (id uuid PRIMARY KEY)');
     expect(attempts.count).toBe(3);
     expect((await sql`SELECT * FROM r1`.execute(t.db)).rows).toEqual([]);
+  });
+
+  it('counts only its own attempts when a real conflict adds one, as on DSQL', async () => {
+    // The inner proxy stands in for the cluster: one conflict this test did not inject.
+    const cluster = flaky(t.db, /CREATE TABLE r4/, 1);
+    const { db, attempts } = flaky(cluster.db, /CREATE TABLE r4/, 2);
+
+    await runDdl(db, 'CREATE TABLE r4 (id uuid PRIMARY KEY)');
+
+    expect(attempts.count).toBe(3);
+    expect(cluster.attempts.count).toBe(2);
+  });
+
+  it('spaces the retries of a schema change at random', async () => {
+    const random = vi.spyOn(Math, 'random');
+    const { db } = flaky(t.db, /CREATE TABLE r5/, 2);
+
+    await runDdl(db, 'CREATE TABLE r5 (id uuid PRIMARY KEY)');
+
+    expect(random).toHaveBeenCalled();
+    random.mockRestore();
   });
 
   it('P0-07: runDdl gives up after many conflicts', async () => {

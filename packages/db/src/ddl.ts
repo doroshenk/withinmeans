@@ -8,5 +8,9 @@ import { withRetry } from './retry.js';
  * `statement` is raw SQL: pass only trusted text (migration files, generated identifiers), never input.
  */
 export async function runDdl(db: Database, statement: string): Promise<void> {
-  await withRetry(() => sql.raw(statement).execute(db), { maxTries: 12, delayMs: 25 });
+  await withRetry(() => sql.raw(statement).execute(db), {
+    maxTries: 12,
+    delayMs: 25,
+    random: Math.random,
+  });
 }

@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Database } from '../db.js';
 import { createTestDb, runTestDdl, type TestDb } from './harness.js';
 
@@ -46,6 +46,19 @@ function conflicting(db: Database, failures: number, code = 'OC001') {
 // Four files creating and dropping schemas at once collide far more often than one migration run
 // does, and a dropped retry leaves a schema behind (DSQL allows only 10).
 describe('P2-13: test schema changes outlast conflicts with other test files', () => {
+  it('spaces its own longer retries at random too', async () => {
+    const random = vi.spyOn(Math, 'random');
+    // Thirteen conflicts: past runDdl's twelve tries, so the harness's own pause is taken.
+    const { db } = conflicting(t.db, 13);
+
+    await runTestDdl(db, 'CREATE TABLE spaced (id uuid PRIMARY KEY)');
+
+    // Twelve pauses inside the two rounds, and one between them. At least: on DSQL a real
+    // conflict adds one.
+    expect(random.mock.calls.length).toBeGreaterThanOrEqual(13);
+    random.mockRestore();
+  }, 60_000);
+
   it('P2-13: keeps trying past the 12 tries that a migration gets', async () => {
     const { db, attempts } = conflicting(t.db, 30);
 
