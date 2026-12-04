@@ -1,4 +1,4 @@
-import { households, splitSettings, type SplitSetting } from '@withinmeans/db';
+import { households, splitSettingItem, splitSettings } from '@withinmeans/db';
 import {
   applyFromYm,
   investmentIncome,
@@ -27,17 +27,6 @@ export interface AllocationView {
   income: IncomeByType;
 }
 
-const view = (row: SplitSetting): SplitSettingItem => ({
-  effectiveYm: row.effective_ym,
-  incomeType: row.income_type,
-  split: {
-    savings: row.savings_pct,
-    checking: row.checking_pct,
-    reinvest_weekly: row.reinvest_weekly_pct,
-    reinvest_monthly: row.reinvest_monthly_pct,
-  },
-});
-
 /** The month it is for the household, and the month its first splits would apply from. */
 async function householdMonths(ctx: Ctx): Promise<{ currentYm: string; startYm: string }> {
   const household = await households.getMine(ctx.db, ctx.household);
@@ -56,7 +45,7 @@ export async function allocationView(ctx: Ctx): Promise<AllocationView> {
   ]);
   return {
     ...months,
-    settings: rows.map(view),
+    settings: rows.map(splitSettingItem),
     income: investmentIncome(months.currentYm, { trades, dividends: payments }).totals,
   };
 }

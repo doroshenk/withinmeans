@@ -5,7 +5,14 @@ import type { CarryInsTable, Database } from '../db.js';
 export type CarryIn = Selectable<CarryInsTable>;
 
 export const carryIns = {
-  async list(_db: Database, _ctx: HouseholdContext, _ym: string): Promise<CarryIn[]> {
-    throw new Error('not implemented');
+  /** What each bucket carried into month `ym`; a bucket with no row carried $0. */
+  async list(db: Database, ctx: HouseholdContext, ym: string): Promise<CarryIn[]> {
+    return db
+      .selectFrom('carry_ins')
+      .selectAll()
+      .where('household_id', '=', ctx.householdId)
+      .where('ym', '=', ym)
+      .orderBy('bucket')
+      .execute();
   },
 };

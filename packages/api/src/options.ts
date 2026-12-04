@@ -1,4 +1,4 @@
-import { optionTrades, type OptionTrade } from '@withinmeans/db';
+import { optionTradeItem, optionTrades } from '@withinmeans/db';
 import {
   recordSharesPrompt,
   type assignOptionTradeInput,
@@ -20,28 +20,13 @@ export interface OptionTradesView {
   trades: OptionTradeItem[];
 }
 
-const view = (row: OptionTrade): OptionTradeItem => ({
-  id: row.id,
-  ticker: row.ticker,
-  kind: row.kind,
-  strikeCents: Number(row.strike_cents),
-  expiration: row.expiration,
-  contracts: row.contracts,
-  openDate: row.open_date,
-  premiumCents: Number(row.premium_cents),
-  status: row.status,
-  closeDate: row.close_date,
-  closeCostCents: row.close_cost_cents === null ? null : Number(row.close_cost_cents),
-  rolledFromId: row.rolled_from_id,
-});
-
 /** Spec §5.3, §6.6: every options trade, newest first. The page adds them up. */
 export async function optionTradesView(ctx: Ctx): Promise<OptionTradesView> {
   const [date, rows] = await Promise.all([
     householdToday(ctx),
     optionTrades.list(ctx.db, ctx.household),
   ]);
-  return { today: date, trades: rows.map(view) };
+  return { today: date, trades: rows.map(optionTradeItem) };
 }
 
 export const logOptionTrade = (ctx: Ctx, input: z.infer<typeof logOptionTradeInput>) =>
@@ -75,7 +60,7 @@ export const assignOptionTrade = (
 ): Promise<{ prompt: SharesPrompt | null }> =>
   translated(async () => {
     const row = await optionTrades.assign(ctx.db, ctx.household, input.id, { date: input.date });
-    return { prompt: recordSharesPrompt(view(row)) };
+    return { prompt: recordSharesPrompt(optionTradeItem(row)) };
   });
 
 export const removeOptionTrade = (ctx: Ctx, input: { id: string }) =>

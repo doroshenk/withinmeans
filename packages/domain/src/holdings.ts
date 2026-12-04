@@ -154,10 +154,11 @@ export function shareTenthsText(tenths: number): string {
 }
 
 /**
- * Spec §5.8: the last cash snapshot, less buys and plus sells since it. A trade is since it when it
- * is dated a later day, or the same day but saved after the cash was entered (`recordedAt`, an ISO
- * time): the cash already holds what was traded before it. With no snapshot the cash starts at $0
- * and every trade counts. (Reinvest moves in join this with money moves.)
+ * Spec §5.8: the last cash snapshot, plus reinvest moves, less buys and plus sells since it. A
+ * trade is since it when it is dated a later day, or the same day but saved after the cash was
+ * entered (`recordedAt`, an ISO time): the cash already holds what was traded before it. A move
+ * has a week rather than a day, so it is since the cash when it was saved after it. With no
+ * snapshot the cash starts at $0 and everything counts.
  */
 export function brokerageCashCents(input: {
   snapshot: { balanceCents: Cents; date: string; recordedAt: string } | null;
@@ -170,7 +171,12 @@ export function brokerageCashCents(input: {
   /** Money moves checked off into the two reinvest buckets. */
   reinvestMoves?: readonly { movedCents: Cents; recordedAt: string }[];
 }): Cents {
-  const { snapshot, trades } = input;
+  const { snapshot, trades, reinvestMoves = [] } = input;
+  const movedInCents = sumCents(
+    reinvestMoves
+      .filter((move) => snapshot === null || move.recordedAt > snapshot.recordedAt)
+      .map((move) => move.movedCents),
+  );
   return trades
     .filter(
       (trade) =>
@@ -181,7 +187,7 @@ export function brokerageCashCents(input: {
     .reduce(
       (cash, trade) =>
         trade.side === 'buy' ? subCents(cash, trade.totalCents) : addCents(cash, trade.totalCents),
-      snapshot?.balanceCents ?? 0,
+      addCents(snapshot?.balanceCents ?? 0, movedInCents),
     );
 }
 

@@ -1,4 +1,8 @@
-import { brokerageCashCents, MAX_BROKERAGE_CASH_CENTS } from '@withinmeans/domain';
+import {
+  brokerageCashCents,
+  MAX_BROKERAGE_CASH_CENTS,
+  REINVEST_BUCKETS,
+} from '@withinmeans/domain';
 import { assertCanWrite, InvalidInput, type HouseholdContext } from '../context.js';
 import type { Database } from '../db.js';
 import { assertRealDate, inTransaction } from './shared.js';
@@ -39,6 +43,12 @@ async function readCash(db: Database, ctx: HouseholdContext): Promise<BrokerageC
   // Trades of the snapshot's own day are decided by when they were saved, below.
   if (snapshot !== undefined) trades = trades.where('date', '>=', snapshot.date);
   const rows = await trades.execute();
+  const moves = await db
+    .selectFrom('money_moves')
+    .select(['moved_cents', 'created_at'])
+    .where('household_id', '=', ctx.householdId)
+    .where('bucket', 'in', REINVEST_BUCKETS)
+    .execute();
   return {
     accountId: account?.id ?? null,
     cashCents: brokerageCashCents({
@@ -56,13 +66,17 @@ async function readCash(db: Database, ctx: HouseholdContext): Promise<BrokerageC
         totalCents: Number(r.total_cents),
         recordedAt: r.created_at.toISOString(),
       })),
+      reinvestMoves: moves.map((m) => ({
+        movedCents: Number(m.moved_cents),
+        recordedAt: m.created_at.toISOString(),
+      })),
     }),
     snapshotDate: snapshot?.date ?? null,
   };
 }
 
 export const brokerage = {
-  /** Spec §5.8: the last cash snapshot, less buys and plus sells since it (see the domain rule). */
+  /** Spec §5.8: the last cash snapshot and what has gone in or out since (see the domain rule). */
   async get(db: Database, ctx: HouseholdContext): Promise<BrokerageCash> {
     // One snapshot of the database: a trade or cash entry arriving between the reads cannot be
     // counted twice.

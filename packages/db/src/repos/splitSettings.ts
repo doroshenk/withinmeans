@@ -1,11 +1,23 @@
 import { INCOME_TYPES, splitError } from '@withinmeans/domain';
-import type { SplitSet } from '@withinmeans/domain';
+import type { SplitSet, SplitSettingItem } from '@withinmeans/domain';
 import type { Selectable, Transaction } from 'kysely';
 import { assertCanWrite, Conflict, InvalidInput, type HouseholdContext } from '../context.js';
 import type { Database, DB, SplitSettingsTable } from '../db.js';
 import { assertMonthNotClosed, assertYm, inTransaction, orConflict } from './shared.js';
 
 export type SplitSetting = Selectable<SplitSettingsTable>;
+
+/** A row as the domain's rules read it. */
+export const splitSettingItem = (row: SplitSetting): SplitSettingItem => ({
+  effectiveYm: row.effective_ym,
+  incomeType: row.income_type,
+  split: {
+    savings: row.savings_pct,
+    checking: row.checking_pct,
+    reinvest_weekly: row.reinvest_weekly_pct,
+    reinvest_monthly: row.reinvest_monthly_pct,
+  },
+});
 
 export interface NewSplits {
   /** The first month they apply to, 'YYYY-MM'. */

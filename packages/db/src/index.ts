@@ -40,6 +40,7 @@ export { signUp, type NewHousehold } from './repos/signUp.js';
 export { acceptInvite, type AcceptInput, type InvitePreview } from './repos/acceptInvite.js';
 export { setupProgress, type SetupProgressRow } from './repos/setupProgress.js';
 export {
+  optionTradeItem,
   optionTrades,
   type NewOptionTrade,
   type OptionClose,
@@ -52,7 +53,12 @@ export {
   type DividendWeek,
   type NewDividend,
 } from './repos/dividendPayments.js';
-export { splitSettings, type NewSplits, type SplitSetting } from './repos/splitSettings.js';
+export {
+  splitSettingItem,
+  splitSettings,
+  type NewSplits,
+  type SplitSetting,
+} from './repos/splitSettings.js';
 export {
   moneyMoves,
   type CheckOff,
