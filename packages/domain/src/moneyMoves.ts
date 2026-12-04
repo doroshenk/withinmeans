@@ -1,9 +1,7 @@
-import type { IncomeByType, MonthIncome } from './investmentIncome';
 import type { Week } from './dates';
-import type { Cents } from './money';
-import type { Bucket, SplitSet } from './splits';
-
-export type BucketAmounts = Record<Bucket, Cents>;
+import { INCOME_TYPES, type IncomeByType, type MonthIncome } from './investmentIncome';
+import { addCents, assertCents, formatMoney, subCents, sumCents, type Cents } from './money';
+import { BUCKETS, roundShares, type Bucket, type BucketAmounts, type SplitSet } from './splits';
 
 /** A move that has been checked off. A bucket and week without one is not done. */
 export interface MoneyMoveItem {
@@ -41,27 +39,108 @@ export interface MonthMoves {
   movedCents: Cents;
 }
 
-/** Spec §5.4: what one week's income adds to each bucket. */
-export function newMoney(_income: IncomeByType, _splits: SplitSet): BucketAmounts {
-  throw new Error('not implemented');
+/**
+ * Spec §5.4: what one week's income adds to each bucket. `income` is what the week's moves are
+ * split from (§5.3), not the shown figure. Each bucket is rounded once, over all income types.
+ */
+export function newMoney(income: IncomeByType, splits: SplitSet): BucketAmounts {
+  const hundredths = (bucket: Bucket) =>
+    INCOME_TYPES.reduce((total, type) => total + income[type] * splits[type][bucket], 0);
+  return roundShares(sumCents(INCOME_TYPES.map((type) => income[type])), {
+    savings: hundredths('savings'),
+    checking: hundredths('checking'),
+    reinvest_weekly: hundredths('reinvest_weekly'),
+    reinvest_monthly: hundredths('reinvest_monthly'),
+  });
 }
 
-/** Spec §5.4: a month's money moves, week by week, with what is left carried forward. */
-export function moneyMoves(_sources: {
+const byBucket = <T>(value: (bucket: Bucket) => T): Record<Bucket, T> => ({
+  savings: value('savings'),
+  checking: value('checking'),
+  reinvest_weekly: value('reinvest_weekly'),
+  reinvest_monthly: value('reinvest_monthly'),
+});
+
+function weekMoves(
+  carryIn: BucketAmounts,
+  added: BucketAmounts,
+  moves: readonly MoneyMoveItem[],
+): WeekMoves {
+  const buckets = byBucket((bucket): BucketMove => {
+    const move = moves.find((m) => m.bucket === bucket);
+    const availableCents = addCents(carryIn[bucket], added[bucket]);
+    const movedCents = move?.movedCents ?? 0;
+    return {
+      carryInCents: carryIn[bucket],
+      newCents: added[bucket],
+      availableCents,
+      movedCents,
+      carryOutCents: subCents(availableCents, movedCents),
+      done: move !== undefined,
+    };
+  });
+  const rows = BUCKETS.map((bucket) => buckets[bucket]);
+  const total = (key: keyof MoveAmounts) => sumCents(rows.map((row) => row[key]));
+  return {
+    buckets,
+    totals: {
+      carryInCents: total('carryInCents'),
+      newCents: total('newCents'),
+      availableCents: total('availableCents'),
+      movedCents: total('movedCents'),
+      carryOutCents: total('carryOutCents'),
+    },
+    doneCount: rows.filter((row) => row.done).length,
+  };
+}
+
+/**
+ * Spec §5.4: a month's money moves, week by week, with what is left carried forward. A move that
+ * is now more than what is available (income removed after it was checked off) carries the
+ * difference as a negative amount, which the next money makes up.
+ */
+export function moneyMoves(sources: {
   income: MonthIncome;
   splits: SplitSet;
+  /** The month's carry-in, from last month's week-4 carry-out. */
   carryIn: BucketAmounts;
+  /** The month's checked-off moves, at most one for each week and bucket. */
   moves: readonly MoneyMoveItem[];
 }): MonthMoves {
-  throw new Error('not implemented');
+  const { income, splits, carryIn, moves } = sources;
+  let carried = carryIn;
+  const next = (n: Week): WeekMoves => {
+    const result = weekMoves(
+      carried,
+      newMoney(income.weeks[n].movable, splits),
+      moves.filter((move) => move.week === n),
+    );
+    carried = byBucket((bucket) => result.buckets[bucket].carryOutCents);
+    return result;
+  };
+  // In order: each week starts from what the one before it left.
+  const weeks = { 1: next(1), 2: next(2), 3: next(3), 4: next(4) };
+  return {
+    weeks,
+    carryIn,
+    carryInCents: weeks[1].totals.carryInCents,
+    carryOut: carried,
+    carryOutCents: weeks[4].totals.carryOutCents,
+    movedCents: sumCents(Object.values(weeks).map((w) => w.totals.movedCents)),
+  };
 }
 
-/** What checking off a move records when no other amount is given. */
-export function defaultMoveCents(_availableCents: Cents): Cents {
-  throw new Error('not implemented');
+/** Spec §5.4: checking off a move records everything available, unless another amount is given. */
+export function defaultMoveCents(availableCents: Cents): Cents {
+  assertCents(availableCents, 'available');
+  return availableCents > 0 ? availableCents : 0;
 }
 
-/** What is wrong with a moved amount, if anything. */
-export function moveError(_movedCents: Cents, _availableCents: Cents): string | undefined {
-  throw new Error('not implemented');
+/** What is wrong with a moved amount, if anything: less than available is fine, more is not. */
+export function moveError(movedCents: Cents, availableCents: Cents): string | undefined {
+  assertCents(movedCents, 'moved');
+  const most = defaultMoveCents(availableCents);
+  if (movedCents < 0) return 'Enter an amount of $0.00 or more.';
+  if (movedCents > most) return `Only ${formatMoney(most)} is available to move.`;
+  return undefined;
 }
