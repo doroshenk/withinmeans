@@ -10,10 +10,9 @@ import {
   type BucketAmounts,
 } from '@withinmeans/domain';
 import { useId, useState } from 'react';
-import { Messages } from './Messages';
+import { useCan } from '../../permissions';
 import type { TabProps } from './OptionsTab';
 import { PricesPanel } from './PricesPanel';
-import { useAct } from './useAct';
 import { WeekMovesCard } from './WeekMovesCard';
 
 /** Spec §6.6: the month's money moves, from the carry-in to what goes into next month. */
@@ -29,7 +28,7 @@ export function MoneyMovesSection({
   onNavigate: (route: 'accounts' | 'allocation') => void;
 }) {
   const id = useId();
-  const act = useAct(reload);
+  const can = useCan();
   const { moves } = incomeMonth(data);
   const cards = moveWeekCards(data);
   const [open, setOpen] = useState(() => cards.map((c) => c.startsOpen));
@@ -69,12 +68,16 @@ export function MoneyMovesSection({
       {moves === undefined ? (
         <p className="notice">
           <span>{`There are no splits for ${month}, so there is nothing to divide the income by.`}</span>
-          {link('allocation', 'Set your splits')}
+          {can.write && link('allocation', 'Set your splits')}
         </p>
       ) : (
         <>
           {data.status === 'not-started' && (
-            <p className="notice">{`This is a preview. Start ${month} to check off moves.`}</p>
+            <p className="notice">
+              {can.write
+                ? `This is a preview. Start ${month} to check off moves; what carries in is added then.`
+                : `This is a preview: ${month} hasn’t been started.`}
+            </p>
           )}
           {data.status === 'closed' && <p className="notice">{`${month} is closed.`}</p>}
           <Carry
@@ -90,7 +93,6 @@ export function MoneyMovesSection({
             reload={reload}
             onAccounts={() => onNavigate('accounts')}
           />
-          <Messages problem={act.problem} notice={act.notice} />
           {cards.map((card, index) => (
             <WeekMovesCard
               key={card.week}
@@ -99,7 +101,7 @@ export function MoneyMovesSection({
               holdings={data.holdings}
               client={client}
               changeable={writable && data.status === 'open'}
-              act={act}
+              reload={reload}
               open={open[index] ?? false}
               onToggle={() => setOpen((now) => now.map((o, i) => (i === index ? !o : o)))}
             />
@@ -110,7 +112,9 @@ export function MoneyMovesSection({
             amounts={moves.carryOut}
             totalCents={moves.carryOutCents}
           />
-          <p className="moves-foot">{link('allocation', 'Change how income is split')}</p>
+          {can.write && (
+            <p className="moves-foot">{link('allocation', 'Change how income is split')}</p>
+          )}
         </>
       )}
     </section>

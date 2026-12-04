@@ -1,6 +1,7 @@
 import { formatMoney, movesCard, type IncomeData, type MovesCard } from '@withinmeans/domain';
 import { createContext, useContext, useEffect, useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCan } from '../permissions';
 import type { IncomeClient } from '../pages/investing/types';
 import { useQuickAdd } from './quickAdd/context';
 import type { Route } from './Shell';
@@ -43,6 +44,7 @@ export function MovesCardPanel({
   onNavigate: (route: Route) => void;
 }) {
   const moves = useContext(MovesContext);
+  const can = useCan();
   const saves = useQuickAdd()?.saves ?? 0;
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const client = moves?.client;
@@ -82,7 +84,9 @@ export function MovesCardPanel({
         This week&apos;s money moves
       </p>
       {load.kind === 'error' && <p className="moves-card-note">Couldn’t load your moves.</p>}
-      {load.kind === 'ready' && <CardBody card={movesCard(load.data)} link={link} />}
+      {load.kind === 'ready' && (
+        <CardBody card={movesCard(load.data)} link={link} changeable={can.write} />
+      )}
     </section>
   );
 }
@@ -90,9 +94,12 @@ export function MovesCardPanel({
 function CardBody({
   card,
   link,
+  changeable,
 }: {
   card: MovesCard;
   link: (to: Route, text: string) => ReactNode;
+  /** A view-only member isn't asked to set anything up. */
+  changeable: boolean;
 }) {
   if (card.kind === 'ready') {
     return (
@@ -129,7 +136,7 @@ function CardBody({
         <strong>Nothing to move yet</strong>
       </p>
       <p className="moves-card-note">{note}</p>
-      {to}
+      {changeable && to}
     </>
   );
 }

@@ -341,8 +341,11 @@ export function tickerPayments(data: IncomeData, type: DividendIncomeType): Tick
 }
 
 /** The tickers a new payment can be logged for on a tab. */
-export function payingTickers(_data: IncomeData, _type: DividendIncomeType): string[] {
-  throw new Error('not implemented');
+export function payingTickers(data: IncomeData, type: DividendIncomeType): string[] {
+  return data.holdings
+    .filter((h) => dividendIncomeType(h.payFrequency) === type)
+    .map((h) => h.ticker)
+    .sort();
 }
 
 export function paidThisMonthText(tickers: readonly TickerPayments[]): string {
@@ -351,8 +354,12 @@ export function paidThisMonthText(tickers: readonly TickerPayments[]): string {
 
 /** The Monday the daily grid starts on: this week's, or in another month the 1st's. */
 export function defaultGridWeek(data: Pick<IncomeData, 'ym' | 'today'>): string {
-  const day = Temporal.PlainDate.from(inMonth(data.today, data.ym) ? data.today : `${data.ym}-01`);
-  return day.subtract({ days: day.dayOfWeek - 1 }).toString();
+  const thisMonth = inMonth(data.today, data.ym);
+  const day = Temporal.PlainDate.from(thisMonth ? data.today : `${data.ym}-01`);
+  const monday = day.subtract({ days: day.dayOfWeek - 1 });
+  // A 1st on a weekend has no weekday of the month in its own week.
+  const outside = !thisMonth && day.dayOfWeek > 5;
+  return (outside ? monday.add({ weeks: 1 }) : monday).toString();
 }
 
 const PRICE_GROUPS: readonly { label: string; type: DividendIncomeType }[] = [

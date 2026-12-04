@@ -22,7 +22,7 @@ export function PricesPanel({
   onAccounts,
 }: TabProps & { onAccounts: () => void }) {
   const id = useId();
-  const { act, saving, problem, setProblem, notice } = useAct(reload);
+  const { act, problem, setProblem, notice } = useAct(reload);
   const groups = priceGroups(data.holdings);
 
   const commit = (holding: HoldingItem, box: HTMLInputElement) => {
@@ -32,8 +32,10 @@ export function PricesPanel({
       box.value = dollarText(holding.priceCents);
       return;
     }
-    if (priceCents === holding.priceCents || saving) return;
-    void act(() => client.updateHolding.mutate({ id: holding.id, priceCents }));
+    if (priceCents === holding.priceCents) return;
+    void act(() => client.updateHolding.mutate({ id: holding.id, priceCents })).then((saved) => {
+      if (!saved) box.value = dollarText(holding.priceCents);
+    });
   };
 
   return (
@@ -49,15 +51,17 @@ export function PricesPanel({
       {groups.length === 0 && (
         <p className="help">
           Add prices to get suggestions.{' '}
-          <a
-            href="/accounts"
-            onClick={(event) => {
-              event.preventDefault();
-              onAccounts();
-            }}
-          >
-            Add holdings on Accounts
-          </a>
+          {changeable && (
+            <a
+              href="/accounts"
+              onClick={(event) => {
+                event.preventDefault();
+                onAccounts();
+              }}
+            >
+              Add holdings on Accounts
+            </a>
+          )}
         </p>
       )}
       {groups.map((group) => (

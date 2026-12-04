@@ -1,25 +1,23 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { apiErrorMessage } from '../../auth/errors';
 
 const RELOAD_ERROR = 'Saved, but this page couldn’t refresh. Reload it before trying again.';
 
-/** Runs a section's changes: one at a time, then shows what the server now has. */
+/**
+ * Runs a section's changes one after another, showing after each what the server now has. A change
+ * made while another is saving waits its turn: nothing typed is dropped.
+ */
 export function useAct(reload: () => Promise<void>) {
-  const [saving, setSaving] = useState(false);
+  const [pending, setPending] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
-  /** Resolves true once the change is saved. */
-  const act = async (change: () => Promise<unknown>, done?: string): Promise<boolean> => {
-    if (saving) return false;
-    setSaving(true);
-    setNotice(null);
-    setProblem(null);
+  const run = async (change: () => Promise<unknown>, done?: string): Promise<boolean> => {
     try {
       await change();
     } catch (error) {
       setProblem(apiErrorMessage(error));
-      setSaving(false);
       return false;
     }
     // The change is saved. If this reload fails, keep what is shown.
@@ -29,11 +27,20 @@ export function useAct(reload: () => Promise<void>) {
     } catch {
       setProblem(RELOAD_ERROR);
     }
-    setSaving(false);
     return true;
   };
 
-  return { act, saving, problem, setProblem, notice };
+  /** Resolves true once the change is saved. */
+  const act = (change: () => Promise<unknown>, done?: string): Promise<boolean> => {
+    setPending((n) => n + 1);
+    setNotice(null);
+    setProblem(null);
+    const result = queue.current.then(() => run(change, done));
+    queue.current = result.finally(() => setPending((n) => n - 1));
+    return result;
+  };
+
+  return { act, saving: pending > 0, problem, setProblem, notice };
 }
 
 export type Act = ReturnType<typeof useAct>;

@@ -3,10 +3,12 @@ import {
   formatMonthDay,
   incomeMonth,
   paidThisMonthText,
+  payingTickers,
   tickerPayments,
   type DividendIncomeType,
   type TickerPayments,
 } from '@withinmeans/domain';
+import { useEffect, useRef } from 'react';
 import { HoldingForm } from '../accounts/HoldingForm';
 import { ConfirmDelete } from './ConfirmDelete';
 import { Messages } from './Messages';
@@ -37,7 +39,13 @@ export function DividendTab({
   const { act, saving, problem, setProblem, notice } = useAct(reload);
   const adding = useAct(reload);
   const tickers = tickerPayments(data, type);
-  const payers = tickers.filter((t) => t.holding !== undefined).map((t) => t.ticker);
+  const payers = payingTickers(data, type);
+  const addTicker = useRef<HTMLDivElement>(null);
+  // With no ticker to pay, "+ Log income" starts with adding one.
+  const nobodyPays = payers.length === 0;
+  useEffect(() => {
+    if (focusSignal > 0 && nobodyPays) addTicker.current?.querySelector('input')?.focus();
+  }, [focusSignal, nobodyPays]);
 
   const logPayment = (input: NewDividendInput) =>
     act(
@@ -70,7 +78,7 @@ export function DividendTab({
               <h3>{t.ticker}</h3>
               <strong>{formatMoney(t.totalCents)}</strong>
             </div>
-            {changeable && t.holding?.payFrequency === 'daily' && (
+            {changeable && payers.includes(t.ticker) && t.holding?.payFrequency === 'daily' && (
               <WeekGrid
                 data={data}
                 ticker={t.ticker}
@@ -97,7 +105,7 @@ export function DividendTab({
         <strong>{formatMoney(incomeMonth(data).income.totals[type])}</strong>
       </p>
       {changeable && (
-        <div className="add-ticker">
+        <div ref={addTicker} className="add-ticker">
           <h3>Add a new ticker</h3>
           <HoldingForm
             saving={adding.saving}

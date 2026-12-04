@@ -15,7 +15,8 @@ import {
 } from '@withinmeans/domain';
 import { useId } from 'react';
 import type { IncomeClient, MoveKeyInput } from './types';
-import type { Act } from './useAct';
+import { Messages } from './Messages';
+import { useAct, type Act } from './useAct';
 
 const HOW: Record<Bucket, string> = {
   savings: 'Transfer to long-term savings',
@@ -38,14 +39,15 @@ export interface WeekMovesCardProps {
   client: IncomeClient;
   /** Moves can be checked off: a started, open month and a member who can write. */
   changeable: boolean;
-  act: Act;
+  reload: () => Promise<void>;
   open: boolean;
   onToggle: () => void;
 }
 
 /** Spec §5.4 and §6.6: one week's moves, collapsible. */
-export function WeekMovesCard({ card, open, onToggle, ...rows }: WeekMovesCardProps) {
+export function WeekMovesCard({ card, open, onToggle, reload, ...rows }: WeekMovesCardProps) {
   const id = useId();
+  const act = useAct(reload);
   const { totals } = card.moves;
   return (
     <section
@@ -85,6 +87,7 @@ export function WeekMovesCard({ card, open, onToggle, ...rows }: WeekMovesCardPr
       {open && (
         <div id={`${id}-body`} className="move-week-body">
           <p className="move-week-new">{newThisWeekText(card.shown)}</p>
+          <Messages problem={act.problem} notice={act.notice} />
           <table className="recurring-table moves-table">
             <thead>
               <tr>
@@ -105,6 +108,7 @@ export function WeekMovesCard({ card, open, onToggle, ...rows }: WeekMovesCardPr
                   bucket={bucket}
                   row={card.moves.buckets[bucket]}
                   week={card.week}
+                  act={act}
                   {...rows}
                 />
               ))}
@@ -135,7 +139,8 @@ export function WeekMovesCard({ card, open, onToggle, ...rows }: WeekMovesCardPr
   );
 }
 
-type MoveRowProps = Omit<WeekMovesCardProps, 'card' | 'open' | 'onToggle'> & {
+type MoveRowProps = Omit<WeekMovesCardProps, 'card' | 'open' | 'onToggle' | 'reload'> & {
+  act: Act;
   week: MoveWeekCard['week'];
   bucket: Bucket;
   row: BucketMove;
@@ -157,7 +162,11 @@ function MoveRow({ ym, week, bucket, row, holdings, client, changeable, act }: M
       return;
     }
     if (row.done && movedCents === row.movedCents) return;
-    void act.act(() => client.checkOffMove.mutate({ ...key, movedCents }));
+    void act
+      .act(() => client.checkOffMove.mutate({ ...key, movedCents }))
+      .then((saved) => {
+        if (!saved) box.value = shown;
+      });
   };
 
   const use = () =>
@@ -226,13 +235,13 @@ function MoveRow({ ym, week, bucket, row, holdings, client, changeable, act }: M
               aria-label={`Done: ${where}`}
               checked={row.done}
               disabled={act.saving || (!row.done && row.availableCents <= 0)}
-              onChange={(e) =>
+              onChange={(e) => {
+                // Read now: by the time the change runs, React has put the box back.
+                const { checked } = e.target;
                 void act.act(() =>
-                  e.target.checked
-                    ? client.checkOffMove.mutate(key)
-                    : client.uncheckMove.mutate(key),
-                )
-              }
+                  checked ? client.checkOffMove.mutate(key) : client.uncheckMove.mutate(key),
+                );
+              }}
             />
           </label>
         ) : (
