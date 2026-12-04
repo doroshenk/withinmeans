@@ -7,10 +7,15 @@ import { withRetry } from './retry.js';
  * updated by another transaction"). A conflicted statement did not commit, so retrying is safe.
  * `statement` is raw SQL: pass only trusted text (migration files, generated identifiers), never input.
  */
-export async function runDdl(db: Database, statement: string): Promise<void> {
+export async function runDdl(
+  db: Database,
+  statement: string,
+  onRetry?: (error: unknown) => void,
+): Promise<void> {
   await withRetry(() => sql.raw(statement).execute(db), {
     maxTries: 12,
     delayMs: 25,
     random: Math.random,
+    ...(onRetry && { onRetry }),
   });
 }

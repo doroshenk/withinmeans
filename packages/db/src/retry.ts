@@ -7,6 +7,8 @@ export interface RetryOptions {
    * times as long, so that callers that collided do not come back together and collide again.
    */
   random?: () => number;
+  /** Told of each retry, after the pause. Throwing from it ends the retrying with that error. */
+  onRetry?: (error: unknown) => void;
 }
 
 /** Postgres serialization failure, plus DSQL's optimistic-concurrency codes. */
@@ -28,6 +30,7 @@ export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions): Pr
       if (!isRetryable(err) || attempt >= opts.maxTries) throw err;
       const spread = opts.random === undefined ? 1 : 0.5 + opts.random();
       await new Promise((resolve) => setTimeout(resolve, delayMs * attempt * spread));
+      opts.onRetry?.(err);
     }
   }
 }
