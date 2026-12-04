@@ -1,0 +1,223 @@
+import { describe, expect, it } from 'vitest';
+import type { Week } from './dates';
+import { investmentIncome } from './investmentIncome';
+import {
+  defaultMoveCents,
+  moneyMoves,
+  moveError,
+  newMoney,
+  type MoneyMoveItem,
+} from './moneyMoves';
+import type { OptionTradeItem } from './options';
+import { BUCKETS, SPLIT_PRESETS, type BucketAmounts, type SplitSet } from './splits';
+
+const amounts = (
+  savings: number,
+  checking: number,
+  reinvest_weekly: number,
+  reinvest_monthly: number,
+): BucketAmounts => ({ savings, checking, reinvest_weekly, reinvest_monthly });
+
+const NOTHING = amounts(0, 0, 0, 0);
+const balanced = (SPLIT_PRESETS[0] as (typeof SPLIT_PRESETS)[number]).splits;
+/** Every income type split the same way. */
+const same = (split: BucketAmounts): SplitSet => ({
+  options: split,
+  weekly: split,
+  monthly: split,
+});
+
+const trade = (openDate: string, premiumCents: number): OptionTradeItem => ({
+  id: openDate,
+  ticker: 'AMD',
+  kind: 'put',
+  strikeCents: 22_000,
+  expiration: '2026-11-28',
+  contracts: 1,
+  openDate,
+  premiumCents,
+  status: 'open',
+  closeDate: null,
+  closeCostCents: null,
+  rolledFromId: null,
+});
+const paid = (date: string, amountCents: number, incomeType: 'weekly' | 'monthly') => ({
+  date,
+  amountCents,
+  incomeType,
+});
+
+/** The November seed (spec §10), one record for each week and income type. */
+const november = investmentIncome('2026-11', {
+  trades: [trade('2026-11-03', 53_000), trade('2026-11-10', 43_000)],
+  dividends: [
+    paid('2026-11-05', 13_434, 'weekly'),
+    paid('2026-11-12', 13_204, 'weekly'),
+    paid('2026-11-17', 1_235, 'weekly'),
+    paid('2026-11-03', 43_525, 'monthly'),
+    paid('2026-11-17', 23_920, 'monthly'),
+  ],
+});
+const fromOctober = amounts(0, 1_240, 1_875, 4_120);
+
+const week = (n: Week, moved: BucketAmounts): MoneyMoveItem[] =>
+  BUCKETS.map((bucket) => ({ week: n, bucket, movedCents: moved[bucket] }));
+
+/** Weeks 1 and 2 as the design has them: checked off, with some reinvest cash left each time. */
+const moved = [
+  ...week(1, amounts(34_256, 23_904, 21_551, 34_213)),
+  ...week(2, amounts(17_200, 11_901, 19_009, 8_805)),
+];
+
+const month = (moves: readonly MoneyMoveItem[]) =>
+  moneyMoves({ income: november, splits: balanced, carryIn: fromOctober, moves });
+
+const column = (
+  result: ReturnType<typeof moneyMoves>,
+  n: Week,
+  key: 'carryInCents' | 'newCents' | 'availableCents' | 'movedCents' | 'carryOutCents',
+): BucketAmounts => {
+  const { buckets } = result.weeks[n];
+  return amounts(
+    buckets.savings[key],
+    buckets.checking[key],
+    buckets.reinvest_weekly[key],
+    buckets.reinvest_monthly[key],
+  );
+};
+
+describe('P3-06 new money by bucket', () => {
+  it('adds up each income type’s share, then rounds each bucket once', () => {
+    // November week 3: checking is 308.75 + 4,784 cents, rounded once.
+    expect(newMoney({ options: 0, weekly: 1_235, monthly: 23_920 }, balanced)).toEqual(
+      amounts(7_176, 5_093, 926, 11_960),
+    );
+  });
+
+  it('Rounding leftover cent goes to the bucket with the largest share', () => {
+    // 10 cents at 25/45/15/15 rounds to 3 + 5 + 2 + 2 = 12: checking gives the 2 back.
+    expect(newMoney({ options: 10, weekly: 0, monthly: 0 }, same(amounts(25, 45, 15, 15)))).toEqual(
+      amounts(3, 3, 2, 2),
+    );
+    // 101 cents at 20/20/20/40 rounds to 20 + 20 + 20 + 40 = 100: the monthly bucket takes 1.
+    expect(
+      newMoney({ options: 101, weekly: 0, monthly: 0 }, same(amounts(20, 20, 20, 40))),
+    ).toEqual(amounts(20, 20, 20, 41));
+  });
+
+  it('the largest share is the largest across income types; the first wins when level', () => {
+    // Week 1: four half cents round up, 2 over, off savings ($342.575, the largest).
+    expect(newMoney({ options: 53_000, weekly: 13_434, monthly: 43_525 }, balanced)).toEqual(
+      amounts(34_256, 22_664, 20_676, 32_363),
+    );
+    expect(newMoney({ options: 1, weekly: 0, monthly: 0 }, same(amounts(0, 50, 50, 0)))).toEqual(
+      amounts(0, 0, 1, 0),
+    );
+  });
+
+  it('never takes a bucket below $0 to give back rounding', () => {
+    // 2 cents at a quarter each rounds to 1 each, 2 over.
+    expect(newMoney({ options: 2, weekly: 0, monthly: 0 }, same(amounts(25, 25, 25, 25)))).toEqual(
+      amounts(0, 0, 1, 1),
+    );
+  });
+
+  it('is nothing when nothing came in', () => {
+    expect(newMoney({ options: 0, weekly: 0, monthly: 0 }, balanced)).toEqual(NOTHING);
+  });
+});
+
+describe('P3-06 money moves, week by week', () => {
+  it('T4: November week 3 available = savings $71.76, checking $50.93, reinvest weekly $14.20, reinvest monthly $140.25 (total $277.14)', () => {
+    const result = month(moved);
+
+    expect(column(result, 3, 'carryInCents')).toEqual(amounts(0, 0, 494, 2_065));
+    expect(column(result, 3, 'newCents')).toEqual(amounts(7_176, 5_093, 926, 11_960));
+    expect(column(result, 3, 'availableCents')).toEqual(amounts(7_176, 5_093, 1_420, 14_025));
+    expect(result.weeks[3].totals).toEqual({
+      carryInCents: 2_559,
+      newCents: 25_155,
+      availableCents: 27_714,
+      movedCents: 0,
+      carryOutCents: 27_714,
+    });
+    expect(result.weeks[3].doneCount).toBe(0);
+  });
+
+  it('starts week 1 from the carry-in and carries what is left into week 2', () => {
+    const result = month(moved);
+
+    expect(column(result, 1, 'carryInCents')).toEqual(fromOctober);
+    expect(column(result, 1, 'availableCents')).toEqual(amounts(34_256, 23_904, 22_551, 36_483));
+    expect(result.weeks[1].totals.carryOutCents).toBe(3_270);
+    expect(column(result, 2, 'carryInCents')).toEqual(column(result, 1, 'carryOutCents'));
+    expect(result.weeks[2].totals.movedCents).toBe(56_915);
+    expect(result.weeks[2].doneCount).toBe(4);
+    expect(result.carryInCents).toBe(7_235);
+    expect(result.movedCents).toBe(170_839);
+  });
+
+  it('carries what is available into the next month when later weeks have no income or moves', () => {
+    const result = month(moved);
+
+    expect(result.weeks[4].totals).toMatchObject({ newCents: 0, availableCents: 27_714 });
+    expect(result.carryOut).toEqual(amounts(7_176, 5_093, 1_420, 14_025));
+    expect(result.carryOutCents).toBe(27_714);
+  });
+
+  it('T7: moving $13.85 of $14.20 carries $0.35 into week 4', () => {
+    const result = month([...moved, { week: 3, bucket: 'reinvest_weekly', movedCents: 1_385 }]);
+
+    expect(result.weeks[3].buckets.reinvest_weekly).toEqual({
+      carryInCents: 494,
+      newCents: 926,
+      availableCents: 1_420,
+      movedCents: 1_385,
+      carryOutCents: 35,
+      done: true,
+    });
+    expect(result.weeks[4].buckets.reinvest_weekly.carryInCents).toBe(35);
+    expect(result.weeks[3].buckets.savings.done).toBe(false);
+    expect(result.weeks[3].doneCount).toBe(1);
+  });
+
+  it('a move of $0 is done, and carries everything', () => {
+    const result = month([{ week: 1, bucket: 'savings', movedCents: 0 }]);
+
+    expect(result.weeks[1].buckets.savings).toMatchObject({ done: true, carryOutCents: 34_256 });
+  });
+
+  it('a move larger than what is now available carries the difference as owed', () => {
+    // Income can be removed after its move was checked off: the next money makes it up.
+    const result = month([{ week: 1, bucket: 'savings', movedCents: 35_000 }]);
+
+    expect(result.weeks[1].buckets.savings.carryOutCents).toBe(-744);
+    expect(result.weeks[2].buckets.savings.availableCents).toBe(16_456);
+  });
+});
+
+describe('P3-06 checking off a move', () => {
+  it('records what is available by default, and never less than $0', () => {
+    expect(defaultMoveCents(1_420)).toBe(1_420);
+    expect(defaultMoveCents(0)).toBe(0);
+    expect(defaultMoveCents(-744)).toBe(0);
+  });
+
+  it('Moving more than available is rejected', () => {
+    expect(moveError(1_421, 1_420)).toBe('Only $14.20 is available to move.');
+    expect(moveError(1, 0)).toBe('Only $0.00 is available to move.');
+    expect(moveError(1, -744)).toBe('Only $0.00 is available to move.');
+  });
+
+  it('allows the whole amount, part of it, or nothing', () => {
+    expect(moveError(1_420, 1_420)).toBeUndefined();
+    expect(moveError(1_385, 1_420)).toBeUndefined();
+    expect(moveError(0, 1_420)).toBeUndefined();
+    expect(moveError(0, -744)).toBeUndefined();
+  });
+
+  it('rejects a negative or fractional amount', () => {
+    expect(moveError(-1, 1_420)).toBe('Enter an amount of $0.00 or more.');
+    expect(() => moveError(1.5, 1_420)).toThrow(RangeError);
+  });
+});

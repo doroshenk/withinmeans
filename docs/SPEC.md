@@ -237,7 +237,7 @@ carryIn[1][b] = CarryIn(ym, b)            (from last month's week-4 carryOut)
 carryIn[w+1][b] = carryOut[w][b]
 ```
 
-- Round each bucket's `new` amount to cents. If rounding leaves a cent over, add it to the bucket with the largest share.
+- Round each bucket's `new` amount to cents, once, over all income types (halves up). If rounding leaves a cent over or short, the bucket with the largest share of that week's new money takes the difference (the first of savings, checking, reinvest weekly, reinvest monthly when level). No bucket's new amount goes below $0: what the largest can't give back, the next largest does.
 - **Checking off a move** records `moved = available` by default.
 - **"Moved a different amount"** lets the user enter less than available, and the rest carries over. Moving more than available is rejected.
 - Unchecking a move deletes its moved amount.

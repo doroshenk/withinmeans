@@ -140,26 +140,40 @@ export function splitNumbersText(value: Split): string {
   return BUCKETS.map((bucket) => value[bucket]).join(' · ');
 }
 
+/** Money by bucket. */
+export type BucketAmounts = Record<Bucket, Cents>;
+
 /**
- * Spec §5.4's rounding: each bucket's share of `total` to the cent; a cent over or short goes to
- * the bucket with the largest share (the first, when level). Nothing to split at $0 or less.
+ * Spec §5.4's rounding: each bucket's exact share, given in hundredths of a cent, to the cent. A
+ * cent left over or short against `total` goes to the bucket with the largest share (the first,
+ * when level). No bucket goes below $0: what the largest cannot give back, the next one does.
  */
-export function splitAmounts(total: Cents, value: Split): Record<Bucket, Cents> {
-  const amounts: Record<Bucket, Cents> = {
+export function roundShares(total: Cents, hundredths: Record<Bucket, number>): BucketAmounts {
+  const amounts: BucketAmounts = {
     savings: 0,
     checking: 0,
     reinvest_weekly: 0,
     reinvest_monthly: 0,
   };
-  if (total <= 0) return amounts;
-  for (const bucket of BUCKETS) amounts[bucket] = proportionOf(total, value[bucket], WHOLE);
-  const largest = BUCKETS.reduce<Bucket>(
-    (best, bucket) => (value[bucket] > value[best] ? bucket : best),
-    'savings',
-  );
-  const short = subCents(total, sumCents(BUCKETS.map((bucket) => amounts[bucket])));
-  amounts[largest] = addCents(amounts[largest], short);
+  for (const bucket of BUCKETS) amounts[bucket] = proportionOf(hundredths[bucket], 1, WHOLE);
+  let left = subCents(total, sumCents(BUCKETS.map((bucket) => amounts[bucket])));
+  for (const bucket of [...BUCKETS].sort((a, b) => hundredths[b] - hundredths[a])) {
+    const after = addCents(amounts[bucket], left);
+    amounts[bucket] = after < 0 ? 0 : after;
+    left = after < 0 ? after : 0;
+  }
   return amounts;
+}
+
+/** One amount split by bucket. Nothing to split at $0 or less. */
+export function splitAmounts(total: Cents, value: Split): BucketAmounts {
+  const whole = total > 0 ? total : 0;
+  return roundShares(whole, {
+    savings: whole * value.savings,
+    checking: whole * value.checking,
+    reinvest_weekly: whole * value.reinvest_weekly,
+    reinvest_monthly: whole * value.reinvest_monthly,
+  });
 }
 
 /** The first splits cover every tracked month so far, and this month at the latest. */
