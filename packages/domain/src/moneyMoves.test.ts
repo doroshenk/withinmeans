@@ -6,11 +6,10 @@ import {
   moneyMoves,
   moveError,
   newMoney,
-  type BucketAmounts,
   type MoneyMoveItem,
 } from './moneyMoves';
 import type { OptionTradeItem } from './options';
-import { BUCKETS, SPLIT_PRESETS, type SplitSet } from './splits';
+import { BUCKETS, SPLIT_PRESETS, type BucketAmounts, type SplitSet } from './splits';
 
 const amounts = (
   savings: number,
