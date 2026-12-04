@@ -246,7 +246,7 @@ carryIn[w+1][b] = carryOut[w][b]
 - **"Use"** on a reinvest suggestion checks the move off for the suggestion's total (§5.5), worked out at the current prices when it is saved.
 - The **week card** shows carry-in, + new, = available, moved and carries over, plus a total row.
 - The month header shows "Carried in from {prev}" and "Carries into {next}".
-- The **sidebar card** "This week's money moves" shows the current week: "{done} of 4 done · ${total available} ready to move".
+- The **sidebar card** "This week's money moves" shows the current week: "{done} of 4 done · ${left to move} ready to move", where left to move is the week's total available less what has been moved (never below $0).
 
 ### 5.5 Reinvest buy suggestions
 

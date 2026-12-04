@@ -9,6 +9,8 @@ import { BillsPage } from './pages/BillsPage';
 import type { BillsPageClient } from './pages/bills/types';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { Hello, type HelloProps } from './pages/Hello';
+import { IncomePage } from './pages/IncomePage';
+import type { IncomeClient } from './pages/investing/types';
 import { MemberScreen } from './pages/MemberScreen';
 import { PaychecksPage } from './pages/PaychecksPage';
 import type { PaychecksPageClient } from './pages/paychecks/types';
@@ -17,6 +19,7 @@ import { SignIn } from './pages/SignIn';
 import { SetupPage } from './pages/SetupPage';
 import type { SetupClient } from './pages/SetupWizard';
 import { SignUp, type PendingInvite } from './pages/SignUp';
+import { MovesProvider } from './shell/movesCard';
 import { QuickAddProvider } from './shell/quickAdd/context';
 import type { Route } from './shell/Shell';
 
@@ -28,7 +31,8 @@ export interface AppProps {
     AllocationClient &
     RecurringClient &
     BillsPageClient &
-    PaychecksPageClient & {
+    PaychecksPageClient &
+    IncomeClient & {
       signUp: { mutate: (input: SignUpInput) => Promise<unknown> };
       invitePartner: { mutate: (input: InvitePartnerInput) => Promise<PendingInvite> };
       resendInvite: { mutate: (input: { inviteId: string }) => Promise<PendingInvite> };
@@ -51,6 +55,7 @@ type View =
   | 'recurring'
   | 'paychecks'
   | 'accounts'
+  | 'investment-income'
   | 'allocation';
 
 /** The pages that exist so far; later tickets add theirs. */
@@ -60,6 +65,7 @@ const PAGES: Partial<Record<Route, View>> = {
   recurring: 'recurring',
   paychecks: 'paychecks',
   accounts: 'accounts',
+  'investment-income': 'investment-income',
   allocation: 'allocation',
 };
 
@@ -88,7 +94,12 @@ export function App({ auth, createClient, location = window.location }: AppProps
 
   const navigate = useCallback((route: Route) => {
     // A page opened at a "View" month is remade, so it goes back to this month.
-    setTarget((now) => (now.ym === undefined ? now : { ym: undefined, visit: now.visit + 1 }));
+    // Investment income is always remade: the sidebar's "Go to this week" means this month.
+    setTarget((now) =>
+      now.ym === undefined && route !== 'investment-income'
+        ? now
+        : { ym: undefined, visit: now.visit + 1 },
+    );
     setView((current) => PAGES[route] ?? current);
   }, []);
   const viewEntry = useCallback((route: Route, ym?: string) => {
@@ -103,7 +114,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
   const account = { onSignOut: signOut, sessionEmail };
   const withQuickAdd = (screen: ReactNode) => (
     <QuickAddProvider client={client} onView={viewEntry}>
-      {screen}
+      <MovesProvider client={client}>{screen}</MovesProvider>
     </QuickAddProvider>
   );
 
@@ -140,6 +151,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
     view === 'recurring' ||
     view === 'paychecks' ||
     view === 'accounts' ||
+    view === 'investment-income' ||
     view === 'allocation'
   ) {
     const month = target.ym === undefined ? {} : { initialYm: target.ym };
@@ -151,6 +163,9 @@ export function App({ auth, createClient, location = window.location }: AppProps
         {view === 'recurring' && <RecurringPage client={client} />}
         {view === 'paychecks' && <PaychecksPage key={target.visit} client={client} {...month} />}
         {view === 'accounts' && <AccountsPage client={client} />}
+        {view === 'investment-income' && (
+          <IncomePage key={target.visit} client={client} onNavigate={navigate} />
+        )}
         {view === 'allocation' && <AllocationPage client={client} />}
       </MemberScreen>,
     );

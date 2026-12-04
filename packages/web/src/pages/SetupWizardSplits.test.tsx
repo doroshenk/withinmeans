@@ -11,6 +11,7 @@ import { holdingsStub } from './holdingsStub';
 import { paychecksStub } from './paychecksStub';
 import { recurringBillsStub } from './recurringBillsStub';
 import { SetupWizard, type SetupClient } from './SetupWizard';
+import { incomeStub } from './incomeStub';
 import { splitsStub } from './splitsStub';
 import { welcomeStub } from './welcomeStub';
 
@@ -44,6 +45,7 @@ async function openStep(data: AllocationData = empty, role: Role = 'owner') {
     ...welcomeStub,
     ...holdingsStub,
     ...splitsStub,
+    ...incomeStub,
     allocationPage: { query: () => Promise.resolve(data) },
     saveStartingSplits: { mutate: start },
   };

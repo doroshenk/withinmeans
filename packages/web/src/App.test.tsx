@@ -9,6 +9,7 @@ import { paychecksStub } from './pages/paychecksStub';
 import { recurringBillsStub } from './pages/recurringBillsStub';
 import { welcomeStub } from './pages/welcomeStub';
 import { holdingsStub } from './pages/holdingsStub';
+import { incomeStub } from './pages/incomeStub';
 import { splitsStub } from './pages/splitsStub';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -66,6 +67,7 @@ function setup(token: string | undefined, location?: { pathname: string; search:
     ...welcomeStub,
     ...holdingsStub,
     ...splitsStub,
+    ...incomeStub,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
   }));

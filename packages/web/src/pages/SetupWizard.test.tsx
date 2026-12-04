@@ -6,6 +6,7 @@ import { accountsStub } from './accountsStub';
 import { cardsStub } from './cardsStub';
 import { categoriesStub } from './categoriesStub';
 import { holdingsStub } from './holdingsStub';
+import { incomeStub } from './incomeStub';
 import { splitsStub } from './splitsStub';
 import { paychecksStub } from './paychecksStub';
 import { recurringBillsStub } from './recurringBillsStub';
@@ -37,6 +38,7 @@ function fakeClient(initial: Row[] = []) {
     ...welcomeStub,
     ...holdingsStub,
     ...splitsStub,
+    ...incomeStub,
   };
   return { client, save };
 }

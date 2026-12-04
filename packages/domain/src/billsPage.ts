@@ -2,7 +2,7 @@ import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
 import { parseDollars } from './accounts';
 import { kept, moneyIn, moneyOut, type MonthCashflow } from './cashflow';
-import { addMonths, daysInMonth, formatMonthDay, monthOf, parseYm, week } from './dates';
+import { addMonths, monthOf, parseYm, week, weekRangeText } from './dates';
 import type { Week, YearMonth } from './dates';
 import { monthLabel } from './firstMonth';
 import { billsForMonth, type MonthBill, type RecurringBillTemplate } from './monthBills';
@@ -87,12 +87,7 @@ export function billAmountCents(bill: Pick<BillLine, 'estimateCents' | 'actualCe
 
 const totalOf = (bills: readonly BillLine[]): Cents => sumCents(bills.map(billAmountCents));
 
-const WEEK_DAYS: readonly { week: Week; first: number; last: number | null }[] = [
-  { week: 1, first: 1, last: 7 },
-  { week: 2, first: 8, last: 14 },
-  { week: 3, first: 15, last: 21 },
-  { week: 4, first: 22, last: null },
-];
+const WEEKS: readonly Week[] = [1, 2, 3, 4];
 
 function weekState(count: number, paidCount: number): BillWeekState {
   if (count === 0) return 'none';
@@ -109,25 +104,24 @@ export function billWeeks<T extends BillLine>(
   parseYm(ym);
   const date = Temporal.PlainDate.from(today);
   const thisMonth = monthOf(date);
-  return WEEK_DAYS.map((days) => {
+  return WEEKS.map((n) => {
     const inWeek = bills
-      .filter((b) => week(Temporal.PlainDate.from(b.dueDate)) === days.week)
+      .filter((b) => week(Temporal.PlainDate.from(b.dueDate)) === n)
       // "YYYY-MM-DD" strings sort in calendar order.
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name));
     const paid = inWeek.filter((b) => b.paid);
     const totalCents = totalOf(inWeek);
-    const first = formatMonthDay(`${ym}-${String(days.first).padStart(2, '0')}`);
-    const isCurrent = ym === thisMonth && week(date) === days.week;
+    const isCurrent = ym === thisMonth && week(date) === n;
     return {
-      week: days.week,
-      range: `${first} – ${days.last ?? daysInMonth(ym)}`,
+      week: n,
+      range: weekRangeText(ym, n),
       bills: inWeek,
       totalCents,
       paidCount: paid.length,
       leftCents: subCents(totalCents, totalOf(paid)),
       state: weekState(inWeek.length, paid.length),
       isCurrent,
-      startsOpen: ym > thisMonth || (ym === thisMonth && days.week >= week(date)),
+      startsOpen: ym > thisMonth || (ym === thisMonth && n >= week(date)),
     };
   });
 }

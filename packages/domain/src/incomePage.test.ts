@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { weekRangeText } from './dates';
 import type { DividendItem } from './dividends';
 import type { HoldingItem, HoldingPayFrequency } from './holdings';
 import {
   buyBackPreviewText,
   defaultGridWeek,
+  hasInvestmentData,
+  newPaymentDate,
+  newThisWeekText,
+  priceGroups,
   incomeMonth,
   monthChangeText,
   moveSuggestion,
@@ -13,7 +18,6 @@ import {
   paidThisMonthText,
   splitCaption,
   tickerPayments,
-  weekRangeText,
   weeksDoneText,
   type IncomeData,
 } from './incomePage';
@@ -364,7 +368,7 @@ describe('P3-09 the dividend tabs', () => {
   it('lists each payer of the tab with its month’s payments, newest first', () => {
     const weekly = tickerPayments(november, 'weekly');
 
-    expect(weekly.map((t) => [t.holding.ticker, t.totalCents])).toEqual([
+    expect(weekly.map((t) => [t.ticker, t.totalCents])).toEqual([
       ['QDTE', 26_638],
       ['STRC', 1_235],
       ['XDTE', 0],
@@ -379,8 +383,19 @@ describe('P3-09 the dividend tabs', () => {
     );
 
     expect(
-      tickerPayments({ ...november, holdings: moved }, 'monthly').map((t) => t.holding.ticker),
+      tickerPayments({ ...november, holdings: moved }, 'monthly').map((t) => t.ticker),
     ).toEqual(['BTCI', 'CONY', 'EGGY', 'JEPQ']);
+  });
+
+  it('keeps showing payments of a ticker that is no longer held', () => {
+    const sold = holdings.filter((h) => h.ticker !== 'CONY');
+
+    expect(
+      tickerPayments({ ...november, holdings: sold }, 'monthly').map((t) => [
+        t.ticker,
+        t.holding?.ticker,
+      ]),
+    ).toContainEqual(['CONY', undefined]);
   });
 
   it('counts the monthly payers that have paid', () => {
@@ -391,5 +406,52 @@ describe('P3-09 the dividend tabs', () => {
     expect(defaultGridWeek(november)).toBe('2026-11-16');
     expect(defaultGridWeek({ ym: '2026-11', today: '2026-11-22' })).toBe('2026-11-16');
     expect(defaultGridWeek({ ym: '2026-10', today: '2026-11-18' })).toBe('2026-09-28');
+  });
+});
+
+describe('P3-09 page helpers', () => {
+  it('groups the prices by who buys from them, cheapest first', () => {
+    expect(priceGroups(holdings).map((g) => [g.label, g.holdings.map((h) => h.ticker)])).toEqual([
+      ['Weekly & daily payers', ['YMAX', 'QDTE', 'XDTE', 'STRC']],
+      ['Monthly payers', ['CONY', 'EGGY', 'BTCI', 'JEPQ']],
+    ]);
+    expect(priceGroups([holding('VOO', 'none', 100)])).toEqual([]);
+  });
+
+  it('says what is new in a week', () => {
+    expect(newThisWeekText({ options: -100, weekly: 1_235, monthly: 23_920 })).toBe(
+      'New this week: Options −$1.00 · Weekly $12.35 · Monthly $239.20',
+    );
+  });
+
+  it('starts a payment today, or on the first of an earlier month', () => {
+    expect(newPaymentDate({ ym: '2026-11', today: '2026-11-18' })).toBe('2026-11-18');
+    expect(newPaymentDate({ ym: '2026-12', today: '2026-11-18' })).toBe('2026-11-18');
+    expect(newPaymentDate({ ym: '2026-10', today: '2026-11-18' })).toBe('2026-10-01');
+  });
+
+  it('knows when there is nothing to show yet', () => {
+    const bare = { ...empty, holdings: [] };
+
+    expect(hasInvestmentData(bare)).toBe(false);
+    expect(hasInvestmentData(empty)).toBe(true);
+    expect(hasInvestmentData({ ...bare, trades: november.trades })).toBe(true);
+    expect(hasInvestmentData({ ...bare, payments: november.payments })).toBe(true);
+    expect(hasInvestmentData({ ...bare, moves: november.moves })).toBe(true);
+    expect(hasInvestmentData({ ...bare, carryIn: november.carryIn })).toBe(true);
+  });
+});
+
+describe('P3-09 wording and order', () => {
+  it('counts more than one of a thing', () => {
+    const trades = [...november.trades, trade('c', '2026-11-03', 100)];
+
+    expect(moveWeekCards({ ...november, trades })[0]?.activity).toMatch(/^2 options trades · /);
+  });
+
+  it('lists equal prices by ticker', () => {
+    const tied = [holding('ZZZ', 'weekly', 100), holding('AAA', 'weekly', 100)];
+
+    expect(priceGroups(tied)[0]?.holdings.map((h) => h.ticker)).toEqual(['AAA', 'ZZZ']);
   });
 });

@@ -11,6 +11,7 @@ import { recurringBillsStub } from './recurringBillsStub';
 import { SetupPage } from './SetupPage';
 import { welcomeStub } from './welcomeStub';
 import { holdingsStub } from './holdingsStub';
+import { incomeStub } from './incomeStub';
 import { splitsStub } from './splitsStub';
 
 const HEADING = 'This login isn’t in a household';
@@ -81,6 +82,7 @@ describe('P2-15 the message', () => {
           ...welcomeStub,
           ...holdingsStub,
           ...splitsStub,
+          ...incomeStub,
           me: { query: () => Promise.resolve({ user: null, household: null }) },
           setupProgress: { query: () => Promise.resolve([]) },
           saveSetupStep: { mutate: vi.fn() },

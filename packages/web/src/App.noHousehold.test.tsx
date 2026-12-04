@@ -14,6 +14,7 @@ import { paychecksStub } from './pages/paychecksStub';
 import { recurringBillsStub } from './pages/recurringBillsStub';
 import { welcomeStub } from './pages/welcomeStub';
 import { holdingsStub } from './pages/holdingsStub';
+import { incomeStub } from './pages/incomeStub';
 import { splitsStub } from './pages/splitsStub';
 
 const HEADING = 'This login isn’t in a household';
@@ -45,6 +46,7 @@ function start({ me = () => Promise.resolve(stranger) } = {}) {
     ...welcomeStub,
     ...holdingsStub,
     ...splitsStub,
+    ...incomeStub,
     me: { query: me },
     billsPage: { query: pageData },
     exportData: { query: unused },

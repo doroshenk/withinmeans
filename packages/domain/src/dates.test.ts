@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
-import { addMonths, daysInMonth, monthOf, parseYm, week } from './dates';
+import { addMonths, daysInMonth, monthOf, parseYm, week, shiftWeeks } from './dates';
 
 const d = (iso: string) => Temporal.PlainDate.from(iso);
 
@@ -95,5 +95,12 @@ describe('input validation and formatting edge cases (mutation-killing)', () => 
     expect(addMonths('0999-12', 1)).toBe('1000-01');
     expect(addMonths('0001-11', 1)).toBe('0001-12');
     expect(addMonths('0001-12', 1)).toBe('0002-01');
+  });
+});
+
+describe('shiftWeeks', () => {
+  it('moves a date by whole weeks, across months', () => {
+    expect(shiftWeeks('2026-11-30', 1)).toBe('2026-12-07');
+    expect(shiftWeeks('2026-11-02', -1)).toBe('2026-10-26');
   });
 });

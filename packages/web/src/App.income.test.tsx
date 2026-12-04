@@ -62,7 +62,7 @@ function start(income: Partial<IncomeClient> = {}) {
 }
 
 const nav = () => screen.getByRole('navigation', { name: 'Main' });
-const card = () => screen.getByRole('region', { name: 'This week’s money moves' });
+const card = () => screen.getByRole('region', { name: "This week's money moves" });
 
 async function onRecurring(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole('heading', { name: 'Hello Sam' });
