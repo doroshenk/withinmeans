@@ -1,5 +1,5 @@
 import type { IncomeData } from '@withinmeans/domain';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
@@ -391,5 +391,103 @@ describe('P3-09 empty and view-only', () => {
         screen.queryByRole('button', { name: /^(\+ )?(Log|Use|Update|Delete|Save|Add)/ }),
       ).not.toBeInTheDocument();
     }
+  });
+});
+
+/** A save that stays unfinished until it is released. */
+function held() {
+  let release = () => {};
+  const mutate = vi.fn(
+    () =>
+      new Promise<object>((resolve) => {
+        release = () => resolve({});
+      }),
+  );
+  return { mutate, release: () => release() };
+}
+
+describe('P3-09 review findings', () => {
+  it('saves a price typed while the one before is still saving', async () => {
+    const slow = held();
+    const { user } = open(novemberIncome, 'owner', { updateHolding: { mutate: slow.mutate } });
+    await loaded();
+    const type = async (name: string, price: string) => {
+      const box = screen.getByRole('textbox', { name });
+      await user.clear(box);
+      await user.type(box, price);
+      await user.tab();
+    };
+
+    await type('YMAX price', '14.10');
+    await type('QDTE price', '32.00');
+    slow.release();
+
+    await waitFor(() => expect(slow.mutate).toHaveBeenCalledTimes(2));
+    expect(slow.mutate).toHaveBeenLastCalledWith({ id: 'QDTE', priceCents: 3_200 });
+  });
+
+  it('saves an amount typed while the one before is still saving', async () => {
+    const slow = held();
+    const { user } = open(novemberIncome, 'owner', { checkOffMove: { mutate: slow.mutate } });
+    await loaded();
+    const type = async (bucket: string, amount: string) => {
+      const box = screen.getByRole('textbox', { name: `You moved: ${bucket}, week 3` });
+      await user.clear(box);
+      await user.type(box, `${amount}{Enter}`);
+    };
+
+    await type('Long-term savings', '10');
+    await type('Checking', '20');
+    slow.release();
+
+    await waitFor(() => expect(slow.mutate).toHaveBeenCalledTimes(2));
+    expect(slow.mutate).toHaveBeenLastCalledWith({
+      ym: '2026-11',
+      week: 3,
+      bucket: 'checking',
+      movedCents: 2_000,
+    });
+  });
+
+  it('puts the saved amount back when one is refused, and says why in that week', async () => {
+    const { user } = open(novemberIncome, 'owner', {
+      checkOffMove: { mutate: () => Promise.reject(new Error('boom')) },
+    });
+    await loaded();
+    const box = screen.getByRole('textbox', { name: 'You moved: Checking, week 3' });
+
+    await user.clear(box);
+    await user.type(box, '999{Enter}');
+
+    expect(await within(weekCard(3)).findByRole('alert')).toBeInTheDocument();
+    expect(box).toHaveValue('0.00');
+  });
+
+  it('“+ Log income” goes to the new ticker field when no ticker pays that way', async () => {
+    const monthlyOnly = novemberIncome.holdings.filter((h) => h.payFrequency === 'monthly');
+    const { user } = open({ ...novemberIncome, holdings: monthlyOnly, payments: [] });
+    await loaded();
+    await user.click(screen.getByRole('tab', { name: 'Weekly & daily dividends' }));
+
+    await user.click(screen.getByRole('button', { name: '+ Log income' }));
+
+    expect(
+      within(screen.getByRole('form', { name: 'Add a holding' })).getByLabelText('Ticker'),
+    ).toHaveFocus();
+  });
+
+  it('does not ask a view-only member to set anything up', async () => {
+    open({ ...novemberIncome, status: 'not-started', settings: [], moves: [] }, 'view');
+    await loaded();
+
+    expect(screen.queryByRole('link', { name: 'Set your splits' })).not.toBeInTheDocument();
+  });
+
+  it('does not tell a view-only member to start the month', async () => {
+    open({ ...novemberIncome, status: 'not-started', moves: [], holdings: [] }, 'view');
+    await loaded();
+
+    expect(screen.queryByText(/Start November/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Add holdings/ })).not.toBeInTheDocument();
   });
 });

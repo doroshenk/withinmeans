@@ -340,6 +340,11 @@ export function tickerPayments(data: IncomeData, type: DividendIncomeType): Tick
   });
 }
 
+/** The tickers a new payment can be logged for on a tab. */
+export function payingTickers(_data: IncomeData, _type: DividendIncomeType): string[] {
+  throw new Error('not implemented');
+}
+
 export function paidThisMonthText(tickers: readonly TickerPayments[]): string {
   return `${tickers.filter((t) => t.payments.length > 0).length} of ${tickers.length} paid this month`;
 }

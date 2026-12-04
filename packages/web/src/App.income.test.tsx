@@ -24,7 +24,7 @@ const member: MeResult = {
   household: { name: 'The Examples', role: 'owner' },
 };
 
-function start(income: Partial<IncomeClient> = {}) {
+function start(income: Partial<IncomeClient> = {}, me: MeResult = member) {
   const auth: AuthClient = {
     signIn: vi.fn(() => Promise.resolve()),
     signOut: vi.fn(),
@@ -34,7 +34,7 @@ function start(income: Partial<IncomeClient> = {}) {
   };
   const unused = () => Promise.reject(new Error('not used here'));
   const client = {
-    me: { query: () => Promise.resolve(member) },
+    me: { query: () => Promise.resolve(me) },
     exportData: { query: unused },
     signUp: { mutate: unused },
     invitePartner: { mutate: unused },
@@ -136,5 +136,38 @@ describe('P3-09 the sidebar money-moves card', () => {
     await onRecurring(user);
 
     expect(await within(card()).findByText('Couldn’t load your moves.')).toBeInTheDocument();
+  });
+});
+
+describe('P3-09 review findings: the sidebar card', () => {
+  it('reads again once the first splits are saved', async () => {
+    let data = { ...novemberIncome, settings: [] as typeof novemberIncome.settings, moves: [] };
+    const user = start({
+      incomePage: { query: () => Promise.resolve(data) },
+      saveSplits: {
+        mutate: () => {
+          data = { ...data, settings: novemberIncome.settings };
+          return Promise.resolve({});
+        },
+      },
+    } as Partial<IncomeClient>);
+    await screen.findByRole('heading', { name: 'Hello Sam' });
+    await user.click(within(nav()).getByRole('link', { name: 'Allocation settings' }));
+    expect(await within(card()).findByText('Set your splits to see your moves.')).toBeVisible();
+
+    await user.click(await screen.findByRole('button', { name: 'Save splits' }));
+
+    expect(await within(card()).findByText('Week 3 · Nov 15 – 21')).toBeInTheDocument();
+  });
+
+  it('gives a view-only member no prompt to log anything', async () => {
+    const user = start(
+      { incomePage: { query: () => Promise.resolve(emptyIncome) } },
+      { ...member, household: { name: 'The Examples', role: 'view' } },
+    );
+    await onRecurring(user);
+
+    expect(await within(card()).findByText('Nothing to move yet')).toBeInTheDocument();
+    expect(within(card()).queryByRole('link')).not.toBeInTheDocument();
   });
 });

@@ -16,6 +16,7 @@ import {
   movesCard,
   optionsMonth,
   paidThisMonthText,
+  payingTickers,
   splitCaption,
   tickerPayments,
   weeksDoneText,
@@ -453,5 +454,26 @@ describe('P3-09 wording and order', () => {
     const tied = [holding('ZZZ', 'weekly', 100), holding('AAA', 'weekly', 100)];
 
     expect(priceGroups(tied)[0]?.holdings.map((h) => h.ticker)).toEqual(['AAA', 'ZZZ']);
+  });
+});
+
+describe('P3-09 review findings', () => {
+  it('starts the grid inside a month whose 1st is a weekend', () => {
+    // Nov 1, 2026 is a Sunday: that Monday to Friday is all October.
+    expect(defaultGridWeek({ ym: '2026-11', today: '2026-12-04' })).toBe('2026-11-02');
+    // Aug 1, 2026 is a Saturday.
+    expect(defaultGridWeek({ ym: '2026-08', today: '2026-11-18' })).toBe('2026-08-03');
+  });
+
+  it('offers a new payment only for tickers that pay that way now', () => {
+    const changed = holdings.map((h) =>
+      h.ticker === 'CONY' ? { ...h, payFrequency: 'weekly' as const } : h,
+    );
+
+    expect(payingTickers({ ...november, holdings: changed }, 'monthly')).toEqual([
+      'BTCI',
+      'EGGY',
+      'JEPQ',
+    ]);
   });
 });
