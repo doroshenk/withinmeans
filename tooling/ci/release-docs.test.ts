@@ -116,11 +116,19 @@ describe('P3-12: releasing v0.3.0 and the side-by-side month for money moves', (
     ['the first migration it applies', /0010_holdings\.sql/],
     ['the last migration it applies', /0015_carry_ins\.sql/],
     ['adding holdings and brokerage cash', /\*\*Investments\*\*/],
-    ['choosing splits', /\*\*Income splits\*\*/],
+    ['choosing splits', /\*\*Where income goes\*\*/],
     ['starting the month before moving money', /Open \{month\}|\*\*Open /],
     ['that nothing is carried in or into the next month yet', /carr(y|ied|ies)[^.]*\$0/i],
   ])('covers %s', (_, pattern) => {
     expect(section()).toMatch(pattern);
+  });
+
+  it('names the wizard steps as the wizard does', () => {
+    const wizard = read('packages/domain/src/setupWizard.ts');
+    for (const title of ['Investments', 'Where income goes']) {
+      expect(wizard).toContain(`title: '${title}'`);
+      expect(section()).toContain(`**${title}**`);
+    }
   });
 
   it.each([

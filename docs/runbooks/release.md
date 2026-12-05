@@ -129,6 +129,28 @@ Prod has had only `v0.0.1`, so this release applies every migration since then.
       splits show "coming soon" until `v0.3.0`.
 - [ ] Enter nicknames only: never a card or account number.
 
+## Releasing v0.3.0 (investments and money moves)
+
+This release applies six new migrations, `0010_holdings.sql` to `0015_carry_ins.sql`. Each one
+only creates tables or indexes, so nothing you entered since `v0.2.0` changes. Tag it `v0.3.0`
+and follow the steps above.
+
+Then, on `within.doroshenk.com`, put your investments in. **Start setting up** on the Dashboard
+screen opens the wizard again; choose a step in its list.
+
+- [ ] Step 7, **Investments**: each ticker you own, how it pays, its shares and price, then the
+      brokerage cash. Nicknames and tickers only, never an account number.
+- [ ] Step 8, **Where income goes**: pick a preset. These first splits cover every month you have
+      tracked. To change the percentages, use **Allocation settings** and save them from the
+      month you want.
+- [ ] On **Bills & cash flow**, choose **Open {month}** for the month if it is not open: money can
+      only be moved in a month that has been started.
+- [ ] On **Investment income**, log the month's option premiums and dividends so far, then check off
+      the moves you have made.
+
+Until starting a month lands (`v0.4.0`), nothing is carried from one month into the next: each
+month's carry-in is $0 on the site.
+
 ## The side-by-side month
 
 Run the site and your Google Sheet together for one full calendar month, starting with the first
@@ -141,7 +163,11 @@ month you enter in prod.
 3. Explain every difference (ADR 0016). A timing difference or a mistake in the Sheet is fine
    once written down. Anything else is a bug: open an issue that describes it with made-up
    figures.
-4. Until `v0.3.0` the site has no investment income, so leave it out of the Sheet's figures too.
+4. For money moves (from `v0.3.0`), run a full calendar month that starts after the release, or
+   the month of the release with all of its income logged. The site's carry-in is $0, so start the
+   Sheet's from $0 too, or write the amount you carried in down as the explanation of that
+   difference. Compare **Carries into** at the month's end, but expect the next month on the site to
+   start from $0.
 5. The month passes when its last week has no unexplained difference and no open bug about a
    wrong figure.
 
