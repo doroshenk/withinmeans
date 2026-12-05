@@ -106,3 +106,67 @@ describe('P2-12: the side-by-side comparison sheet', () => {
     expect(source).toContain(figure);
   });
 });
+
+describe('P3-12: releasing v0.3.0 and the side-by-side month for money moves', () => {
+  const section = (): string =>
+    read('docs/runbooks/release.md').split('## Releasing v0.3.0')[1]?.split('\n## ')[0] ?? '';
+
+  it.each([
+    ['the tag', /v0\.3\.0/],
+    ['the first migration it applies', /0010_holdings\.sql/],
+    ['the last migration it applies', /0015_carry_ins\.sql/],
+    ['adding holdings and brokerage cash', /\*\*Investments\*\*/],
+    ['choosing splits', /\*\*Where income goes\*\*/],
+    ['starting the month before moving money', /Open \{month\}|\*\*Open /],
+    ['that nothing is carried in or into the next month yet', /carr(y|ied|ies)[^.]*\$0/i],
+  ])('covers %s', (_, pattern) => {
+    expect(section()).toMatch(pattern);
+  });
+
+  it('enters the brokerage cash after the past moves, so that none is counted twice', () => {
+    const text = section();
+    const moves = text.indexOf('check off the moves');
+    const cash = text.indexOf('brokerage cash as it stands');
+    expect(moves).toBeGreaterThan(-1);
+    expect(cash).toBeGreaterThan(moves);
+  });
+
+  it('says how splits are saved, and from when they can be changed', () => {
+    expect(section()).toContain('Save & continue');
+    expect(section()).toMatch(/this month or (from )?next month/);
+  });
+
+  it('names the wizard steps as the wizard does', () => {
+    const wizard = read('packages/domain/src/setupWizard.ts');
+    for (const title of ['Investments', 'Where income goes']) {
+      expect(wizard).toContain(`title: '${title}'`);
+      expect(section()).toContain(`**${title}**`);
+    }
+  });
+
+  it.each([
+    ['Investment income', 'Options premiums', 'pages/investing/SummaryTiles.tsx'],
+    ['Investment income', 'Weekly & daily dividends', 'pages/investing/SummaryTiles.tsx'],
+    ['Investment income', 'Monthly dividends', 'pages/investing/SummaryTiles.tsx'],
+    ['Investment income', 'Total this month', 'pages/investing/SummaryTiles.tsx'],
+    ['Investment income', 'Moved so far', 'pages/investing/MoneyMovesSection.tsx'],
+    ['Investment income', 'Carries into', 'pages/investing/MoneyMovesSection.tsx'],
+    ['Bills & cash flow', 'Investments moved to checking', 'pages/bills/SideCards.tsx'],
+    ['Brokerage holdings', 'Holdings', 'pages/accounts/BrokerageHoldings.tsx'],
+    ['Brokerage holdings', 'Cash', 'pages/accounts/BrokerageHoldings.tsx'],
+    ['Brokerage holdings', 'Total', 'pages/accounts/BrokerageHoldings.tsx'],
+  ])('compares %s: %s, under the name the screen uses', (screen, figure, file) => {
+    const rows = read('docs/runbooks/side-by-side.csv')
+      .trim()
+      .split('\n')
+      .map((line) => line.split(','));
+    expect(rows.some((r) => r[0] === screen && r[1] === figure)).toBe(true);
+    expect(read(`packages/web/src/${file}`).replaceAll('&amp;', '&')).toContain(figure);
+  });
+
+  it('no longer tells the reader to leave investment income out of the comparison', () => {
+    expect(read('docs/runbooks/release.md')).not.toMatch(
+      /has no investment income, so leave it out/,
+    );
+  });
+});

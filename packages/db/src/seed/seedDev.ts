@@ -1,10 +1,11 @@
 /**
  * The spec §10 sample data ("Our household", today = Wed Nov 18, 2026) for the dev stage. Every
  * record goes in through its repository, except the household and its members, which need a fixed
- * id. Due days, categories, autopay, account names and balances are not in §10: they follow
- * design/, except the Cash account's balance, which is made up.
+ * id, and October's carry-in, which has none yet. Due days, categories, autopay, account names and
+ * balances are not in §10: they follow design/, except the Cash account's balance, which is made
+ * up. Investments are in seedInvestments.ts; one-time bills and cards in seedBillsAndCards.ts.
  */
-import { DEFAULT_CATEGORIES, type OtherIncomeType } from '@withinmeans/domain';
+import { DEFAULT_CATEGORIES, SETUP_STEPS, type OtherIncomeType } from '@withinmeans/domain';
 import type { HouseholdContext, Role } from '../context.js';
 import type { Database } from '../db.js';
 import { accounts } from '../repos/accounts.js';
@@ -18,6 +19,8 @@ import { paySchedules } from '../repos/paySchedules.js';
 import { recurringBills } from '../repos/recurringBills.js';
 import { setupProgress } from '../repos/setupProgress.js';
 import { inTransaction } from '../repos/shared.js';
+import { addBillsAndCards } from './seedBillsAndCards.js';
+import { addInvestments } from './seedInvestments.js';
 
 /** The seeded household always has this id, so that a re-run finds it. */
 export const SEED_HOUSEHOLD_ID = '5eed0000-0000-4000-8000-000000000001';
@@ -39,6 +42,8 @@ export interface SeedResult {
 }
 
 const YM = '2026-11';
+/** The day the sample data stands at (spec §10). */
+const TODAY = '2026-11-18';
 
 /** The made-up people. No Cognito login has these subs, so nobody can sign in as them. */
 const JOHN = { name: 'John', email: 'john@example.test', cognito_sub: 'seed:john' };
@@ -206,19 +211,19 @@ async function addRecords(db: Database, ctx: HouseholdContext, now: Date): Promi
     name: 'Everyday checking',
     type: 'checking',
     balanceCents: 114_012,
-    date: '2026-11-18',
+    date: TODAY,
   });
   await accounts.createWithBalance(db, ctx, {
     name: 'High-yield savings',
     type: 'savings',
     balanceCents: 1_842_055,
-    date: '2026-11-18',
+    date: TODAY,
   });
   const cash = await accounts.createWithBalance(db, ctx, {
     name: 'Cash',
     type: 'cash',
     balanceCents: 12_000,
-    date: '2026-11-18',
+    date: TODAY,
   });
   await households.setCushion(db, ctx, 100_000);
 
@@ -260,8 +265,10 @@ async function addRecords(db: Database, ctx: HouseholdContext, now: Date): Promi
     });
   }
 
-  for (const step of [1, 2, 3, 4, 5, 9]) await setupProgress.save(db, ctx, step, 'done');
-  await setupProgress.save(db, ctx, 6, 'skipped');
+  await addBillsAndCards(db, ctx, YM, ids, now);
+  await addInvestments(db, ctx, YM, TODAY);
+
+  for (const { id } of SETUP_STEPS) await setupProgress.save(db, ctx, id, 'done');
 }
 
 /** Loads the sample data. Only the seed command calls this, and only for the dev stage. */

@@ -1,18 +1,36 @@
-import { kept, moneyIn, moneyOut, type MonthCashflow } from '@withinmeans/domain';
+import {
+  brokerageSummary,
+  cardCashflow,
+  cardMonthRows,
+  kept,
+  moneyIn,
+  moneyOut,
+  SPLIT_PRESETS,
+  splitSetFor,
+  type MonthCashflow,
+} from '@withinmeans/domain';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { HouseholdContext } from '../context.js';
 import { accounts } from '../repos/accounts.js';
 import { bills } from '../repos/bills.js';
+import { brokerage } from '../repos/brokerage.js';
+import { cardStatements } from '../repos/cardStatements.js';
+import { carryIns } from '../repos/carryIns.js';
 import { categories } from '../repos/categories.js';
 import { creditCards } from '../repos/creditCards.js';
+import { dividendPayments } from '../repos/dividendPayments.js';
+import { holdings } from '../repos/holdings.js';
 import { identity } from '../repos/identity.js';
 import { memberships } from '../repos/memberships.js';
+import { moneyMoves } from '../repos/moneyMoves.js';
 import { months } from '../repos/months.js';
+import { optionTradeItem, optionTrades } from '../repos/optionTrades.js';
 import { otherIncome } from '../repos/otherIncome.js';
 import { paychecks } from '../repos/paychecks.js';
 import { recurringBills } from '../repos/recurringBills.js';
 import { setupProgress } from '../repos/setupProgress.js';
 import { signUp } from '../repos/signUp.js';
+import { splitSettingItem, splitSettings } from '../repos/splitSettings.js';
 import { clearAll, seedHousehold, snapshotHousehold } from '../testing/fixtures.js';
 import { createTestDb, type TestDb } from '../testing/harness.js';
 import { SEED_HOUSEHOLD_ID, seedDev, type SeedOptions } from './seedDev.js';
@@ -55,8 +73,37 @@ async function november(): Promise<MonthCashflow> {
       estimateCents: Number(b.estimate_cents),
       actualCents: b.actual_cents === null ? null : Number(b.actual_cents),
     })),
-    cards: [],
+    cards: cardCashflow(await novemberCards()),
+    checkingMovedCents: (await moneyMoves.list(t.db, ctx))
+      .filter((m) => m.ym === '2026-11' && m.bucket === 'checking')
+      .reduce((sum, m) => sum + Number(m.moved_cents), 0),
   };
+}
+
+async function novemberCards() {
+  const [cards, statements] = await Promise.all([
+    creditCards.list(t.db, ctx),
+    cardStatements.listForMonths(t.db, ctx, ['2026-10', '2026-11']),
+  ]);
+  return cardMonthRows(
+    cards.map((c) => ({
+      id: c.id,
+      nickname: c.nickname,
+      dueDay: c.due_day,
+      usualPlan: c.usual_plan,
+      archived: c.archived_at !== null,
+    })),
+    statements.map((s) => ({
+      cardId: s.card_id,
+      ym: s.ym,
+      statementCents: Number(s.statement_cents),
+      minimumCents: Number(s.minimum_cents),
+      plannedPaymentCents: Number(s.planned_payment_cents),
+      paidCents: s.paid_cents === null ? null : Number(s.paid_cents),
+      dueDate: s.due_date,
+    })),
+    '2026-11',
+  );
 }
 
 const people = async () => (await memberships.list(t.db, ctx)).map((m) => [m.name, m.role]).sort();
@@ -67,9 +114,11 @@ describe('P2-11 the dev seed (spec §10)', () => {
 
     const month = await november();
 
-    expect(moneyIn(month)).toBe(703_138);
-    expect(moneyOut(month)).toBe(275_000);
-    expect(kept(month)).toBe(428_138);
+    expect(moneyIn({ ...month, checkingMovedCents: 0 })).toBe(703_138);
+    // With what was moved to checking, and the cards and one-time bills (T8).
+    expect(moneyIn(month)).toBe(738_943);
+    expect(moneyOut(month)).toBe(563_957);
+    expect(kept(month)).toBe(174_986);
   });
 
   it('creates "Our household" with John and a partner', async () => {
@@ -127,7 +176,8 @@ describe('P2-11 the dev seed (spec §10)', () => {
       ['Electric', 16_400, 5, 'Utilities'],
       ['Mortgage', 185_000, 1, 'Housing'],
     ]);
-    expect(await bills.listForMonth(t.db, ctx, '2026-11')).toHaveLength(12);
+    const inMonth = await bills.listForMonth(t.db, ctx, '2026-11');
+    expect(inMonth.filter((b) => b.kind === 'recurring')).toHaveLength(12);
   });
 
   it('puts the same 8 bills on autopay as design/Recurring.png', async () => {
@@ -158,6 +208,7 @@ describe('P2-11 the dev seed (spec §10)', () => {
     const listed = await accounts.listWithBalance(t.db, ctx);
 
     expect(listed.map((a) => [a.name, a.balance_cents]).sort()).toEqual([
+      ['Brokerage', 15_445],
       // Cash is not on the artboard: its balance is made up.
       ['Cash', 12_000],
       ['Everyday checking', 114_012],
@@ -195,6 +246,7 @@ describe('P2-11 the dev seed (spec §10)', () => {
 
     const listed = await accounts.list(t.db, ctx);
     expect(listed.map((a) => [a.name, a.type, a.is_primary_checking]).sort()).toEqual([
+      ['Brokerage', 'brokerage', false],
       ['Cash', 'cash', false],
       ['Everyday checking', 'checking', true],
       ['High-yield savings', 'savings', false],
@@ -206,9 +258,114 @@ describe('P2-11 the dev seed (spec §10)', () => {
       [3, 'done'],
       [4, 'done'],
       [5, 'done'],
-      [6, 'skipped'],
+      [6, 'done'],
+      [7, 'done'],
+      [8, 'done'],
       [9, 'done'],
     ]);
+  });
+});
+
+describe('P3-12 the dev seed, part 2: investments (spec §10)', () => {
+  beforeEach(async () => {
+    await run();
+  });
+
+  it('adds the 8 holdings and $154.45 of cash, as design/Accounts.png', async () => {
+    const held = await holdings.list(t.db, ctx);
+
+    expect(held.map((h) => [h.ticker, h.pay_frequency, Number(h.price_cents)])).toEqual([
+      ['BTCI', 'monthly', 2_452],
+      ['CONY', 'monthly', 780],
+      ['EGGY', 'monthly', 2_095],
+      ['JEPQ', 'monthly', 5_740],
+      ['QDTE', 'weekly', 3_120],
+      ['STRC', 'daily', 9_840],
+      ['XDTE', 'weekly', 4_110],
+      ['YMAX', 'weekly', 1_385],
+    ]);
+    const cash = await brokerage.get(t.db, ctx);
+    const summary = brokerageSummary(
+      held.map((h) => ({
+        id: h.id,
+        ticker: h.ticker,
+        payFrequency: h.pay_frequency,
+        sharesMicro: Number(h.shares_micro),
+        priceCents: Number(h.price_cents),
+        priceUpdatedOn: h.price_updated_on,
+      })),
+      cash.cashCents,
+    );
+    expect(summary).toMatchObject({
+      holdingsCents: 6_617_124,
+      cashCents: 15_445,
+      totalCents: 6_632_569,
+    });
+  });
+
+  it('logs the four option trades of design/Income.png, $960 of premium', async () => {
+    const trades = (await optionTrades.list(t.db, ctx)).map(optionTradeItem);
+
+    expect(trades.map((o) => [o.ticker, o.kind, o.openDate, o.premiumCents, o.status])).toEqual([
+      ['SOFI', 'put', '2026-11-14', 18_400, 'open'],
+      ['AMD', 'put', '2026-11-10', 24_600, 'open'],
+      ['PLTR', 'call', '2026-11-06', 31_800, 'open'],
+      ['SOFI', 'put', '2026-11-03', 21_200, 'expired'],
+    ]);
+  });
+
+  it('logs weekly and daily dividends of $278.73 and monthly ones of $674.45, none after today', async () => {
+    const paid = await dividendPayments.list(t.db, ctx);
+    const total = (type: string) =>
+      paid.filter((p) => p.income_type === type).reduce((s, p) => s + Number(p.amount_cents), 0);
+
+    expect([total('weekly'), total('monthly')]).toEqual([27_873, 67_445]);
+    expect(paid.every((p) => p.date >= '2026-11-01' && p.date <= '2026-11-18')).toBe(true);
+  });
+
+  it('applies the Balanced splits from January 2026', async () => {
+    const settings = (await splitSettings.list(t.db, ctx)).map(splitSettingItem);
+
+    expect(new Set(settings.map((s) => s.effectiveYm))).toEqual(new Set(['2026-01']));
+    expect(splitSetFor(settings, '2026-11')).toEqual(SPLIT_PRESETS[0]?.splits);
+  });
+
+  it('carries $72.35 in from October, and has weeks 1 and 2 checked off', async () => {
+    const carried = await carryIns.list(t.db, ctx, '2026-11');
+    const moves = await moneyMoves.list(t.db, ctx);
+
+    expect(carried.map((c) => [c.bucket, Number(c.amount_cents)])).toEqual([
+      ['checking', 1_240],
+      ['reinvest_monthly', 4_120],
+      ['reinvest_weekly', 1_875],
+      ['savings', 0],
+    ]);
+    expect(moves.map((m) => m.week)).toEqual([1, 1, 1, 1, 2, 2, 2, 2]);
+  });
+
+  it('adds the four cards of design/Bills.png, the Gas card not yet entered', async () => {
+    const rows = await novemberCards();
+
+    expect(
+      rows
+        .map((r) => [r.nickname, r.statement?.plannedPaymentCents ?? null, r.previousCents])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    ).toEqual([
+      ['Cash-back card', 128_417, 110_255],
+      ['Gas card', null, 9_820],
+      ['Store card', 20_000, 21_200],
+      ['Travel card', 96_840, 104_010],
+    ]);
+    // Nothing carried into November: October’s statements were paid in full.
+    expect(rows.every((r) => r.carriedCents === 0)).toBe(true);
+  });
+
+  it('adds $437 of one-time bills and marks 8 of the month’s bills paid', async () => {
+    const inMonth = await bills.listForMonth(t.db, ctx, '2026-11');
+    const oneTime = inMonth.filter((b) => b.kind === 'one_time');
+
+    expect(oneTime.reduce((sum, b) => sum + Number(b.estimate_cents), 0)).toBe(43_700);
+    expect(inMonth.filter((b) => b.paid_at !== null)).toHaveLength(8);
   });
 });
 
@@ -228,10 +385,13 @@ describe('P2-11 running it again', () => {
 
     await run({ reset: true });
 
-    expect(await creditCards.list(t.db, ctx)).toEqual([]);
+    expect((await creditCards.list(t.db, ctx)).map((c) => c.nickname)).not.toContain('Extra');
+    expect(await creditCards.list(t.db, ctx)).toHaveLength(4);
+    expect(await holdings.list(t.db, ctx)).toHaveLength(8);
+    expect(await moneyMoves.list(t.db, ctx)).toHaveLength(8);
     expect(await recurringBills.list(t.db, ctx)).toHaveLength(12);
     expect(await people()).toHaveLength(2);
-    expect(moneyIn(await november())).toBe(703_138);
+    expect(moneyIn(await november())).toBe(738_943);
   });
 
   it('a rebuild that fails part way leaves the seeded household as it was', async () => {
