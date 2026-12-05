@@ -1,13 +1,13 @@
 import { TRPCError } from '@trpc/server';
-import { accounts, balanceSnapshots, households } from '@withinmeans/db';
+import { accounts, balanceSnapshots } from '@withinmeans/db';
 import {
   balanceDateError,
-  today,
   type SetupAccountType,
   type updateBalanceInput,
 } from '@withinmeans/domain';
 import type { z } from 'zod';
 import { translated } from './errors.js';
+import { householdToday } from './householdToday.js';
 import type { MemberContext } from './invitePartner.js';
 
 type Ctx = Pick<MemberContext, 'db' | 'household' | 'clock'>;
@@ -24,13 +24,6 @@ export interface BalanceAccountView {
 export interface BalancesPageView {
   today: string;
   accounts: BalanceAccountView[];
-}
-
-/** The household's "today": the calendar date in its own time zone. */
-async function householdToday(ctx: Ctx): Promise<string> {
-  const household = await households.getMine(ctx.db, ctx.household);
-  if (household === undefined) throw new Error('Household not found');
-  return today(ctx.clock, household.timezone).toString();
 }
 
 /** The active bank accounts. The brokerage's value comes from its holdings and cash instead. */
