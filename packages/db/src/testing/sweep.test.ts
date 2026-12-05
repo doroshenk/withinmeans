@@ -3,11 +3,12 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { runDdl } from '../ddl.js';
 import { createTestDb, type TestDb } from './harness.js';
 import { sweepTestSchemas } from './sweep.js';
+import { SHARED_HOOK_BUDGET_MS } from './teardown.js';
 
 const made: TestDb[] = [];
 afterAll(async () => {
   // One at a time: concurrent DROPs on DSQL conflict on the catalog (OC001).
-  for (const t of made) await t.destroy();
+  for (const t of made) await t.destroy({ budgetMs: SHARED_HOOK_BUDGET_MS });
 });
 
 const schemas = async (t: TestDb): Promise<string[]> =>

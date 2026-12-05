@@ -4,16 +4,17 @@ import { withRetry } from '../retry.js';
 import { testTarget } from './target.js';
 
 /**
- * How long one `destroy()` may take before it leaves its schema behind. Below the 60 s test timeout,
- * and two of them fit in the 120 s hook timeout (some hooks destroy two schemas).
+ * How long one `destroy()` may take before it leaves its schema behind. Below the 120 s hook
+ * timeout, and long enough for a teardown that is only slow: a schema left behind counts against
+ * DSQL's limit.
  */
-export const TEARDOWN_BUDGET_MS = 50_000;
+export const TEARDOWN_BUDGET_MS = 90_000;
 const HEARTBEAT_MS = 10_000;
 /** Off DSQL, a step that needed no retry is only reported when it took at least this long. */
 const SLOW_MS = 1_000;
 
 /** The budget for each schema in a hook that destroys several. */
-export const SHARED_HOOK_BUDGET_MS = Number.POSITIVE_INFINITY;
+export const SHARED_HOOK_BUDGET_MS = 35_000;
 
 export interface TeardownLog {
   info(line: string): void;

@@ -25,9 +25,10 @@ export async function sweepTestSchemas(db: Database, keep: string[] = []): Promi
       db,
     );
     for (const { table_name } of tables.rows) {
-      await runDdl(db, `DROP TABLE ${quote(schema_name)}.${quote(table_name)}`);
+      // IF EXISTS: a teardown that gave up may have a drop that commits after the listing.
+      await runDdl(db, `DROP TABLE IF EXISTS ${quote(schema_name)}.${quote(table_name)}`);
     }
-    await runDdl(db, `DROP SCHEMA ${quote(schema_name)}`);
+    await runDdl(db, `DROP SCHEMA IF EXISTS ${quote(schema_name)}`);
     dropped.push(schema_name);
   }
   return dropped;
