@@ -123,6 +123,19 @@ describe('P3-12: releasing v0.3.0 and the side-by-side month for money moves', (
     expect(section()).toMatch(pattern);
   });
 
+  it('enters the brokerage cash after the past moves, so that none is counted twice', () => {
+    const text = section();
+    const moves = text.indexOf('check off the moves');
+    const cash = text.indexOf('brokerage cash as it stands');
+    expect(moves).toBeGreaterThan(-1);
+    expect(cash).toBeGreaterThan(moves);
+  });
+
+  it('says how splits are saved, and from when they can be changed', () => {
+    expect(section()).toContain('Save & continue');
+    expect(section()).toMatch(/this month or (from )?next month/);
+  });
+
   it('names the wizard steps as the wizard does', () => {
     const wizard = read('packages/domain/src/setupWizard.ts');
     for (const title of ['Investments', 'Where income goes']) {
@@ -139,7 +152,9 @@ describe('P3-12: releasing v0.3.0 and the side-by-side month for money moves', (
     ['Investment income', 'Moved so far', 'pages/investing/MoneyMovesSection.tsx'],
     ['Investment income', 'Carries into', 'pages/investing/MoneyMovesSection.tsx'],
     ['Bills & cash flow', 'Investments moved to checking', 'pages/bills/SideCards.tsx'],
-    ['Accounts', 'Brokerage holdings', 'pages/accounts/BrokerageHoldings.tsx'],
+    ['Brokerage holdings', 'Holdings', 'pages/accounts/BrokerageHoldings.tsx'],
+    ['Brokerage holdings', 'Cash', 'pages/accounts/BrokerageHoldings.tsx'],
+    ['Brokerage holdings', 'Total', 'pages/accounts/BrokerageHoldings.tsx'],
   ])('compares %s: %s, under the name the screen uses', (screen, figure, file) => {
     const rows = read('docs/runbooks/side-by-side.csv')
       .trim()
