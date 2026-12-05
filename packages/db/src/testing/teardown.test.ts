@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTestDb, type TestDb } from './harness.js';
 import { sweepTestSchemas } from './sweep.js';
-import { TEARDOWN_BUDGET_MS, type TeardownLog } from './teardown.js';
+import { SHARED_HOOK_BUDGET_MS, TEARDOWN_BUDGET_MS, type TeardownLog } from './teardown.js';
 
 let t: TestDb;
 beforeAll(async () => {
@@ -109,13 +109,15 @@ describe('conformance teardown: what it logs', () => {
 });
 
 describe('conformance teardown: its time budget', () => {
-  it('stays inside the test and hook timeouts, even for two schemas in one hook', () => {
+  it('gives a slow teardown most of the hook timeout, and still ends well inside it', () => {
     for (const config of ['../../vitest.config.ts', '../../../api/vitest.config.ts']) {
       const text = readFileSync(new URL(config, import.meta.url), 'utf8');
-      const timeout = (name: string) =>
-        Number(new RegExp(`${name}: ([\\d_]+)`).exec(text)?.[1]?.replaceAll('_', ''));
-      expect(TEARDOWN_BUDGET_MS * 2).toBeLessThan(timeout('hookTimeout'));
-      expect(TEARDOWN_BUDGET_MS).toBeLessThan(timeout('testTimeout'));
+      const hookTimeout = Number(/hookTimeout: ([\d_]+)/.exec(text)?.[1]?.replaceAll('_', ''));
+      // Healthy files on DSQL spend up to 50 s and more outside their tests.
+      expect(TEARDOWN_BUDGET_MS).toBeGreaterThanOrEqual(90_000);
+      expect(TEARDOWN_BUDGET_MS).toBeLessThanOrEqual(hookTimeout - 30_000);
+      // A hook that destroys three schemas gives each this much.
+      expect(SHARED_HOOK_BUDGET_MS * 3).toBeLessThan(hookTimeout);
     }
   });
 
@@ -138,21 +140,22 @@ describe('conformance teardown: its time budget', () => {
     await pause(SHORT.heartbeatMs * 3);
     expect(info).toHaveLength(lines);
     expect(await sweepTestSchemas(t.db, [t.schema])).toContain(own.schema);
-  }, 30_000);
+  });
 
   it('endless conflicts are counted, and stop when the budget runs out', async () => {
     const own = await createTestDb();
     const seen = intercept(own, /^DROP TABLE/, () => Promise.reject(failure('OC001')));
     const { log, warn } = recorder();
 
-    await own.destroy({ ...SHORT, budgetMs: 2_000, log });
+    await own.destroy({ ...SHORT, log });
 
     expect(warn).toHaveLength(1);
     expect(warn[0]).toMatch(/stuck on DROP TABLE .*[1-9]\d* retries.*OC001/);
     const tries = seen.matched;
+    // Longer than any pause between two tries.
     await pause(2_500);
     expect(seen.matched).toBe(tries);
-  }, 30_000);
+  });
 
   it('starts no further statement when the stuck one returns after all', async () => {
     const own = await createTestDb();
@@ -167,7 +170,7 @@ describe('conformance teardown: its time budget', () => {
     await pause(500);
 
     expect(seen.statements).toHaveLength(sent);
-  }, 30_000);
+  });
 
   it('any other teardown error still fails', async () => {
     const own = await createTestDb();

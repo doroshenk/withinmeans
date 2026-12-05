@@ -12,6 +12,9 @@ const HEARTBEAT_MS = 10_000;
 /** Off DSQL, a step that needed no retry is only reported when it took at least this long. */
 const SLOW_MS = 1_000;
 
+/** The budget for each schema in a hook that destroys several. */
+export const SHARED_HOOK_BUDGET_MS = Number.POSITIVE_INFINITY;
+
 export interface TeardownLog {
   info(line: string): void;
   warn(line: string): void;
