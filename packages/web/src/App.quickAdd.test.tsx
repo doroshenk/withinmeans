@@ -36,6 +36,8 @@ const billsPage: BillsPageClient['billsPage'] = {
       paychecks: [],
       otherIncome: [],
       cards: [],
+      checkingMovedCents: 0,
+      investmentIncomeCents: 0,
     }),
 };
 

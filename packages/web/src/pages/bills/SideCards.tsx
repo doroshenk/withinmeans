@@ -2,6 +2,7 @@ import {
   expectedWhenText,
   formatMoney,
   formatMonthDay,
+  investmentRestText,
   OTHER_INCOME_TYPE_LABELS,
   subCents,
   type BillCategoryTotal,
@@ -120,12 +121,26 @@ export function PaychecksCard({
   );
 }
 
+export interface AddsUpCardProps {
+  month: string;
+  summary: BillsMonthSummary;
+  /** All of the month's investment income, of which only what was moved counts. */
+  investmentIncomeCents: number;
+  onViewMoves: () => void;
+}
+
 /** "How {month} adds up" (spec §6.2). */
-export function AddsUpCard({ month, summary }: { month: string; summary: BillsMonthSummary }) {
+export function AddsUpCard({
+  month,
+  summary,
+  investmentIncomeCents,
+  onViewMoves,
+}: AddsUpCardProps) {
   const id = useId();
+  const rest = investmentRestText(investmentIncomeCents, summary.checkingMovedCents);
   const lines = [
     { label: 'Paychecks & other income', cents: summary.incomeCents },
-    { label: 'Investments moved to checking', cents: summary.checkingMovedCents },
+    { label: 'Investments moved to checking', cents: summary.checkingMovedCents, note: rest },
     { label: 'Bills + cards', cents: subCents(0, summary.outCents) },
     { label: 'Net for the month', cents: summary.leftCents },
   ];
@@ -137,9 +152,20 @@ export function AddsUpCard({ month, summary }: { month: string; summary: BillsMo
           <li key={line.label}>
             <span>{line.label}</span>
             <strong>{formatMoney(line.cents)}</strong>
+            {line.note && <p className="help adds-up-note">{line.note}</p>}
           </li>
         ))}
       </ul>
+      <a
+        className="adds-up-link"
+        href="/investment-income"
+        onClick={(event) => {
+          event.preventDefault();
+          onViewMoves();
+        }}
+      >
+        See this month’s money moves →
+      </a>
     </section>
   );
 }

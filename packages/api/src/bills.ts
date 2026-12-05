@@ -1,6 +1,8 @@
 import { bills, categories, months, openMonth, otherIncome, recurringBills } from '@withinmeans/db';
 import {
   canOpenMonth,
+  checkingMoved,
+  investmentIncome,
   monthBillPreview,
   today,
   type addBillInput,
@@ -14,8 +16,11 @@ import {
 import { TRPCError } from '@trpc/server';
 import type { z } from 'zod';
 import { monthCards } from './creditCards.js';
+import { dividendsView } from './dividends.js';
 import { translated } from './errors.js';
 import type { MemberContext } from './invitePartner.js';
+import { monthMoveItems } from './moneyMoves.js';
+import { optionTradesView } from './options.js';
 import { pagePaychecks, type PagePaycheck } from './paychecks.js';
 import { myHousehold } from './setupBills.js';
 
@@ -49,6 +54,10 @@ export interface BillsPageView {
   otherIncome: { id: string; type: OtherIncomeType; amountCents: number }[];
   /** Spec §5.10: each card's row for the month. */
   cards: CardRow[];
+  /** Spec §5.6: investment income actually moved to checking, which counts as money in. */
+  checkingMovedCents: number;
+  /** All of the month's investment income (§5.3), moved or not. */
+  investmentIncomeCents: number;
 }
 
 /** The household's first month and its date today. */
@@ -105,20 +114,36 @@ async function previewBills(ctx: Ctx, ym: string, date: string): Promise<BillVie
   }));
 }
 
+/** The month's investment income, and what of it was moved to checking. */
+async function monthInvestments(ctx: Ctx, ym: string) {
+  const [moves, { trades }, { payments }] = await Promise.all([
+    monthMoveItems(ctx, ym),
+    optionTradesView(ctx),
+    dividendsView(ctx),
+  ]);
+  return {
+    checkingMovedCents: checkingMoved(moves),
+    investmentIncomeCents: investmentIncome(ym, { trades, dividends: payments }).totalCents,
+  };
+}
+
 /** Spec §6.2: a month's bills (this month when none is given), paychecks and one-time income. */
 export async function billsPage(ctx: Ctx, ym?: string): Promise<BillsPageView> {
   const household = await householdNow(ctx);
   const shown = ym ?? household.today.slice(0, 7);
   const month = await months.get(ctx.db, ctx.household, shown);
   const started = month !== undefined;
-  const [stored, preview, allCategories, paychecks, income, cards] = await Promise.all([
-    storedBills(ctx, shown),
-    started ? [] : previewBills(ctx, shown, household.today),
-    categories.list(ctx.db, ctx.household, { includeArchived: true }),
-    pagePaychecks(ctx, shown, started, household.today),
-    otherIncome.listForMonth(ctx.db, ctx.household, shown),
-    monthCards(ctx, shown),
-  ]);
+  const [stored, preview, allCategories, paychecks, income, cards, investments] = await Promise.all(
+    [
+      storedBills(ctx, shown),
+      started ? [] : previewBills(ctx, shown, household.today),
+      categories.list(ctx.db, ctx.household, { includeArchived: true }),
+      pagePaychecks(ctx, shown, started, household.today),
+      otherIncome.listForMonth(ctx.db, ctx.household, shown),
+      monthCards(ctx, shown),
+      monthInvestments(ctx, shown),
+    ],
+  );
   return {
     today: household.today,
     ym: shown,
@@ -131,6 +156,7 @@ export async function billsPage(ctx: Ctx, ym?: string): Promise<BillsPageView> {
     categories: allCategories.map((c) => ({ id: c.id, name: c.name, colorIndex: c.color_index })),
     paychecks,
     cards,
+    ...investments,
     otherIncome: income.map((i) => ({
       id: i.id,
       type: i.type,

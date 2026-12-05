@@ -30,6 +30,8 @@ export interface BillsPageProps {
   onNavigate?: (route: Route) => void;
   /** The month to open on ("YYYY-MM"); this month when not given. */
   initialYm?: string;
+  /** Opens the Investment income page on a month. */
+  onViewMoves?: (ym: string) => void;
 }
 
 const RELOAD_ERROR = 'Saved, but this page couldn’t refresh. Reload it before trying again.';
@@ -48,7 +50,12 @@ type Editing =
   | null;
 
 /** Spec §6.2: a month's bills week by week, with the paychecks and how the month adds up. */
-export function BillsPage({ client, onNavigate = () => {}, initialYm }: BillsPageProps) {
+export function BillsPage({
+  client,
+  onNavigate = () => {},
+  initialYm,
+  onViewMoves = () => {},
+}: BillsPageProps) {
   const can = useCan();
   const noteMovesChanged = useNoteMovesChanged();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -144,11 +151,14 @@ export function BillsPage({ client, onNavigate = () => {}, initialYm }: BillsPag
   const canOpen = can.write && data.status === 'not-started' && data.canOpen;
   const isEmpty = data.bills.length === 0;
   const hasIncome = data.paychecks.length > 0 || data.otherIncome.length > 0;
-  // Nothing moves to checking until Phase 3.
   const summary = billsMonthSummary({ ...data, cards: cardCashflow(data.cards) });
   const hasCards = data.cards.length > 0;
   /** Anything to add up: without it the page shows its empty state and preview. */
-  const hasAmounts = !isEmpty || hasIncome || data.cards.some((c) => c.statement !== null);
+  const hasAmounts =
+    !isEmpty ||
+    hasIncome ||
+    data.checkingMovedCents > 0 ||
+    data.cards.some((c) => c.statement !== null);
 
   const setForm = (next: Editing) => {
     openForm.current = next;
@@ -413,7 +423,14 @@ export function BillsPage({ client, onNavigate = () => {}, initialYm }: BillsPag
                 onManage={() => onNavigate('paychecks')}
               />
             )}
-            {hasAmounts && <AddsUpCard month={month} summary={summary} />}
+            {hasAmounts && (
+              <AddsUpCard
+                month={month}
+                summary={summary}
+                investmentIncomeCents={data.investmentIncomeCents}
+                onViewMoves={() => onViewMoves(data.ym)}
+              />
+            )}
           </div>
         </div>
       )}

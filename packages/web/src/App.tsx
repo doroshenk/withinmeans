@@ -86,7 +86,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
     void auth.getAccessToken().then((token) => setView(token ? 'hello' : 'sign-in'));
   }, [auth, token]);
 
-  /** The month "View" in Quick Add asked for; `visit` remakes the page to show it. */
+  /** The month "View" in Quick Add, or a link to a month, asked for; `visit` remakes the page to show it. */
   const [target, setTarget] = useState<{ ym: string | undefined; visit: number }>({
     ym: undefined,
     visit: 0,
@@ -158,13 +158,19 @@ export function App({ auth, createClient, location = window.location }: AppProps
     return withQuickAdd(
       <MemberScreen client={client} route={view} onNavigate={navigate} {...account}>
         {view === 'bills' && (
-          <BillsPage key={target.visit} client={client} onNavigate={navigate} {...month} />
+          <BillsPage
+            key={target.visit}
+            client={client}
+            onNavigate={navigate}
+            onViewMoves={(ym) => viewEntry('investment-income', ym)}
+            {...month}
+          />
         )}
         {view === 'recurring' && <RecurringPage client={client} />}
         {view === 'paychecks' && <PaychecksPage key={target.visit} client={client} {...month} />}
         {view === 'accounts' && <AccountsPage client={client} />}
         {view === 'investment-income' && (
-          <IncomePage key={target.visit} client={client} onNavigate={navigate} />
+          <IncomePage key={target.visit} client={client} onNavigate={navigate} {...month} />
         )}
         {view === 'allocation' && <AllocationPage client={client} />}
       </MemberScreen>,

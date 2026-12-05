@@ -68,6 +68,8 @@ const november = (over: Partial<BillsData> = {}): BillsData => ({
   categories: CATEGORIES,
   paychecks: [paycheck('06', 327_218), paycheck('20', null)],
   cards: [],
+  checkingMovedCents: 0,
+  investmentIncomeCents: 0,
   otherIncome: [
     { id: 'i1', type: 'side_work', amountCents: 35_000 },
     { id: 'i2', type: 'sale', amountCents: 12_000 },
@@ -627,6 +629,57 @@ describe('P2-06 side cards', () => {
       'Bills + cards−$2,210.00',
       'Net for the month$4,821.38',
     ]);
+  });
+});
+
+describe('P3-10 investment income on the Bills page (spec §5.6, §6.2)', () => {
+  const moved = () => november({ checkingMovedCents: 35_805, investmentIncomeCents: 191_318 });
+  const addsUp = () =>
+    within(region('How November adds up'))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+
+  it('counts what was moved to checking as money in', async () => {
+    await open(fakeClient({ data: moved() }).client);
+
+    expect(addsUp()).toEqual([
+      'Paychecks & other income$7,031.38',
+      'Investments moved to checking$358.05Of $1,913.18 investment income, the rest goes to savings and reinvesting, so it isn’t counted as spending money',
+      'Bills + cards−$2,210.00',
+      'Net for the month$5,179.43',
+    ]);
+    expect(tile('left')).toHaveTextContent('$5,179.43');
+    expect(tile('income')).toHaveTextContent('$7,031.38');
+  });
+
+  it('shows how a month adds up when money moved to checking is all it has', async () => {
+    await open(
+      fakeClient({
+        data: november({
+          bills: [],
+          paychecks: [],
+          otherIncome: [],
+          checkingMovedCents: 35_805,
+          investmentIncomeCents: 191_318,
+        }),
+      }).client,
+    );
+
+    expect(tile('left')).toHaveTextContent('$358.05');
+  });
+
+  it("links to the shown month's money moves", async () => {
+    const onViewMoves = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <RoleProvider role="view">
+        <BillsPage client={fakeClient({ data: moved() }).client} onViewMoves={onViewMoves} />
+      </RoleProvider>,
+    );
+
+    await user.click(await screen.findByRole('link', { name: 'See this month’s money moves →' }));
+
+    expect(onViewMoves).toHaveBeenCalledWith('2026-11');
   });
 });
 

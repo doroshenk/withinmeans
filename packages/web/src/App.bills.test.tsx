@@ -14,7 +14,7 @@ import { paychecksStub } from './pages/paychecksStub';
 import { recurringBillsStub } from './pages/recurringBillsStub';
 import { welcomeStub } from './pages/welcomeStub';
 import { holdingsStub } from './pages/holdingsStub';
-import { incomeStub } from './pages/incomeStub';
+import { emptyIncome, incomeStub } from './pages/incomeStub';
 import { splitsStub } from './pages/splitsStub';
 
 const member: MeResult = {
@@ -22,7 +22,7 @@ const member: MeResult = {
   household: { name: 'The Examples', role: 'owner' },
 };
 
-function start() {
+function start(overrides: Partial<typeof billsPageStub & typeof incomeStub> = {}) {
   const auth: AuthClient = {
     signIn: vi.fn(() => Promise.resolve()),
     signOut: vi.fn(),
@@ -53,6 +53,7 @@ function start() {
     ...incomeStub,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
+    ...overrides,
   };
   render(<App auth={auth} createClient={() => client} />);
   return userEvent.setup();
@@ -79,5 +80,36 @@ describe('P2-06 getting to the Bills & cash flow page', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Recurring bills' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('P3-10 getting from the Bills page to the money moves', () => {
+  it('opens Investment income on the month shown', async () => {
+    const asked = vi.fn();
+    const user = start({
+      billsPage: {
+        query: async () => ({
+          ...(await billsPageStub.billsPage.query({})),
+          ym: '2026-10',
+          checkingMovedCents: 35_805,
+          investmentIncomeCents: 191_318,
+        }),
+      },
+      incomePage: {
+        query: (input) => {
+          asked(input);
+          return Promise.resolve({ ...emptyIncome, ym: '2026-10' });
+        },
+      },
+    });
+    await screen.findByRole('heading', { name: 'Hello Sam' });
+    await user.click(within(nav()).getByRole('link', { name: 'Bills & cash flow' }));
+
+    await user.click(await screen.findByRole('link', { name: 'See this month’s money moves →' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'October 2026' }),
+    ).toBeInTheDocument();
+    expect(asked).toHaveBeenCalledWith({ ym: '2026-10' });
   });
 });

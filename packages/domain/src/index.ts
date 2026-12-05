@@ -27,4 +27,5 @@ export * from './dividends';
 export * from './investmentIncome';
 export * from './splits';
 export * from './moneyMoves';
+export * from './billsCovered';
 export * from './incomePage';
