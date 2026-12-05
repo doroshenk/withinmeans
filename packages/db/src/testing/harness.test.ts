@@ -1,11 +1,12 @@
 import { sql } from 'kysely';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createTestDb, type TestDb } from './harness.js';
+import { SHARED_HOOK_BUDGET_MS } from './teardown.js';
 
 const made: TestDb[] = [];
 afterAll(async () => {
   // One at a time: on DSQL, concurrent DROPs conflict on the catalog (OC001) until retries run out.
-  for (const t of made) await t.destroy();
+  for (const t of made) await t.destroy({ budgetMs: SHARED_HOOK_BUDGET_MS });
 });
 
 describe('test harness', () => {

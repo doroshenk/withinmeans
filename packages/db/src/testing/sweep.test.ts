@@ -1,13 +1,14 @@
 import { sql } from 'kysely';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { runDdl } from '../ddl.js';
 import { createTestDb, type TestDb } from './harness.js';
 import { sweepTestSchemas } from './sweep.js';
+import { SHARED_HOOK_BUDGET_MS } from './teardown.js';
 
 const made: TestDb[] = [];
 afterAll(async () => {
   // One at a time: concurrent DROPs on DSQL conflict on the catalog (OC001).
-  for (const t of made) await t.destroy();
+  for (const t of made) await t.destroy({ budgetMs: SHARED_HOOK_BUDGET_MS });
 });
 
 const schemas = async (t: TestDb): Promise<string[]> =>
@@ -37,6 +38,43 @@ describe('P0-07: sweeping leftover test schemas (DSQL allows only 10 schemas)', 
     } finally {
       await runDdl(host.db, `DROP SCHEMA ${keep}`);
     }
+  });
+
+  it('copes with a drop that commits after it listed the tables (an abandoned teardown)', async () => {
+    const host = await createTestDb();
+    made.push(host);
+    const leftover = `t_${'b'.repeat(32)}`;
+    await runDdl(host.db, `CREATE SCHEMA ${leftover}`);
+    await runDdl(host.db, `CREATE TABLE ${leftover}.late (id int)`);
+    const executor = host.db.getExecutor();
+    const wrapped = new Proxy(executor, {
+      get(target, prop) {
+        const value = Reflect.get(target, prop) as unknown;
+        if (typeof value !== 'function') return value;
+        if (prop !== 'executeQuery') return (value as () => unknown).bind(target);
+        return async (compiled: { sql: string }, ...rest: unknown[]) => {
+          const run = value as (...a: unknown[]) => Promise<unknown>;
+          // The table goes just before the sweep's own drop of it arrives.
+          if (/^DROP TABLE .*late/.test(compiled.sql)) {
+            await run.apply(target, [compiled, ...rest]);
+          }
+          return run.apply(target, [compiled, ...rest]);
+        };
+      },
+    });
+    const spy = vi.spyOn(host.db, 'getExecutor').mockReturnValue(wrapped);
+
+    try {
+      await expect(
+        sweepTestSchemas(
+          host.db,
+          made.map((m) => m.schema),
+        ),
+      ).resolves.toEqual([leftover]);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await schemas(host)).not.toContain(leftover);
   });
 
   it('P0-07: returns nothing when there is nothing to sweep', async () => {

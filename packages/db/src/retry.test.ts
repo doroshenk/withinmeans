@@ -25,6 +25,23 @@ describe('withRetry', () => {
     await expect(withRetry(fn, { maxTries: 3 })).rejects.toThrow('boom');
     expect(fn).toHaveBeenCalledTimes(1);
   });
+
+  it('tells the caller of each retry, with the error that caused it', async () => {
+    const onRetry = vi.fn<(error: unknown) => void>();
+    const error = occError();
+    const fn = vi.fn<() => Promise<string>>().mockRejectedValueOnce(error).mockResolvedValue('ok');
+    await withRetry(fn, { maxTries: 5, onRetry });
+    expect(onRetry.mock.calls).toEqual([[error]]);
+  });
+
+  it('stops retrying when the caller throws from that hook', async () => {
+    const fn = vi.fn<() => Promise<string>>().mockRejectedValue(occError());
+    const stop = () => {
+      throw new Error('enough');
+    };
+    await expect(withRetry(fn, { maxTries: 5, onRetry: stop })).rejects.toThrow('enough');
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('spacing the tries at random, so that files retrying together drift apart', () => {

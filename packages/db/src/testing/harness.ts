@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
-import { sql } from 'kysely';
 import { createDb, type Database } from '../db.js';
 import { runDdl } from '../ddl.js';
 import { createDsqlDb } from '../dsql.js';
 import { migrate, MIGRATIONS_DIR } from '../migrate.js';
 import { withRetry } from '../retry.js';
 import { testTarget } from './target.js';
+import { dropTestSchema, type TeardownOptions } from './teardown.js';
 
 export interface TestDb {
   db: Database;
   schema: string;
-  destroy(): Promise<void>;
+  destroy(options?: TeardownOptions): Promise<void>;
 }
 
 let container: Promise<StartedPostgreSqlContainer> | undefined;
@@ -38,19 +38,24 @@ async function opener(): Promise<(schema?: string) => Database> {
 const quoteIdent = (name: string): string => `"${name.replaceAll('"', '""')}"`;
 
 /** `runDdl` for the harness's own schema changes, which collide with other test files'. */
-export async function runTestDdl(db: Database, statement: string): Promise<void> {
+export async function runTestDdl(
+  db: Database,
+  statement: string,
+  onRetry?: (error: unknown) => void,
+): Promise<void> {
   // Each try here is itself runDdl's 12, with a longer pause between them.
-  await withRetry(() => runDdl(db, statement), {
+  await withRetry(() => runDdl(db, statement, onRetry), {
     maxTries: 10,
     delayMs: 200,
     random: Math.random,
+    ...(onRetry && { onRetry }),
   });
 }
 
 /**
- * Gives the caller a fresh schema with all migrations applied, and drops it afterwards. Runs on
- * Docker Postgres by default, or on the real DSQL cluster when DSQL_ENDPOINT is set (the
- * conformance run).
+ * Gives the caller a fresh schema with all migrations applied, and drops it afterwards (see
+ * `teardown.ts`). Runs on Docker Postgres by default, or on the real DSQL cluster when
+ * DSQL_ENDPOINT is set (the conformance run).
  */
 export async function createTestDb(): Promise<TestDb> {
   const open = await opener();
@@ -60,22 +65,8 @@ export async function createTestDb(): Promise<TestDb> {
   await admin.destroy();
 
   const db = open(schema);
-  const destroy = async (): Promise<void> => {
-    // DSQL allows one DDL statement per transaction, so drop tables one at a time, then the schema.
-    const tables = await withRetry(
-      () =>
-        sql<{
-          table_name: string;
-        }>`SELECT table_name FROM information_schema.tables
-          WHERE table_schema = ${schema}`.execute(db),
-      { maxTries: 12, delayMs: 25 },
-    );
-    for (const { table_name } of tables.rows) {
-      await runTestDdl(db, `DROP TABLE ${quoteIdent(schema)}.${quoteIdent(table_name)}`);
-    }
-    await runTestDdl(db, `DROP SCHEMA ${quoteIdent(schema)}`);
-    await db.destroy();
-  };
+  const destroy = (options?: TeardownOptions): Promise<void> =>
+    dropTestSchema(db, schema, runTestDdl, options);
   try {
     await migrate(db, MIGRATIONS_DIR, runTestDdl);
   } catch (error) {
