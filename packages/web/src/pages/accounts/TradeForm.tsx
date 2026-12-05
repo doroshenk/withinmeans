@@ -8,7 +8,7 @@ import {
   tradePreview,
   tradePreviewText,
 } from '@withinmeans/domain';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import type { HoldingView, TradeInput } from './types';
 
 export interface TradeFormProps {
@@ -23,6 +23,8 @@ export interface TradeFormProps {
   onProblem: (problem: string | null) => void;
   /** Resolves true once saved. */
   onSave: (input: TradeInput) => Promise<boolean>;
+  /** Says where the entry will go. */
+  destination?: (date: string) => ReactNode;
 }
 
 /** Spec §5.8, design/Accounts.png: records a buy or sell, which changes shares and cash. */
@@ -34,6 +36,7 @@ export function TradeForm({
   problem,
   onProblem,
   onSave,
+  destination,
 }: TradeFormProps) {
   const id = useId();
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
@@ -170,6 +173,7 @@ export function TradeForm({
         Also use this as the ticker’s current price
       </label>
       {previewText !== null && <p className="card-counts">{previewText}</p>}
+      {destination?.(date)}
       <div className="form-actions">
         <button type="submit" className="button" disabled={saving}>
           Save trade

@@ -124,7 +124,7 @@ function fakeClient(initial: HoldingsData = SEEDED, options: { fail?: boolean } 
   return { client, calls };
 }
 
-async function open(client: HoldingsClient, role: Role = 'owner') {
+async function open(client: HoldingsClient & BalancesClient, role: Role = 'owner') {
   const user = userEvent.setup();
   render(
     <RoleProvider role={role}>
@@ -356,7 +356,7 @@ describe('P3-01 adding a holding', () => {
 
   it('says when a ticker is already held', async () => {
     const { client } = fakeClient();
-    const rejecting: HoldingsClient = {
+    const rejecting: HoldingsClient & BalancesClient = {
       ...client,
       addHolding: {
         mutate: () => {

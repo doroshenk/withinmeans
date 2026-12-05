@@ -419,7 +419,7 @@ export const appRouter = t.router({
   /** Spec §5.8 "Update balance": a new BalanceSnapshot. */
   updateBalance: writeProcedure
     .input(updateBalanceInput)
-    .mutation(({ ctx, input }) => updateBalance(ctx, input as never)),
+    .mutation(({ ctx, input }) => updateBalance(ctx, input)),
 
   /** Spec §5.3, §6.6: the options trades. */
   optionTrades: memberProcedure.query(({ ctx }) => optionTradesView(ctx)),

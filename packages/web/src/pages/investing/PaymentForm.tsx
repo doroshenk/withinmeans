@@ -1,5 +1,5 @@
 import { dividendDateError, newPaymentDate, type IncomeData } from '@withinmeans/domain';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { positiveCents } from './amounts';
 import { Field } from './Field';
 import type { NewDividendInput } from './types';
@@ -12,6 +12,7 @@ export function PaymentForm({
   focusSignal,
   onProblem,
   onSave,
+  destination,
 }: {
   data: IncomeData;
   /** The tickers that pay this tab's way; at least one. */
@@ -22,6 +23,8 @@ export function PaymentForm({
   onProblem: (problem: string | null) => void;
   /** Resolves true once saved. */
   onSave: (input: NewDividendInput) => Promise<boolean>;
+  /** Says where the entry will go. */
+  destination?: (date: string, ticker: string) => ReactNode;
 }) {
   const id = useId();
   const select = useRef<HTMLSelectElement>(null);
@@ -73,6 +76,7 @@ export function PaymentForm({
         <Field label="Date" type="date" max={data.today} value={date} onValue={setDate} />
         <Field label="Amount" inputMode="decimal" value={amount} onValue={setAmount} />
       </div>
+      {destination?.(date, ticker)}
       <div className="form-actions">
         <button type="submit" className="button" disabled={saving}>
           Save payment

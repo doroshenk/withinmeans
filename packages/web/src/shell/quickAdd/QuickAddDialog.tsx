@@ -4,18 +4,34 @@ import {
   QUICK_ADD_TYPES,
   quickAddDetail,
   quickAddLandedText,
+  type QuickAddRoute,
+  type QuickAddSection,
   type QuickAddType,
 } from '@withinmeans/domain';
 import { useEffect, useId, useRef, useState } from 'react';
 import { apiErrorMessage } from '../../auth/errors';
 import type { QuickAdd } from './context';
-import { BillPanel, CardPanel, IncomePanel, PaycheckPanel, type NewEntry } from './panels';
+import {
+  AccountPanel,
+  BillPanel,
+  CardPanel,
+  DividendPanel,
+  IncomePanel,
+  OptionsPanel,
+  PaycheckPanel,
+  TradePanel,
+  type NewEntry,
+} from './panels';
 
 const PANELS = {
   bill: BillPanel,
   income: IncomePanel,
   paycheck: PaycheckPanel,
+  dividend: DividendPanel,
+  options: OptionsPanel,
   card: CardPanel,
+  account: AccountPanel,
+  trade: TradePanel,
 } as const;
 
 interface Added {
@@ -24,11 +40,21 @@ interface Added {
   name: string;
   amountCents: number;
   date: string;
+  section?: QuickAddSection;
   undo: (() => Promise<unknown>) | undefined;
 }
 
 /** The letters design/QuickAdd.png puts beside the types. */
-const BADGES: Record<QuickAddType, string> = { bill: 'B', income: 'I', paycheck: 'P', card: 'C' };
+const BADGES: Record<QuickAddType, string> = {
+  bill: 'B',
+  income: 'I',
+  paycheck: 'P',
+  dividend: 'D',
+  options: 'O',
+  card: 'C',
+  account: 'A',
+  trade: 'S',
+};
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled])';
 
@@ -126,10 +152,12 @@ export function QuickAddDialog({ quickAdd, onClose }: { quickAdd: QuickAdd; onCl
       ]);
     });
 
-  const go = (route: 'bills' | 'paychecks' | 'recurring', ym?: string) => {
+  const go = (route: QuickAddRoute | 'recurring', ym?: string, section?: QuickAddSection) => {
     if (saving) return;
     onClose();
-    quickAdd.onView(route, ym);
+    // A tab is named only for the pages that have them.
+    if (section === undefined) quickAdd.onView(route, ym);
+    else quickAdd.onView(route, ym, section);
   };
 
   return (
@@ -215,7 +243,7 @@ export function QuickAddDialog({ quickAdd, onClose }: { quickAdd: QuickAdd; onCl
                     <li key={entry.key} aria-label={entry.name}>
                       <div>
                         <strong>{entry.name}</strong>
-                        <span>{quickAddDetail(entry.type, entry.date)}</span>
+                        <span>{quickAddDetail(entry.type, entry.date, entry.section)}</span>
                       </div>
                       <strong>{formatMoney(entry.amountCents)}</strong>
                       <button
@@ -223,7 +251,11 @@ export function QuickAddDialog({ quickAdd, onClose }: { quickAdd: QuickAdd; onCl
                         className="link-button"
                         aria-label={`View ${entry.name}`}
                         onClick={() =>
-                          go(QUICK_ADD_PAGES[entry.type].route, entry.date.slice(0, 7))
+                          go(
+                            QUICK_ADD_PAGES[entry.type].route,
+                            entry.date.slice(0, 7),
+                            entry.section,
+                          )
                         }
                       >
                         View

@@ -5,7 +5,7 @@ import {
   tickerError,
   type OptionKind,
 } from '@withinmeans/domain';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { contractCount, positiveCents } from './amounts';
 import { Field } from './Field';
 import type { NewTradeInput } from './types';
@@ -17,12 +17,15 @@ export function TradeLogForm({
   onProblem,
   onSave,
   onCancel,
+  destination,
 }: {
   today: string;
   saving: boolean;
   onProblem: (problem: string | null) => void;
   onSave: (input: NewTradeInput) => void;
   onCancel: () => void;
+  /** Says where the entry will go. */
+  destination?: (openDate: string) => ReactNode;
 }) {
   const id = useId();
   const [ticker, setTicker] = useState('');
@@ -90,6 +93,7 @@ export function TradeLogForm({
         <Field label="Contracts" inputMode="numeric" value={contracts} onValue={setContracts} />
         <Field label="Premium collected" inputMode="decimal" value={premium} onValue={setPremium} />
       </div>
+      {destination?.(openDate)}
       <div className="form-actions">
         <button type="button" className="button button-quiet" onClick={onCancel}>
           Cancel

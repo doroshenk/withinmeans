@@ -2449,6 +2449,42 @@ button.category-swatch {
   background: var(--color-surface);
 }
 
+.qa-badge-dividend {
+  background: var(--color-warning-bg);
+  color: var(--color-weekly-daily);
+}
+
+.qa-badge-options {
+  background: #eae6f8;
+  color: var(--color-options);
+}
+
+.qa-badge-account {
+  background: #e2ecf8;
+}
+
+.qa-badge-trade {
+  background: #f8e3ee;
+  color: var(--color-monthly);
+}
+
+/* The panel's heading says it already; the Buy / Sell choice stays. */
+.qa-panel .trade-form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.qa-panel .trade-form h3 {
+  display: none;
+}
+
+.update-balance {
+  max-width: 640px;
+  margin-bottom: 16px;
+}
+
 .qa-panel {
   padding: 24px;
   overflow-y: auto;

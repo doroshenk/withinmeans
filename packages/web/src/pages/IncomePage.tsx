@@ -18,6 +18,8 @@ export interface IncomePageProps {
   onNavigate?: (route: Route) => void;
   /** The month to open on ("YYYY-MM"); this month when not given. */
   initialYm?: string;
+  /** The tab to open on; Options when not given. */
+  initialTab?: Tab;
 }
 
 const TABS = [
@@ -31,12 +33,17 @@ type Tab = (typeof TABS)[number]['id'];
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: IncomeData };
 
 /** Spec §6.6: investment income and the month's money moves. */
-export function IncomePage({ client, onNavigate = () => {}, initialYm }: IncomePageProps) {
+export function IncomePage({
+  client,
+  onNavigate = () => {},
+  initialYm,
+  initialTab = 'options',
+}: IncomePageProps) {
   const can = useCan();
   const noteMovesChanged = useNoteMovesChanged();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [problem, setProblem] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('options');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [logging, setLogging] = useState(false);
   const [focusSignal, setFocusSignal] = useState(0);
   /** The month asked for; undefined means the household's current one. */

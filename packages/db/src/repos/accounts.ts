@@ -4,7 +4,11 @@ import type { AccountsTable, AccountType, Database } from '../db.js';
 import { assertCents, assertDate, cleanName, inTransaction, mustHaveChanged } from './shared.js';
 
 export type Account = Selectable<AccountsTable>;
-export type AccountWithBalance = Account & { balance_cents: number | null };
+export type AccountWithBalance = Account & {
+  balance_cents: number | null;
+  /** 'YYYY-MM-DD' of that balance. */
+  balance_date: string | null;
+};
 
 export interface NewAccountWithBalance {
   name: string;
@@ -43,13 +47,13 @@ export const accounts = {
       .executeTakeFirstOrThrow();
   },
 
-  /** Active accounts with their latest balance (null when there is no snapshot yet). */
+  /** Active accounts with their latest balance and its date (null with no snapshot yet). */
   async listWithBalance(db: Database, ctx: HouseholdContext): Promise<AccountWithBalance[]> {
     const rows = await accounts.list(db, ctx);
     if (rows.length === 0) return [];
     const snapshots = await db
       .selectFrom('balance_snapshots')
-      .select(['account_id', 'balance_cents'])
+      .select(['account_id', 'balance_cents', 'date'])
       .where('household_id', '=', ctx.householdId)
       .where(
         'account_id',
@@ -64,6 +68,7 @@ export const accounts = {
       return {
         ...account,
         balance_cents: latest === undefined ? null : Number(latest.balance_cents),
+        balance_date: latest === undefined ? null : latest.date,
       };
     });
   },

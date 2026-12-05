@@ -404,6 +404,6 @@ export const incomePageInput = z.object({
 });
 
 /** Every ticker that can be paid, whichever tab it is on. */
-export function allPayingTickers(_data: IncomeData): string[] {
-  throw new Error('not implemented');
+export function allPayingTickers(data: IncomeData): string[] {
+  return [...payingTickers(data, 'weekly'), ...payingTickers(data, 'monthly')].sort();
 }

@@ -211,7 +211,7 @@ const CASES = [
     entry: 'CONY buy',
     detail: 'Accounts · Wed, Nov 18',
     amount: '$31.20',
-    view: ['accounts', '2026-11', undefined],
+    view: ['accounts', '2026-11'],
   },
   {
     name: 'account balance',
@@ -225,7 +225,7 @@ const CASES = [
     entry: 'Everyday checking balance',
     detail: 'Accounts · Wed, Nov 18',
     amount: '$1,140.12',
-    view: ['accounts', '2026-11', undefined],
+    view: ['accounts', '2026-11'],
   },
 ] as const;
 
@@ -315,7 +315,7 @@ describe('P3-11 the forms in Quick Add', () => {
 
     await user.click(within(dialog()).getByRole('link', { name: 'Add one on Accounts' }));
 
-    expect(onView).toHaveBeenCalledWith('accounts', undefined, undefined);
+    expect(onView).toHaveBeenCalledWith('accounts', undefined);
   });
 
   it('says when there is no account to update', async () => {

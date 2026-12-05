@@ -6,6 +6,7 @@ import {
   quickAddDetail,
   quickAddLandedText,
   quickAddPreviewText,
+  quickAddSectionName,
 } from './quickAdd';
 
 describe('P2-10 Quick Add types (spec §5.14)', () => {
@@ -163,6 +164,14 @@ describe('P3-11 where the investment and account entries land', () => {
     );
     expect(quickAddDetail('options', '2026-11-18', 'options')).toBe(
       'Investment income · Options · Wed, Nov 18',
+    );
+  });
+});
+
+describe('P3-11 the tab an entry is on', () => {
+  it('is named as a preview ends with it', () => {
+    expect(['options', 'weekly', 'monthly'].map((s) => quickAddSectionName(s as 'weekly'))).toEqual(
+      ['Options', 'Weekly & daily', 'Monthly'],
     );
   });
 });
