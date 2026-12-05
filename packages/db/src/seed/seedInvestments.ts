@@ -2,7 +2,8 @@
  * The investment half of the spec §10 data: holdings, November's income, the splits, October's
  * carry-in and the money moves of weeks 1 and 2. Share counts, the brokerage cash, the option
  * trades and what was moved follow design/Accounts.png and design/Income.png; how the dividend
- * totals divide into payments is made up.
+ * totals divide into payments is made up. Week 1 moved $1,139.24, two cents under the artboard:
+ * the amounts follow the rounding of spec §5.4.
  */
 import {
   BUCKETS,
@@ -18,6 +19,7 @@ import { dividendPayments } from '../repos/dividendPayments.js';
 import { holdings } from '../repos/holdings.js';
 import { moneyMoves } from '../repos/moneyMoves.js';
 import { optionTrades, type NewOptionTrade } from '../repos/optionTrades.js';
+import { inTransaction } from '../repos/shared.js';
 import { splitSettings } from '../repos/splitSettings.js';
 
 /** [ticker, pays, millionths of a share, cents a share] */
@@ -128,17 +130,19 @@ export async function addInvestments(
   await splitSettings.saveFrom(db, ctx, { effectiveYm: '2026-01', splits: balanced.splits });
 
   // No repository writes a carry-in yet: starting a month will (P4-06).
-  await db
-    .insertInto('carry_ins')
-    .values(
-      BUCKETS.map((bucket) => ({
-        household_id: ctx.householdId,
-        ym,
-        bucket,
-        amount_cents: FROM_OCTOBER[bucket],
-      })),
-    )
-    .execute();
+  await inTransaction(db, (trx) =>
+    trx
+      .insertInto('carry_ins')
+      .values(
+        BUCKETS.map((bucket) => ({
+          household_id: ctx.householdId,
+          ym,
+          bucket,
+          amount_cents: FROM_OCTOBER[bucket],
+        })),
+      )
+      .execute(),
+  );
 
   for (const { week, at, cents } of MOVED) {
     for (const bucket of BUCKETS) {

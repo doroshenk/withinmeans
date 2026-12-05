@@ -138,15 +138,18 @@ and follow the steps above.
 Then, on `within.doroshenk.com`, put your investments in. **Start setting up** on the Dashboard
 screen opens the wizard again; choose a step in its list.
 
-- [ ] Step 7, **Investments**: each ticker you own, how it pays, its shares and price, then the
-      brokerage cash. Nicknames and tickers only, never an account number.
-- [ ] Step 8, **Where income goes**: pick a preset. These first splits cover every month you have
-      tracked. To change the percentages, use **Allocation settings** and save them from the
-      month you want.
+- [ ] Step 7, **Investments**: each ticker you own, how it pays, its shares and price. Leave the
+      brokerage cash for the last step below. Nicknames and tickers only, never an account number.
+- [ ] Step 8, **Where income goes**: pick a preset and choose **Save & continue**; nothing is saved
+      until you do. These first splits cover every month you have tracked. Later changes are made on
+      **Allocation settings** and apply from this month or next month.
 - [ ] On **Bills & cash flow**, choose **Open {month}** for the month if it is not open: money can
       only be moved in a month that has been started.
-- [ ] On **Investment income**, log the month's option premiums and dividends so far, then check off
-      the moves you have made.
+- [ ] On **Investment income**, log the month's option premiums and dividends so far, then
+      check off the moves you have already made.
+- [ ] Last, go back to step 7 and enter the brokerage cash as it stands today. A reinvest move
+      checked off after the cash was entered is added to it, so entering the cash first would count
+      your past moves twice.
 
 Until starting a month lands (`v0.4.0`), nothing is carried from one month into the next: each
 month's carry-in is $0 on the site.
