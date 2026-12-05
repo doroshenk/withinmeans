@@ -44,6 +44,38 @@ export function setupAccountsError(accountCount: number): string | undefined {
   return accountCount < 1 ? 'Add at least one account.' : undefined;
 }
 
+/** $1,000,000,000: far above any real balance, and totals stay exact. */
+export const MAX_BALANCE_CENTS = 100_000_000_000;
+
+export interface BalanceDraft {
+  accountId: string;
+  balanceText: string;
+  /** "YYYY-MM-DD" from the date box; empty when not picked. */
+  date: string;
+}
+
+export function balanceDateError(
+  _date: string,
+  _today: string,
+  _lastDate: string | null,
+): string | undefined {
+  throw new Error('not implemented');
+}
+
+export function balanceDraftError(
+  _draft: BalanceDraft,
+  _today: string,
+  _lastDate: string | null,
+): string | undefined {
+  throw new Error('not implemented');
+}
+
+export function lastBalanceText(_balanceCents: Cents | null, _date: string | null): string {
+  throw new Error('not implemented');
+}
+
+export const updateBalanceInput = z.object({});
+
 export const addAccountInput = z.object({
   name: z.string().trim().min(1),
   type: z.enum(['checking', 'savings', 'cash']),

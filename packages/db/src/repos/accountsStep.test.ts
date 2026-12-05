@@ -153,3 +153,21 @@ describe('P1-10 setCushion', () => {
     await expect(households.setCushion(t.db, A.ctx('view'), 5)).rejects.toBeInstanceOf(Forbidden);
   });
 });
+
+describe('P3-11 listWithBalance dates', () => {
+  it('gives the date of the latest balance', async () => {
+    const joint = await add('Dated', 'checking', 100_000);
+    await balanceSnapshots.add(t.db, A.ctx(), {
+      accountId: joint.id,
+      date: '2026-11-19',
+      balanceCents: 90_000,
+      note: '',
+    });
+
+    const rows = await accounts.listWithBalance(t.db, A.ctx());
+    expect(rows.find((r) => r.id === joint.id)).toMatchObject({
+      balance_cents: 90_000,
+      balance_date: '2026-11-19',
+    });
+  });
+});

@@ -1,4 +1,4 @@
-import type { HoldingPayFrequency } from '@withinmeans/domain';
+import type { HoldingPayFrequency, SetupAccountType } from '@withinmeans/domain';
 
 export interface HoldingView {
   id: string;
@@ -35,6 +35,34 @@ export interface TradeInput {
   priceCents: number;
   /** Also makes this the ticker's current price. */
   updatePrice?: boolean;
+}
+
+export interface BalanceAccount {
+  id: string;
+  name: string;
+  type: SetupAccountType;
+  balanceCents: number | null;
+  /** "YYYY-MM-DD"; null until a balance is entered. */
+  balanceDate: string | null;
+}
+
+export interface BalancesData {
+  /** "YYYY-MM-DD" in the household's time zone. */
+  today: string;
+  accounts: BalanceAccount[];
+}
+
+export interface UpdateBalanceInput {
+  accountId: string;
+  /** "YYYY-MM-DD" */
+  date: string;
+  balanceCents: number;
+}
+
+/** The bank balance calls: the Accounts page and Quick Add make them. */
+export interface BalancesClient {
+  balancesPage: { query: () => Promise<BalancesData> };
+  updateBalance: { mutate: (input: UpdateBalanceInput) => Promise<unknown> };
 }
 
 /** The brokerage calls: the Accounts page and setup step 7 make them. */

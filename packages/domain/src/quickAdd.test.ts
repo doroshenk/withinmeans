@@ -9,7 +9,7 @@ import {
 } from './quickAdd';
 
 describe('P2-10 Quick Add types (spec §5.14)', () => {
-  it('offers the first four, as design/QuickAdd.png names them', () => {
+  it('offers all eight, as design/QuickAdd.png names and orders them', () => {
     expect(QUICK_ADD_TYPES).toEqual([
       {
         id: 'bill',
@@ -33,11 +33,39 @@ describe('P2-10 Quick Add types (spec §5.14)', () => {
         help: 'The amount that landed replaces the expected one.',
       },
       {
+        id: 'dividend',
+        label: 'Dividend',
+        hint: 'Daily, weekly or monthly payer',
+        heading: 'Add a dividend',
+        help: 'One payment from a ticker you hold.',
+      },
+      {
+        id: 'options',
+        label: 'Options premium',
+        hint: 'A trade you opened',
+        heading: 'Log an options trade',
+        help: 'The premium counts in the week you opened it.',
+      },
+      {
         id: 'card',
         label: 'Card balance',
         hint: 'This month’s statement',
         heading: 'Enter a card balance',
         help: 'What you plan to pay counts toward this month’s bills.',
+      },
+      {
+        id: 'account',
+        label: 'Account balance',
+        hint: 'Checking or savings update',
+        heading: 'Update a balance',
+        help: 'What the bank app shows now.',
+      },
+      {
+        id: 'trade',
+        label: 'Buy or sell shares',
+        hint: 'Brokerage holdings',
+        heading: 'Record a buy or sell',
+        help: 'Changes the shares and the brokerage cash.',
       },
     ]);
   });
@@ -48,6 +76,10 @@ describe('P2-10 Quick Add types (spec §5.14)', () => {
       income: { route: 'paychecks', name: 'Paychecks & income' },
       paycheck: { route: 'paychecks', name: 'Paychecks & income' },
       card: { route: 'bills', name: 'Bills & cash flow' },
+      dividend: { route: 'investment-income', name: 'Investment income' },
+      options: { route: 'investment-income', name: 'Investment income' },
+      account: { route: 'accounts', name: 'Accounts' },
+      trade: { route: 'accounts', name: 'Accounts' },
     });
   });
 });
@@ -106,5 +138,31 @@ describe('P2-10 the paychecks waiting to be marked', () => {
     ]);
 
     expect(waiting.map((p) => p.id)).toEqual(['c', 'b']);
+  });
+});
+
+describe('P3-11 where the investment and account entries land', () => {
+  it.each([
+    ['dividend', 'STRC dividend', 'Investment income'],
+    ['options', 'AMD put', 'Investment income'],
+    ['account', 'Everyday checking balance', 'Accounts'],
+    ['trade', 'CONY buy', 'Accounts'],
+  ] as const)('%s names its page, week and month', (type, name, page) => {
+    expect(quickAddLandedText(type, name, '2026-11-18')).toBe(
+      `Saved ${name} to ${page}, week 3 of November 2026.`,
+    );
+    expect(quickAddPreviewText(type, '2026-11-18')).toBe(`Goes to ${page} · Week 3 (Wed, Nov 18)`);
+  });
+
+  it('names the Investment income tab in "Just added", as design/QuickAdd.png does', () => {
+    expect(quickAddDetail('dividend', '2026-11-18', 'weekly')).toBe(
+      'Investment income · Weekly & daily · Wed, Nov 18',
+    );
+    expect(quickAddDetail('dividend', '2026-11-18', 'monthly')).toBe(
+      'Investment income · Monthly · Wed, Nov 18',
+    );
+    expect(quickAddDetail('options', '2026-11-18', 'options')).toBe(
+      'Investment income · Options · Wed, Nov 18',
+    );
   });
 });

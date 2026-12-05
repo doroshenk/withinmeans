@@ -402,3 +402,8 @@ export const incomePageInput = z.object({
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
     .optional(),
 });
+
+/** Every ticker that can be paid, whichever tab it is on. */
+export function allPayingTickers(_data: IncomeData): string[] {
+  throw new Error('not implemented');
+}

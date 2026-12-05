@@ -4,6 +4,8 @@ import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BillsPage } from '../../pages/BillsPage';
 import { billsPageStub } from '../../pages/billsPageStub';
+import { holdingsStub } from '../../pages/holdingsStub';
+import { incomeStub } from '../../pages/incomeStub';
 import type { BillsData } from '../../pages/bills/types';
 import { otherIncomeStub } from '../../pages/otherIncomeStub';
 import { PaychecksPage } from '../../pages/PaychecksPage';
@@ -89,6 +91,8 @@ function fakeClient(options: { fail?: boolean; bills?: Partial<BillsData> } = {}
     ...billsPageStub,
     ...paychecksPageStub,
     ...otherIncomeStub,
+    ...incomeStub,
+    ...holdingsStub,
     billsPage: {
       query: (input) => {
         calls.billsQuery(input);
@@ -192,12 +196,12 @@ const pickNov20 = async (user: UserEvent) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('P2-10 opening Quick Add', () => {
-  it('opens a modal from "+ Add" with the four types, on Bill', async () => {
+  it('opens a modal from "+ Add" with the eight types, on Bill', async () => {
     await openAdd(fakeClient().client);
 
     expect(dialog()).toHaveAttribute('aria-modal', 'true');
     const group = screen.getByRole('group', { name: 'What are you adding?' });
-    expect(within(group).getAllByRole('button')).toHaveLength(4);
+    expect(within(group).getAllByRole('button')).toHaveLength(8);
     expect(typeButton(/^Bill/)).toHaveAttribute('aria-pressed', 'true');
     expect(typeButton(/^Bill/)).toHaveFocus();
     expect(screen.getByRole('heading', { name: 'Add a bill' })).toBeInTheDocument();

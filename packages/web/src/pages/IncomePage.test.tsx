@@ -491,3 +491,16 @@ describe('P3-09 review findings', () => {
     expect(screen.queryByRole('link', { name: /Add holdings/ })).not.toBeInTheDocument();
   });
 });
+
+describe('P3-11 opening on a tab', () => {
+  it('shows the tab "View" asked for', async () => {
+    render(
+      <IncomePage
+        client={{ ...incomeStub, incomePage: { query: () => Promise.resolve(novemberIncome) } }}
+        initialTab="monthly"
+      />,
+    );
+
+    expect(await screen.findByRole('tabpanel')).toHaveAccessibleName('Monthly dividends');
+  });
+});
