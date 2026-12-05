@@ -1,11 +1,12 @@
+import type { QuickAddRoute, QuickAddSection } from '@withinmeans/domain';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { QuickAddClient } from './types';
 
 export interface QuickAdd {
   client: QuickAddClient;
-  /** "View" on an entry just added: show that page at that month ("YYYY-MM"). */
-  onView: (route: 'bills' | 'paychecks' | 'recurring', ym?: string) => void;
+  /** "View" on an entry just added: show that page at that month ("YYYY-MM") and tab. */
+  onView: (route: QuickAddRoute | 'recurring', ym?: string, section?: QuickAddSection) => void;
   /** Counts the changes Quick Add has made. */
   saves: number;
   noteSaved: () => void;

@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { AcceptInviteInput, InvitePartnerInput, SignUpInput } from '@withinmeans/domain';
+import type {
+  AcceptInviteInput,
+  InvitePartnerInput,
+  QuickAddSection,
+  SignUpInput,
+} from '@withinmeans/domain';
 import type { AuthClient } from './auth/types';
 import { Accept, type InviteDetails } from './pages/Accept';
+import type { BalancesClient } from './pages/accounts/types';
 import { AccountsPage } from './pages/AccountsPage';
 import { AllocationPage } from './pages/AllocationPage';
 import type { AllocationClient } from './pages/allocation/types';
@@ -32,7 +38,8 @@ export interface AppProps {
     RecurringClient &
     BillsPageClient &
     PaychecksPageClient &
-    IncomeClient & {
+    IncomeClient &
+    BalancesClient & {
       signUp: { mutate: (input: SignUpInput) => Promise<unknown> };
       invitePartner: { mutate: (input: InvitePartnerInput) => Promise<PendingInvite> };
       resendInvite: { mutate: (input: { inviteId: string }) => Promise<PendingInvite> };
@@ -87,10 +94,12 @@ export function App({ auth, createClient, location = window.location }: AppProps
   }, [auth, token]);
 
   /** The month "View" in Quick Add, or a link to a month, asked for; `visit` remakes the page to show it. */
-  const [target, setTarget] = useState<{ ym: string | undefined; visit: number }>({
-    ym: undefined,
-    visit: 0,
-  });
+  const [target, setTarget] = useState<{
+    ym: string | undefined;
+    /** The Investment income tab. */
+    section?: QuickAddSection | undefined;
+    visit: number;
+  }>({ ym: undefined, visit: 0 });
 
   const navigate = useCallback((route: Route) => {
     // A page opened at a "View" month is remade, so it goes back to this month.
@@ -102,8 +111,8 @@ export function App({ auth, createClient, location = window.location }: AppProps
     );
     setView((current) => PAGES[route] ?? current);
   }, []);
-  const viewEntry = useCallback((route: Route, ym?: string) => {
-    setTarget((now) => ({ ym, visit: now.visit + 1 }));
+  const viewEntry = useCallback((route: Route, ym?: string, section?: QuickAddSection) => {
+    setTarget((now) => ({ ym, section, visit: now.visit + 1 }));
     setView((current) => PAGES[route] ?? current);
   }, []);
   const signOut = () => {
@@ -170,7 +179,13 @@ export function App({ auth, createClient, location = window.location }: AppProps
         {view === 'paychecks' && <PaychecksPage key={target.visit} client={client} {...month} />}
         {view === 'accounts' && <AccountsPage client={client} />}
         {view === 'investment-income' && (
-          <IncomePage key={target.visit} client={client} onNavigate={navigate} {...month} />
+          <IncomePage
+            key={target.visit}
+            client={client}
+            onNavigate={navigate}
+            {...month}
+            {...(target.section === undefined ? {} : { initialTab: target.section })}
+          />
         )}
         {view === 'allocation' && <AllocationPage client={client} />}
       </MemberScreen>,

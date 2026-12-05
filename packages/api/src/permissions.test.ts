@@ -58,6 +58,7 @@ const WRITE_PROCEDURES = [
   'removeHolding',
   'recordShareTrade',
   'saveBrokerageCash',
+  'updateBalance',
   'logOptionTrade',
   'expireOptionTrade',
   'closeOptionTrade',

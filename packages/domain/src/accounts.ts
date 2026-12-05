@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { Cents } from './money';
+import { formatShortDate } from './dates';
+import { formatMoney, type Cents } from './money';
 
 export type SetupAccountType = 'checking' | 'savings' | 'cash';
 
@@ -43,6 +44,58 @@ export function accountDraftError(draft: AccountDraft): string | undefined {
 export function setupAccountsError(accountCount: number): string | undefined {
   return accountCount < 1 ? 'Add at least one account.' : undefined;
 }
+
+/** $1,000,000,000: far above any real balance, and totals stay exact. */
+export const MAX_BALANCE_CENTS = 100_000_000_000;
+
+export interface BalanceDraft {
+  accountId: string;
+  balanceText: string;
+  /** "YYYY-MM-DD" from the date box; empty when not picked. */
+  date: string;
+}
+
+/** What is wrong with the day a balance is for. Older than the latest one would change nothing. */
+export function balanceDateError(
+  date: string,
+  today: string,
+  lastDate: string | null,
+): string | undefined {
+  // "YYYY-MM-DD" strings sort in calendar order.
+  if (date > today) return 'That day hasn’t come yet.';
+  if (lastDate !== null && date < lastDate) {
+    return `Pick ${formatShortDate(lastDate)} or later: a newer balance is already entered.`;
+  }
+  return undefined;
+}
+
+/** What is wrong with the "Update a balance" form, if anything. */
+export function balanceDraftError(
+  draft: BalanceDraft,
+  today: string,
+  lastDate: string | null,
+): string | undefined {
+  if (draft.accountId === '') return 'Pick an account.';
+  const balanceCents = parseDollars(draft.balanceText);
+  if (balanceCents === undefined) return 'Enter the balance.';
+  if (balanceCents > MAX_BALANCE_CENTS || balanceCents < -MAX_BALANCE_CENTS) {
+    return 'Enter a balance of $1,000,000,000 or less.';
+  }
+  if (!z.iso.date().safeParse(draft.date).success) return 'Pick the date of the balance.';
+  return balanceDateError(draft.date, today, lastDate);
+}
+
+/** "Last entered Sun, Nov 15: $1,246.92". */
+export function lastBalanceText(balanceCents: Cents | null, date: string | null): string {
+  if (balanceCents === null || date === null) return 'No balance entered yet.';
+  return `Last entered ${formatShortDate(date)}: ${formatMoney(balanceCents)}`;
+}
+
+export const updateBalanceInput = z.object({
+  accountId: z.uuid(),
+  date: z.iso.date(),
+  balanceCents: z.number().int().min(-MAX_BALANCE_CENTS).max(MAX_BALANCE_CENTS),
+});
 
 export const addAccountInput = z.object({
   name: z.string().trim().min(1),

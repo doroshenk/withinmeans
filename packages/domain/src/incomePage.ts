@@ -402,3 +402,8 @@ export const incomePageInput = z.object({
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
     .optional(),
 });
+
+/** Every ticker that can be paid, whichever tab it is on. */
+export function allPayingTickers(data: IncomeData): string[] {
+  return [...payingTickers(data, 'weekly'), ...payingTickers(data, 'monthly')].sort();
+}

@@ -2449,6 +2449,42 @@ button.category-swatch {
   background: var(--color-surface);
 }
 
+.qa-badge-dividend {
+  background: var(--color-warning-bg);
+  color: var(--color-weekly-daily);
+}
+
+.qa-badge-options {
+  background: #eae6f8;
+  color: var(--color-options);
+}
+
+.qa-badge-account {
+  background: #e2ecf8;
+}
+
+.qa-badge-trade {
+  background: #f8e3ee;
+  color: var(--color-monthly);
+}
+
+/* The panel's heading says it already; the Buy / Sell choice stays. */
+.qa-panel .trade-form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.qa-panel .trade-form h3 {
+  display: none;
+}
+
+.update-balance {
+  max-width: 640px;
+  margin-bottom: 16px;
+}
+
 .qa-panel {
   padding: 24px;
   overflow-y: auto;
@@ -2479,6 +2515,22 @@ button.category-swatch {
 /* The panel's help says it already. */
 .qa-panel form > .help {
   display: none;
+}
+
+/* The panel and the balance card are narrower than a page: as many fields to a row as fit. */
+.update-balance .income-fields,
+.qa-panel .income-fields {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.update-balance .income-fields .field,
+.update-balance .income-fields input,
+.update-balance .income-fields select,
+.qa-panel .income-fields .field,
+.qa-panel .income-fields input,
+.qa-panel .income-fields select {
+  width: 100%;
+  min-width: 0;
 }
 
 .qa-preview {

@@ -1,17 +1,27 @@
 import {
   addMonths,
+  allPayingTickers,
+  dividendIncomeType,
   formatMoney,
   formatShortDate,
   monthName,
   paychecksWaiting,
   quickAddPreviewText,
+  quickAddSectionName,
+  shareValueCents,
+  type IncomeData,
+  type QuickAddSection,
   type QuickAddType,
 } from '@withinmeans/domain';
 import { useState, type ReactNode } from 'react';
 import { GENERIC_ERROR } from '../../auth/errors';
+import { TradeForm } from '../../pages/accounts/TradeForm';
+import { UpdateBalanceForm } from '../../pages/accounts/UpdateBalanceForm';
 import { CardStatementForm } from '../../pages/bills/CardStatementForm';
 import { OneTimeBillForm } from '../../pages/bills/OneTimeBillForm';
 import { OtherIncomeForm } from '../../pages/income/OtherIncomeForm';
+import { PaymentForm } from '../../pages/investing/PaymentForm';
+import { TradeLogForm } from '../../pages/investing/TradeLogForm';
 import { ReceivedForm } from '../../pages/paychecks/ReceivedForm';
 import type { QuickAdd } from './context';
 import { useLists, type Lists } from './useLists';
@@ -23,6 +33,8 @@ export interface NewEntry {
   amountCents: number;
   /** "YYYY-MM-DD": the date that decides its week and month. */
   date: string;
+  /** The Investment income tab it is on. */
+  section?: QuickAddSection;
   save: () => Promise<unknown>;
   /** Given what saving answered; undefined when the entry cannot be removed. */
   undo?: (saved: unknown) => (() => Promise<unknown>) | undefined;
@@ -37,7 +49,7 @@ export interface PanelProps {
   onSave: (entry: NewEntry) => Promise<boolean>;
   onClose: () => void;
   /** Leaves Quick Add for a page. */
-  onGo: (route: 'bills' | 'recurring') => void;
+  onGo: (route: 'bills' | 'recurring' | 'accounts') => void;
 }
 
 /** Removes the row whose id saving answered with. */
@@ -56,6 +68,35 @@ function Loaded<T>({ lists, children }: { lists: Lists<T>; children: (data: T) =
 
 const Preview = ({ text }: { text: string | null }) =>
   text === null ? null : <p className="qa-preview">{text}</p>;
+
+/** For the forms that leave showing their problem to whoever holds them. */
+const Problem = ({ problem }: { problem: string | null }) =>
+  problem === null ? null : (
+    <p role="alert" className="error">
+      {problem}
+    </p>
+  );
+
+/** "Add one on …", for a form with nothing to pick from. */
+const PageLink = ({ href, name, onGo }: { href: string; name: string; onGo: () => void }) => (
+  <a
+    href={href}
+    onClick={(event) => {
+      event.preventDefault();
+      onGo();
+    }}
+  >
+    {name}
+  </a>
+);
+
+/** The tab a ticker's payments are on. */
+function tickerSection(data: IncomeData, ticker: string): QuickAddSection | undefined {
+  const holding = data.holdings.find((h) => h.ticker === ticker);
+  return holding === undefined
+    ? undefined
+    : (dividendIncomeType(holding.payFrequency) ?? undefined);
+}
 
 export function BillPanel(props: PanelProps) {
   const { quickAdd, saving, problem, onProblem, onSave, onClose, onGo } = props;
@@ -296,6 +337,182 @@ export function CardPanel(props: PanelProps) {
           </>
         );
       }}
+    </Loaded>
+  );
+}
+
+export function DividendPanel({ quickAdd, saving, problem, onProblem, onSave, onGo }: PanelProps) {
+  const { client } = quickAdd;
+  const lists = useLists(() => client.incomePage.query({}));
+
+  return (
+    <Loaded lists={lists}>
+      {(data) => {
+        const tickers = allPayingTickers(data);
+        if (tickers.length === 0) {
+          return (
+            <p>
+              No ticker that pays yet.{' '}
+              <PageLink href="/accounts" name="Add one on Accounts" onGo={() => onGo('accounts')} />
+            </p>
+          );
+        }
+        return (
+          <>
+            <Problem problem={problem} />
+            <PaymentForm
+              data={data}
+              tickers={tickers}
+              saving={saving}
+              focusSignal={0}
+              onProblem={onProblem}
+              destination={(date, ticker) => {
+                const section = tickerSection(data, ticker);
+                return (
+                  <Preview
+                    text={quickAddPreviewText(
+                      'dividend',
+                      date,
+                      section && quickAddSectionName(section),
+                    )}
+                  />
+                );
+              }}
+              onSave={(input) => {
+                const section = tickerSection(data, input.ticker);
+                return onSave({
+                  type: 'dividend',
+                  name: `${input.ticker} dividend`,
+                  amountCents: input.amountCents,
+                  date: input.date,
+                  ...(section !== undefined && { section }),
+                  save: () => client.logDividend.mutate(input),
+                  undo: removeById((row) => client.removeDividend.mutate(row)),
+                });
+              }}
+            />
+          </>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+export function OptionsPanel({
+  quickAdd,
+  saving,
+  problem,
+  onProblem,
+  onSave,
+  onClose,
+}: PanelProps) {
+  const { client } = quickAdd;
+  const lists = useLists(() => client.incomePage.query({}));
+  /** A new form after each save, so it starts empty. */
+  const [round, setRound] = useState(0);
+
+  return (
+    <Loaded lists={lists}>
+      {(data) => (
+        <>
+          <Problem problem={problem} />
+          <TradeLogForm
+            key={round}
+            today={data.today}
+            saving={saving}
+            onProblem={onProblem}
+            onCancel={onClose}
+            destination={(date) => (
+              <Preview
+                text={quickAddPreviewText('options', date, quickAddSectionName('options'))}
+              />
+            )}
+            onSave={(input) =>
+              void onSave({
+                type: 'options',
+                name: `${input.ticker} ${input.kind}`,
+                amountCents: input.premiumCents,
+                date: input.openDate,
+                section: 'options',
+                save: () => client.logOptionTrade.mutate(input),
+                undo: removeById((row) => client.removeOptionTrade.mutate(row)),
+              }).then((saved) => saved && setRound((n) => n + 1))
+            }
+          />
+        </>
+      )}
+    </Loaded>
+  );
+}
+
+export function AccountPanel({ quickAdd, saving, problem, onProblem, onSave }: PanelProps) {
+  const { client } = quickAdd;
+  const lists = useLists(() => client.balancesPage.query());
+
+  return (
+    <Loaded lists={lists}>
+      {(data) =>
+        data.accounts.length === 0 ? (
+          <p>No checking, savings or cash account yet.</p>
+        ) : (
+          <>
+            <Problem problem={problem} />
+            <UpdateBalanceForm
+              accounts={data.accounts}
+              today={data.today}
+              saving={saving}
+              onProblem={onProblem}
+              destination={(date) => <Preview text={quickAddPreviewText('account', date)} />}
+              onSave={(input, account) =>
+                onSave({
+                  type: 'account',
+                  name: `${account.name} balance`,
+                  amountCents: input.balanceCents,
+                  date: input.date,
+                  save: () => client.updateBalance.mutate(input),
+                })
+              }
+            />
+          </>
+        )
+      }
+    </Loaded>
+  );
+}
+
+export function TradePanel({ quickAdd, saving, problem, onProblem, onSave, onGo }: PanelProps) {
+  const { client } = quickAdd;
+  const lists = useLists(() => client.holdingsPage.query());
+
+  return (
+    <Loaded lists={lists}>
+      {(data) =>
+        data.holdings.length === 0 ? (
+          <p>
+            No holdings yet.{' '}
+            <PageLink href="/accounts" name="Add one on Accounts" onGo={() => onGo('accounts')} />
+          </p>
+        ) : (
+          <TradeForm
+            holdings={data.holdings}
+            cashCents={data.cashCents}
+            today={data.today}
+            saving={saving}
+            problem={problem}
+            onProblem={onProblem}
+            destination={(date) => <Preview text={quickAddPreviewText('trade', date)} />}
+            onSave={(input) =>
+              onSave({
+                type: 'trade',
+                name: `${input.ticker} ${input.side === 'buy' ? 'buy' : 'sale'}`,
+                amountCents: shareValueCents(input.sharesMicro, input.priceCents),
+                date: input.date,
+                save: () => client.recordShareTrade.mutate(input),
+              })
+            }
+          />
+        )
+      }
     </Loaded>
   );
 }

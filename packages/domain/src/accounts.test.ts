@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   accountDraftError,
   addAccountInput,
+  balanceDateError,
+  balanceDraftError,
+  lastBalanceText,
+  MAX_BALANCE_CENTS,
+  updateBalanceInput,
   dollarText,
   parseDollars,
   setCushionInput,
@@ -85,5 +90,60 @@ describe('P1-10 inputs', () => {
     expect(setCushionInput.safeParse({ cushionCents: 100_000 }).success).toBe(true);
     expect(setCushionInput.safeParse({ cushionCents: -1 }).success).toBe(false);
     expect(setCushionInput.safeParse({ cushionCents: 0.5 }).success).toBe(false);
+  });
+});
+
+describe('P3-11 updating a balance (spec §5.8)', () => {
+  const draft = { accountId: 'a1', balanceText: '1,140.12', date: '2026-11-18' };
+
+  it('accepts a balance as of today or any day since the last one', () => {
+    expect(balanceDraftError(draft, '2026-11-18', '2026-11-15')).toBeUndefined();
+    expect(
+      balanceDraftError({ ...draft, date: '2026-11-15' }, '2026-11-18', '2026-11-15'),
+    ).toBeUndefined();
+    expect(
+      balanceDraftError({ ...draft, balanceText: '-14.80' }, '2026-11-18', null),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    [{ accountId: '' }, 'Pick an account.'],
+    [{ balanceText: '' }, 'Enter the balance.'],
+    [{ balanceText: 'lots' }, 'Enter the balance.'],
+    [{ balanceText: '1000000000.01' }, 'Enter a balance of $1,000,000,000 or less.'],
+    [{ balanceText: '-1000000000.01' }, 'Enter a balance of $1,000,000,000 or less.'],
+    [{ date: '' }, 'Pick the date of the balance.'],
+    [{ date: '2026-11-19' }, 'That day hasn’t come yet.'],
+    [{ date: '2026-11-14' }, 'Pick Sun, Nov 15 or later: a newer balance is already entered.'],
+  ])('refuses %o', (change, message) => {
+    expect(balanceDraftError({ ...draft, ...change }, '2026-11-18', '2026-11-15')).toBe(message);
+  });
+
+  it('checks a date on its own, for the API', () => {
+    expect(balanceDateError('2026-11-18', '2026-11-18', null)).toBeUndefined();
+    expect(balanceDateError('2026-11-19', '2026-11-18', null)).toBe('That day hasn’t come yet.');
+  });
+
+  it('says what was entered last', () => {
+    expect(lastBalanceText(124_692, '2026-11-15')).toBe('Last entered Sun, Nov 15: $1,246.92');
+    expect(lastBalanceText(null, null)).toBe('No balance entered yet.');
+  });
+
+  it('takes an account, a real date and whole cents', () => {
+    const ok = {
+      accountId: '11111111-1111-4111-8111-111111111111',
+      date: '2026-11-18',
+      balanceCents: -1_480,
+    };
+    expect(updateBalanceInput.parse(ok)).toEqual(ok);
+    for (const bad of [
+      { accountId: 'a1' },
+      { date: '2026-11-31' },
+      { balanceCents: 1.5 },
+      { balanceCents: MAX_BALANCE_CENTS + 1 },
+      { balanceCents: -MAX_BALANCE_CENTS - 1 },
+    ]) {
+      expect(updateBalanceInput.safeParse({ ...ok, ...bad }).success).toBe(false);
+    }
   });
 });

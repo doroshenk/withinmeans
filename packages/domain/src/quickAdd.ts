@@ -3,7 +3,19 @@ import { z } from 'zod';
 import { formatShortDate, monthOf, week } from './dates';
 import { monthLabel } from './firstMonth';
 
-export type QuickAddType = 'bill' | 'income' | 'paycheck' | 'card';
+export type QuickAddType =
+  'bill' | 'income' | 'paycheck' | 'dividend' | 'options' | 'card' | 'account' | 'trade';
+
+export type QuickAddRoute = 'bills' | 'paychecks' | 'investment-income' | 'accounts';
+
+/** The Investment income tab an entry is on. */
+export type QuickAddSection = 'options' | 'weekly' | 'monthly';
+
+const SECTION_NAMES: Record<QuickAddSection, string> = {
+  options: 'Options',
+  weekly: 'Weekly & daily',
+  monthly: 'Monthly',
+};
 
 export interface QuickAddTypeInfo {
   id: QuickAddType;
@@ -14,7 +26,7 @@ export interface QuickAddTypeInfo {
   help: string;
 }
 
-/** Spec §5.14: the types built so far, in order; P3-11 adds the rest. */
+/** Spec §5.14: every type, in the order of design/QuickAdd.png. */
 export const QUICK_ADD_TYPES: readonly QuickAddTypeInfo[] = [
   {
     id: 'bill',
@@ -38,19 +50,58 @@ export const QUICK_ADD_TYPES: readonly QuickAddTypeInfo[] = [
     help: 'The amount that landed replaces the expected one.',
   },
   {
+    id: 'dividend',
+    label: 'Dividend',
+    hint: 'Daily, weekly or monthly payer',
+    heading: 'Add a dividend',
+    help: 'One payment from a ticker you hold.',
+  },
+  {
+    id: 'options',
+    label: 'Options premium',
+    hint: 'A trade you opened',
+    heading: 'Log an options trade',
+    help: 'The premium counts in the week you opened it.',
+  },
+  {
     id: 'card',
     label: 'Card balance',
     hint: 'This month’s statement',
     heading: 'Enter a card balance',
     help: 'What you plan to pay counts toward this month’s bills.',
   },
+  {
+    id: 'account',
+    label: 'Account balance',
+    hint: 'Checking or savings update',
+    heading: 'Update a balance',
+    help: 'What the bank app shows now.',
+  },
+  {
+    id: 'trade',
+    label: 'Buy or sell shares',
+    hint: 'Brokerage holdings',
+    heading: 'Record a buy or sell',
+    help: 'Changes the shares and the brokerage cash.',
+  },
 ];
 
 const BILLS = { route: 'bills', name: 'Bills & cash flow' } as const;
 const PAYCHECKS = { route: 'paychecks', name: 'Paychecks & income' } as const;
 
-export const QUICK_ADD_PAGES: Record<QuickAddType, { route: 'bills' | 'paychecks'; name: string }> =
-  { bill: BILLS, income: PAYCHECKS, paycheck: PAYCHECKS, card: BILLS };
+const INVESTMENTS = { route: 'investment-income', name: 'Investment income' } as const;
+const ACCOUNTS = { route: 'accounts', name: 'Accounts' } as const;
+
+export const QUICK_ADD_PAGES: Record<QuickAddType, { route: QuickAddRoute; name: string }> = {
+  bill: BILLS,
+  income: PAYCHECKS,
+  paycheck: PAYCHECKS,
+  dividend: INVESTMENTS,
+  options: INVESTMENTS,
+  card: BILLS,
+  account: ACCOUNTS,
+  trade: ACCOUNTS,
+};
 
 /** Spec §5.14: the page, week and month a saved entry landed in. `date` is "YYYY-MM-DD". */
 export function quickAddLandedText(type: QuickAddType, name: string, date: string): string {
@@ -59,21 +110,34 @@ export function quickAddLandedText(type: QuickAddType, name: string, date: strin
   return `Saved ${name} to ${QUICK_ADD_PAGES[type].name}, ${when}.`;
 }
 
-/** Where an entry will go, while its form is filled; null until the date is a real one. */
+/**
+ * Where an entry will go, while its form is filled; null until the date is a real one. `detail`
+ * is its category or tab.
+ */
 export function quickAddPreviewText(
   type: QuickAddType,
   date: string,
-  category?: string,
+  detail?: string,
 ): string | null {
   if (!z.iso.date().safeParse(date).success) return null;
   const when = `Week ${week(Temporal.PlainDate.from(date))} (${formatShortDate(date)})`;
-  const where = [QUICK_ADD_PAGES[type].name, when, category].filter(Boolean).join(' · ');
+  const where = [QUICK_ADD_PAGES[type].name, when, detail].filter(Boolean).join(' · ');
   return `Goes to ${where}`;
 }
 
+/** The name of an Investment income tab, as a preview ends with it. */
+export function quickAddSectionName(section: QuickAddSection): string {
+  return SECTION_NAMES[section];
+}
+
 /** The second line of an entry in the "Just added" list. */
-export function quickAddDetail(type: QuickAddType, date: string): string {
-  return `${QUICK_ADD_PAGES[type].name} · ${formatShortDate(date)}`;
+export function quickAddDetail(
+  type: QuickAddType,
+  date: string,
+  section?: QuickAddSection,
+): string {
+  const tab = section === undefined ? undefined : SECTION_NAMES[section];
+  return [QUICK_ADD_PAGES[type].name, tab, formatShortDate(date)].filter(Boolean).join(' · ');
 }
 
 /**

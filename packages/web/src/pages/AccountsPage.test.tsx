@@ -3,7 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
 import { AccountsPage } from './AccountsPage';
-import type { HoldingsClient, HoldingsData, HoldingView } from './accounts/types';
+import type {
+  BalancesClient,
+  BalancesData,
+  HoldingsClient,
+  HoldingsData,
+  HoldingView,
+  UpdateBalanceInput,
+} from './accounts/types';
+import { holdingsStub } from './holdingsStub';
 
 /** Spec §10 / design/Accounts.png: the household's holdings and brokerage cash. */
 const holding = (
@@ -47,7 +55,9 @@ function fakeClient(initial: HoldingsData = SEEDED, options: { fail?: boolean } 
   };
   const settle = <T,>(value: T) =>
     options.fail === true ? Promise.reject(new Error('boom')) : Promise.resolve(value);
-  const client: HoldingsClient = {
+  const client: HoldingsClient & BalancesClient = {
+    balancesPage: holdingsStub.balancesPage,
+    updateBalance: holdingsStub.updateBalance,
     holdingsPage: { query: () => Promise.resolve(structuredClone(data)) },
     addHolding: {
       mutate: async (input) => {
@@ -114,7 +124,7 @@ function fakeClient(initial: HoldingsData = SEEDED, options: { fail?: boolean } 
   return { client, calls };
 }
 
-async function open(client: HoldingsClient, role: Role = 'owner') {
+async function open(client: HoldingsClient & BalancesClient, role: Role = 'owner') {
   const user = userEvent.setup();
   render(
     <RoleProvider role={role}>
@@ -346,7 +356,7 @@ describe('P3-01 adding a holding', () => {
 
   it('says when a ticker is already held', async () => {
     const { client } = fakeClient();
-    const rejecting: HoldingsClient = {
+    const rejecting: HoldingsClient & BalancesClient = {
       ...client,
       addHolding: {
         mutate: () => {
@@ -538,5 +548,107 @@ describe('P3-01 view-only members (T21)', () => {
     expect(within(section()).queryAllByRole('textbox')).toEqual([]);
     expect(within(section()).queryByRole('form')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeInTheDocument();
+  });
+});
+
+describe('P3-11 Update a balance', () => {
+  const BALANCES: BalancesData = {
+    today: '2026-11-18',
+    accounts: [
+      {
+        id: 'a-checking',
+        name: 'Everyday checking',
+        type: 'checking',
+        balanceCents: 124_692,
+        balanceDate: '2026-11-15',
+      },
+      {
+        id: 'a-savings',
+        name: 'High-yield savings',
+        type: 'savings',
+        balanceCents: null,
+        balanceDate: null,
+      },
+    ],
+  };
+
+  function openBalances(role: Role = 'owner', data: BalancesData = BALANCES) {
+    const saved = structuredClone(data);
+    const update = vi.fn();
+    const client = {
+      ...fakeClient().client,
+      balancesPage: { query: () => Promise.resolve(structuredClone(saved)) },
+      updateBalance: {
+        mutate: (input: UpdateBalanceInput) => {
+          update(input);
+          const account = saved.accounts.find((one) => one.id === input.accountId);
+          if (account) {
+            account.balanceCents = input.balanceCents;
+            account.balanceDate = input.date;
+          }
+          return Promise.resolve({});
+        },
+      },
+    };
+    render(
+      <RoleProvider role={role}>
+        <AccountsPage client={client} />
+      </RoleProvider>,
+    );
+    return { update, user: userEvent.setup() };
+  }
+
+  const form = () => screen.findByRole('form', { name: 'Update a balance' });
+
+  it('saves the new balance as of today, and shows it as the last one entered', async () => {
+    const { update, user } = openBalances();
+    const f = within(await form());
+    expect(f.getByText('Last entered Sun, Nov 15: $1,246.92')).toBeInTheDocument();
+
+    await user.type(f.getByLabelText('Balance in the bank app'), '1,140.12');
+    await user.click(f.getByRole('button', { name: 'Save balance' }));
+
+    expect(update).toHaveBeenCalledWith({
+      accountId: 'a-checking',
+      date: '2026-11-18',
+      balanceCents: 114_012,
+    });
+    expect(await screen.findByText('Last entered Wed, Nov 18: $1,140.12')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Saved Everyday checking’s balance.');
+    expect(f.getByLabelText('Balance in the bank app')).toHaveValue('');
+  });
+
+  it('says what is wrong without saving', async () => {
+    const { update, user } = openBalances();
+    const f = within(await form());
+
+    await user.click(f.getByRole('button', { name: 'Save balance' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter the balance.');
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('switches account', async () => {
+    const { user } = openBalances();
+    const f = within(await form());
+
+    await user.selectOptions(f.getByLabelText('Account'), 'a-savings');
+
+    expect(f.getByText('No balance entered yet.')).toBeInTheDocument();
+  });
+
+  it('says when there is no account to update', async () => {
+    openBalances('owner', { today: '2026-11-18', accounts: [] });
+
+    expect(
+      await screen.findByText('No checking, savings or cash account yet.'),
+    ).toBeInTheDocument();
+  });
+
+  it('T21: a view-only member has no form', async () => {
+    openBalances('view');
+    await screen.findByRole('heading', { name: 'Brokerage holdings' });
+
+    expect(screen.queryByRole('form', { name: 'Update a balance' })).not.toBeInTheDocument();
   });
 });

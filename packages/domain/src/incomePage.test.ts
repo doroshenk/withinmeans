@@ -16,6 +16,7 @@ import {
   movesCard,
   optionsMonth,
   paidThisMonthText,
+  allPayingTickers,
   payingTickers,
   splitCaption,
   tickerPayments,
@@ -475,5 +476,18 @@ describe('P3-09 review findings', () => {
       'EGGY',
       'JEPQ',
     ]);
+  });
+});
+
+describe('P3-11 the tickers Quick Add can log a dividend for', () => {
+  it('lists every ticker that pays, whichever tab it is on, in order', () => {
+    const tickers = allPayingTickers(november);
+
+    expect(tickers).toEqual(
+      [...payingTickers(november, 'weekly'), ...payingTickers(november, 'monthly')].sort(),
+    );
+    expect(tickers.length).toBeGreaterThan(1);
+    const none = november.holdings.map((h) => ({ ...h, payFrequency: 'none' as const }));
+    expect(allPayingTickers({ ...november, holdings: none })).toEqual([]);
   });
 });
