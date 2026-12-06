@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   dashboardMonth,
+  dashboardPageInput,
   dashboardYear,
   type DashboardData,
   type DashboardMonth,
@@ -309,5 +310,65 @@ describe('P4-02 the month (spec §6.1)', () => {
 
   it('knows nothing of a month outside the year', () => {
     expect(() => dashboardMonth(data(), '2027-01')).toThrow(RangeError);
+  });
+});
+
+describe('P4-02 details that are easy to get wrong', () => {
+  it('asks for a whole year from 2000 to 2100, or none', () => {
+    const ok = (year: unknown) => dashboardPageInput.safeParse({ year }).success;
+    expect(dashboardPageInput.safeParse({}).success).toBe(true);
+    expect([2000, 2026, 2100].map(ok)).toEqual([true, true, true]);
+    expect([1999, 2101, 2026.5, '2026'].map(ok)).toEqual([false, false, false, false]);
+  });
+
+  it('opens on the last month started when this month has not started', () => {
+    expect(dashboardYear(data({ today: '2026-12-05' })).defaultYm).toBe('2026-11');
+  });
+
+  it('writes each month of the charts out in full', () => {
+    const year = dashboardYear(data());
+    expect(at(year.typeMonths, 10).text).toBe(
+      'Nov: options $960.00, weekly $278.73, monthly $674.45',
+    );
+    expect(at(year.typeMonths, 11).text).toBe('Dec: not started');
+    expect(year.chartText.split('\n')[10]).toBe('Nov: money in $7,389.43, money out $5,639.57');
+    expect(at(year.buckets, 1).pct).toBe(21);
+  });
+
+  it('sends nothing to the buckets before there are splits', () => {
+    const none = data({ settings: [] });
+    expect(dashboardMonth(none, '2026-11').byBucket).toEqual({
+      savings: 0,
+      checking: 0,
+      reinvest_weekly: 0,
+      reinvest_monthly: 0,
+    });
+    expect(dashboardYear(none).buckets.every((b) => b.cents === 0)).toBe(true);
+    expect(dashboardMonth(none, '2026-11').plannedCheckingCents).toBe(0);
+  });
+
+  it('counts no investment income in a month not started', () => {
+    const view = dashboardMonth(data(), '2026-12');
+    expect(view.investmentCents).toBe(0);
+    expect(view.byType).toEqual({ options: 0, weekly: 0, monthly: 0 });
+    expect(view.plannedCheckingCents).toBe(0);
+  });
+
+  it('says a month went down with ↓ and up with ↑ (March against February)', () => {
+    const view = dashboardMonth(data(), '2026-03');
+    expect(view.moneyInChangeText).toBe('↑ $25.00 vs Feb');
+    expect(view.moneyOutChangeText).toBe('↑ $2,360.00 vs Feb');
+    expect(view.netChangeText).toBe('↓ $2,335.00 vs Feb');
+  });
+
+  it('refuses a month outside the year, naming it', () => {
+    expect(() => dashboardMonth(data(), '2027-01')).toThrow('2027-01 is not in the year');
+  });
+
+  it('has no savings rate with nothing in, and a plain 0 when in equals out', () => {
+    const months = (inCents: number, outCents: number) =>
+      data({ months: [lump('2026-01', inCents, 0, outCents)] });
+    expect(dashboardMonth(months(0, 0), '2026-01').savingsRatePct).toBeNull();
+    expect(dashboardMonth(months(100_000, 100_000), '2026-01').savingsRatePct).toBe(0);
   });
 });

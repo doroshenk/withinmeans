@@ -6,9 +6,9 @@ import { RoleProvider, type Role } from '../permissions';
 import { DashboardPage } from './DashboardPage';
 import { dashboard2026, dashboard2027 } from './dashboardFixture';
 
-function open(role: Role = 'owner') {
+function open(role: Role = 'owner', base: DashboardData = dashboard2026) {
   const query = vi.fn((input: { year?: number }): Promise<DashboardData> => {
-    if (input.year === undefined || input.year === 2026) return Promise.resolve(dashboard2026);
+    if (input.year === undefined || input.year === 2026) return Promise.resolve(base);
     return Promise.resolve({ ...dashboard2027, year: input.year });
   });
   render(
@@ -252,5 +252,45 @@ describe('P4-02 view-only members', () => {
 
     expect(screen.getByRole('region', { name: 'Year verdict' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Add/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('P4-02 stepping through months and investment growth', () => {
+  it('steps to the previous and next month started, and stops at the ends', async () => {
+    const { user } = open();
+    await loaded();
+    const next = screen.getByRole('button', { name: 'Next month' });
+
+    expect(next).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(within(monthView()).getByRole('heading', { name: 'October 2026' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(within(monthView()).getByRole('heading', { name: 'November 2026' })).toBeInTheDocument();
+  });
+
+  it('cannot step before January', async () => {
+    const { user } = open();
+    await loaded();
+    await user.click(
+      within(screen.getByRole('group', { name: 'Month' })).getByRole('button', { name: /^Jan/ }),
+    );
+
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+  });
+
+  it('shows how investment income has grown since the first month', async () => {
+    const grown: DashboardData = {
+      ...dashboard2026,
+      payments: [
+        ...dashboard2026.payments,
+        { id: 'j', ticker: 'QDTE', date: '2026-01-07', amountCents: 50_000, incomeType: 'weekly' },
+      ],
+    };
+    open('owner', grown);
+    await loaded();
+
+    expect(
+      within(screen.getByRole('region', { name: 'Year tiles' })).getByText('↑ 283% Jan → Nov'),
+    ).toBeInTheDocument();
   });
 });
