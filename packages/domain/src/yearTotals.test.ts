@@ -81,6 +81,18 @@ describe('P4-01 year totals (spec §5.6, §6.1)', () => {
     expect(year.rows.filter((r) => r.started)).toHaveLength(11);
   });
 
+  it('a started month with no moves recorded has nothing moved to checking', () => {
+    const cashflow = {
+      paychecks: [],
+      otherIncome: [{ amountCents: 100_000 }],
+      bills: [],
+      cards: [],
+    };
+    const row = at(yearTotals([{ ...monthInput(0, [0, 0, 0]), cashflow }]).rows, 0);
+    expect(row.movedCents).toBe(0);
+    expect(row.moneyInCents).toBe(100_000);
+  });
+
   it('T11: March has money in $6,557, kept −$923, 114% and Over', () => {
     const march = at(yearTotals(seededYear()).rows, 2);
     expect(march.paychecksAndOtherCents).toBe(620_000);
