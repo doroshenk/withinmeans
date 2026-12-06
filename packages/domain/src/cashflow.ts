@@ -72,6 +72,11 @@ export function spentPct(month: MonthCashflow): number | null {
 export function status(month: MonthCashflow): CashflowStatus {
   const pct = spentPct(month);
   if (pct === null) return moneyOut(month) > 0 ? 'over' : 'within';
+  return statusOfPct(pct);
+}
+
+/** Spec §5.6: the status of a spent % (T12: 85 within, 86 tight, 100 tight, 101 over). */
+export function statusOfPct(pct: number): CashflowStatus {
   if (pct <= WITHIN_MAX_PCT) return 'within';
   return pct <= TIGHT_MAX_PCT ? 'tight' : 'over';
 }

@@ -15,6 +15,7 @@ import { recurringBillsStub } from './pages/recurringBillsStub';
 import { welcomeStub } from './pages/welcomeStub';
 import { holdingsStub } from './pages/holdingsStub';
 import { incomeStub } from './pages/incomeStub';
+import { dashboardStub } from './pages/dashboardStub';
 import { splitsStub } from './pages/splitsStub';
 
 const HEADING = 'This login isn’t in a household';
@@ -47,6 +48,7 @@ function start({ me = () => Promise.resolve(stranger) } = {}) {
     ...holdingsStub,
     ...splitsStub,
     ...incomeStub,
+    ...dashboardStub,
     me: { query: me },
     billsPage: { query: pageData },
     exportData: { query: unused },
@@ -86,7 +88,7 @@ describe('P2-15 a login with no household', () => {
     await message();
 
     expect(screen.queryByRole('heading', { name: /^Hello/ })).not.toBeInTheDocument();
-    expect(screen.queryByText('Your dashboard is coming soon.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /at a glance/ })).not.toBeInTheDocument();
   });
 
   it.each(PAGES)(

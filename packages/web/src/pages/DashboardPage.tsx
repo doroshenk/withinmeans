@@ -1,0 +1,81 @@
+import { dashboardMonth, dashboardYear, type DashboardData } from '@withinmeans/domain';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { GENERIC_ERROR } from '../auth/errors';
+import { MoneyChart, TypeChart, WhereItWent } from './dashboard/Charts';
+import { MonthView } from './dashboard/MonthView';
+import { CoveredCard, MonthTable } from './dashboard/Tables';
+import type { DashboardClient } from './dashboard/types';
+import { VerdictBanner, YearHeader, YearTiles } from './dashboard/YearParts';
+
+export interface DashboardPageProps {
+  client: DashboardClient;
+}
+
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'ready'; data: DashboardData; pending: boolean };
+
+/** Spec §6.1: the year at a glance. */
+export function DashboardPage({ client }: DashboardPageProps) {
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [selected, setSelected] = useState<string | null>(null);
+  /** Counts the loads, so that only the latest one's answer is shown. */
+  const latest = useRef(0);
+
+  const fetchYear = useCallback(
+    (year: number | undefined) => {
+      const mine = ++latest.current;
+      setLoad((now) => (now.kind === 'ready' ? { ...now, pending: true } : { kind: 'loading' }));
+      client.dashboardPage.query(year === undefined ? {} : { year }).then(
+        (data) => {
+          if (mine !== latest.current) return;
+          setLoad({ kind: 'ready', data, pending: false });
+          setSelected(dashboardYear(data).defaultYm);
+        },
+        () => mine === latest.current && setLoad({ kind: 'error' }),
+      );
+    },
+    [client],
+  );
+
+  useEffect(() => fetchYear(undefined), [fetchYear]);
+
+  const data = load.kind === 'ready' ? load.data : undefined;
+  const year = useMemo(() => (data === undefined ? undefined : dashboardYear(data)), [data]);
+  const month = useMemo(
+    () => (data === undefined || selected === null ? undefined : dashboardMonth(data, selected)),
+    [data, selected],
+  );
+
+  if (load.kind === 'loading') return <p role="status">Loading…</p>;
+  if (load.kind === 'error' || data === undefined || year === undefined) {
+    return <p role="alert">{GENERIC_ERROR}</p>;
+  }
+  return (
+    <div className="dashboard" aria-busy={load.kind === 'ready' && load.pending}>
+      <YearHeader year={data.year} current={Number(data.today.slice(0, 4))} onYear={fetchYear} />
+      {year.empty || month === undefined ? (
+        <section className="card" aria-label="Nothing started">
+          <h2>{`${data.year} hasn’t started yet.`}</h2>
+          <p className="help">
+            Months appear here once you start them. Switch back to a year with months to see it.
+          </p>
+        </section>
+      ) : (
+        <>
+          <VerdictBanner year={year} />
+          <YearTiles year={year} />
+          <MonthView year={year} month={month} onSelect={setSelected} />
+          <MoneyChart year={year} selected={selected} onSelect={setSelected} />
+          <CoveredCard month={month} covered={month.covered} year={year} />
+          <div className="dash-pair">
+            <TypeChart year={year} />
+            <WhereItWent year={year} />
+          </div>
+          <MonthTable year={year} />
+        </>
+      )}
+    </div>
+  );
+}

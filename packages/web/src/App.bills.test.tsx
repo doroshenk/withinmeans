@@ -15,6 +15,7 @@ import { recurringBillsStub } from './pages/recurringBillsStub';
 import { welcomeStub } from './pages/welcomeStub';
 import { holdingsStub } from './pages/holdingsStub';
 import { emptyIncome, incomeStub } from './pages/incomeStub';
+import { dashboardStub } from './pages/dashboardStub';
 import { splitsStub } from './pages/splitsStub';
 
 const member: MeResult = {
@@ -51,6 +52,7 @@ function start(overrides: Partial<typeof billsPageStub & typeof incomeStub> = {}
     ...holdingsStub,
     ...splitsStub,
     ...incomeStub,
+    ...dashboardStub,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
     ...overrides,

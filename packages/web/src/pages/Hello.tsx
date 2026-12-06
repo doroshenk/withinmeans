@@ -5,6 +5,8 @@ import { GENERIC_ERROR } from '../auth/errors';
 import { RoleProvider } from '../permissions';
 import { saveFile as saveToDisk } from '../saveFile';
 import { Shell, type Route } from '../shell/Shell';
+import { DashboardPage } from './DashboardPage';
+import type { DashboardClient } from './dashboard/types';
 import { DownloadData } from './DownloadData';
 import { NoHousehold, type NoHouseholdProps } from './NoHousehold';
 
@@ -13,7 +15,7 @@ export type MeResult = inferRouterOutputs<AppRouter>['me'];
 export type ExportResult = inferRouterOutputs<AppRouter>['exportData'];
 
 export interface HelloProps {
-  client: {
+  client: DashboardClient & {
     me: { query: () => Promise<MeResult> };
     exportData: { query: () => Promise<ExportResult> };
   };
@@ -67,10 +69,9 @@ export function Hello({
           )}
           {state.kind === 'ready' && state.me.household !== null && (
             <>
-              <h1>{`Hello ${state.me.user?.name ?? 'there'}`}</h1>
+              <h2 className="greeting">{`Hello ${state.me.user?.name ?? 'there'}`}</h2>
               <p>{state.me.household.name}</p>
-              {/* Placeholder until the Phase 4 dashboard. */}
-              <p>Your dashboard is coming soon.</p>
+              <DashboardPage client={client} />
               {onStartSetup && state.me.household.role !== 'view' && (
                 <button type="button" className="button" onClick={onStartSetup}>
                   Start setting up

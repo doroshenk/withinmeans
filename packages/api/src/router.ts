@@ -46,6 +46,7 @@ import {
   otherIncomeInput,
   removeOtherIncomeInput,
   applyMoveSuggestionInput,
+  dashboardPageInput,
   incomePageInput,
   checkOffMoveInput,
   moveKeyInput,
@@ -90,6 +91,7 @@ import {
   saveBrokerageCash,
   updateHolding,
 } from './holdings.js';
+import { dashboardPage } from './dashboard.js';
 import { incomePage } from './incomePage.js';
 import { applyMoveSuggestion, checkOffMove, uncheckMove } from './moneyMoves.js';
 import { allocationView, saveSplits, saveStartingSplits } from './splits.js';
@@ -477,6 +479,11 @@ export const appRouter = t.router({
   saveStartingSplits: writeProcedure
     .input(saveStartingSplitsInput)
     .mutation(({ ctx, input }) => saveStartingSplits(ctx, input)),
+
+  /** Spec §6.1: a year's months, income and splits for the Dashboard (this year when none is given). */
+  dashboardPage: memberProcedure
+    .input(dashboardPageInput)
+    .query(({ ctx, input }) => dashboardPage(ctx, input.year)),
 
   /** Spec §6.6: a month's investment income and money moves (this month when none is given). */
   incomePage: memberProcedure
