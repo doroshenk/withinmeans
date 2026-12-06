@@ -294,3 +294,21 @@ describe('P4-02 stepping through months and investment growth', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('P4-02 the year switcher stays on the household’s years', () => {
+  it('always offers last year, this year and next year, whichever is shown', async () => {
+    const { user } = open();
+    await loaded();
+    const years = () =>
+      within(screen.getByRole('group', { name: 'Year' }))
+        .getAllByRole('button')
+        .map((b) => b.textContent);
+
+    await user.click(
+      within(screen.getByRole('group', { name: 'Year' })).getByRole('button', { name: '2027' }),
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Your 2027 at a glance' });
+
+    expect(years()).toEqual(['2025', '2026', '2027']);
+  });
+});

@@ -3,12 +3,22 @@ import { formatMoney, type DashboardYear } from '@withinmeans/domain';
 const WHOLE = { whole: true };
 
 /** The page title and the previous / current / next year switcher. */
-export function YearHeader({ year, onYear }: { year: number; onYear: (year: number) => void }) {
+export function YearHeader({
+  year,
+  current,
+  onYear,
+}: {
+  /** The year shown. */
+  year: number;
+  /** The household's current year: the switcher is always last, this and next year. */
+  current: number;
+  onYear: (year: number) => void;
+}) {
   return (
     <header className="page-head dash-head">
       <h1>{`Your ${year} at a glance`}</h1>
       <div className="seg" role="group" aria-label="Year">
-        {[year - 1, year, year + 1].map((y) => (
+        {[current - 1, current, current + 1].map((y) => (
           <button
             key={y}
             type="button"

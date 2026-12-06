@@ -54,7 +54,7 @@ export function DashboardPage({ client }: DashboardPageProps) {
   }
   return (
     <div className="dashboard" aria-busy={load.kind === 'ready' && load.pending}>
-      <YearHeader year={data.year} onYear={fetchYear} />
+      <YearHeader year={data.year} current={Number(data.today.slice(0, 4))} onYear={fetchYear} />
       {year.empty || month === undefined ? (
         <section className="card" aria-label="Nothing started">
           <h2>{`${data.year} hasn’t started yet.`}</h2>
