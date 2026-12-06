@@ -17,6 +17,12 @@ const TABLE: [number, number, number][] = [
   [703_138, 35_805, 563_957], // November, T8
 ];
 
+const at = <T>(list: readonly T[], index: number): T => {
+  const item = list[index];
+  if (item === undefined) throw new Error(`no item ${index}`);
+  return item;
+};
+
 const monthInput = (
   index: number,
   [other, moved, out]: [number, number, number],
@@ -63,7 +69,7 @@ describe('P4-01 year totals (spec §5.6, §6.1)', () => {
 
   it('a month that has not started stays out of the totals and its row is empty', () => {
     const year = yearTotals(seededYear());
-    const december = year.rows[11]!;
+    const december = at(year.rows, 11);
     expect(december).toMatchObject({
       ym: '2026-12',
       name: 'December',
@@ -76,7 +82,7 @@ describe('P4-01 year totals (spec §5.6, §6.1)', () => {
   });
 
   it('T11: March has money in $6,557, kept −$923, 114% and Over', () => {
-    const march = yearTotals(seededYear()).rows[2]!;
+    const march = at(yearTotals(seededYear()).rows, 2);
     expect(march.paychecksAndOtherCents).toBe(620_000);
     expect(march.movedCents).toBe(35_700);
     expect(march.moneyInCents).toBe(655_700);
@@ -86,7 +92,7 @@ describe('P4-01 year totals (spec §5.6, §6.1)', () => {
   });
 
   it('T8: November has money in $7,389.43, kept $1,749.86, 76% and Within means', () => {
-    const november = yearTotals(seededYear()).rows[10]!;
+    const november = at(yearTotals(seededYear()).rows, 10);
     expect(november.moneyInCents).toBe(738_943);
     expect(november.moneyOutCents).toBe(563_957);
     expect(november.netCents).toBe(174_986);
@@ -163,7 +169,8 @@ describe('P4-01 year totals (spec §5.6, §6.1)', () => {
   });
 
   it('T12: rows use the status thresholds 85 within, 86 tight, 100 tight, 101 over', () => {
-    const status = (out: number) => yearTotals([monthInput(0, [10_000, 0, out])]).rows[0]!.status;
+    const status = (out: number) =>
+      at(yearTotals([monthInput(0, [10_000, 0, out])]).rows, 0).status;
     expect(status(8_500)).toBe('within');
     expect(status(8_600)).toBe('tight');
     expect(status(10_000)).toBe('tight');
@@ -176,7 +183,7 @@ describe('P4-01 changes vs the previous month (spec §6.1)', () => {
 
   it('is the difference in money in, money out and net', () => {
     const rows = rowsOf();
-    expect(monthChanges(rows[9]!, rows[10]!)).toEqual({
+    expect(monthChanges(at(rows, 9), at(rows, 10))).toEqual({
       moneyInCents: 47_543, // $475.43 vs Oct, as in the design
       moneyOutCents: -7_043, // $70.43 less
       netCents: 54_586,
@@ -185,8 +192,8 @@ describe('P4-01 changes vs the previous month (spec §6.1)', () => {
 
   it('is null when either month has not started', () => {
     const rows = rowsOf();
-    expect(monthChanges(rows[10]!, rows[11]!)).toBeNull();
-    expect(monthChanges(rows[11]!, rows[10]!)).toBeNull();
+    expect(monthChanges(at(rows, 10), at(rows, 11))).toBeNull();
+    expect(monthChanges(at(rows, 11), at(rows, 10))).toBeNull();
   });
 });
 

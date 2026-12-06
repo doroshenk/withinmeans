@@ -29,3 +29,4 @@ export * from './splits';
 export * from './moneyMoves';
 export * from './billsCovered';
 export * from './incomePage';
+export * from './yearTotals';
