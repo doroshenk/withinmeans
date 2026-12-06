@@ -148,6 +148,25 @@ describe('P4-02 the year (spec §6.1)', () => {
     );
   });
 
+  it('has a headline for how the year is going, by the §5.6 thresholds (T12)', () => {
+    const year = dashboardYear(data());
+    expect(year.status).toBe('within');
+    expect(year.headline).toBe('You’re living within your means this year.');
+    const tight = (out: number) => {
+      const months = [lump('2026-01', 100_000, 0, out)];
+      return dashboardYear({ ...data(), months, trades: [], payments: [] });
+    };
+    expect(tight(86_000)).toMatchObject({
+      status: 'tight',
+      headline: 'This year is running tight.',
+    });
+    expect(tight(101_000)).toMatchObject({
+      status: 'over',
+      headline: 'You’re spending more than comes in this year.',
+    });
+    expect(dashboardYear(next())).toMatchObject({ status: null, headline: null });
+  });
+
   it('opens on this month in this year, and on the last started month in another', () => {
     expect(dashboardYear(data()).defaultYm).toBe('2026-11');
     const past = data({ year: 2026, today: '2027-02-10' });
@@ -186,11 +205,12 @@ describe('P4-02 the year (spec §6.1)', () => {
     expect(at(bars, 10)).toMatchObject({
       ym: '2026-11',
       label: 'Nov',
+      started: true,
       moneyInCents: 738_943,
       moneyOutCents: 563_957,
       text: 'Nov: money in $7,389.43, money out $5,639.57',
     });
-    expect(at(bars, 11).text).toBe('Dec: not started');
+    expect(at(bars, 11)).toMatchObject({ started: false, text: 'Dec: not started' });
     expect(chartText.split('\n')).toHaveLength(12);
   });
 
@@ -250,6 +270,12 @@ describe('P4-02 the month (spec §6.1)', () => {
 
   it('T10: the planned checking share is a projection from the splits', () => {
     expect(dashboardMonth(data(), '2026-11').plannedCheckingCents).toBe(39_657);
+  });
+
+  it('has a savings rate: the share of money in kept, negative when the month went over (T11)', () => {
+    expect(dashboardMonth(data(), '2026-11').savingsRatePct).toBe(24);
+    expect(dashboardMonth(data(), '2026-03').savingsRatePct).toBe(-14);
+    expect(dashboardMonth(data(), '2026-12').savingsRatePct).toBeNull();
   });
 
   it('shows the changes vs the previous month', () => {

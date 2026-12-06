@@ -8,7 +8,8 @@ import { dashboard2026, dashboard2027 } from './dashboardFixture';
 
 function open(role: Role = 'owner') {
   const query = vi.fn((input: { year?: number }): Promise<DashboardData> => {
-    return Promise.resolve(input.year === 2027 ? dashboard2027 : dashboard2026);
+    if (input.year === undefined || input.year === 2026) return Promise.resolve(dashboard2026);
+    return Promise.resolve({ ...dashboard2027, year: input.year });
   });
   render(
     <RoleProvider role={role}>
@@ -63,7 +64,8 @@ describe('P4-02 the verdict and year tiles', () => {
       "You've spent 84% of what came in. March went over. 1 month (June) ran tight.",
     );
     expect(banner).toHaveTextContent('Saved so far');
-    expect(banner).toHaveTextContent('$12,167');
+    // $12,167.86 from the fixture's own cents (the design's $12,167 is a dollar off).
+    expect(banner).toHaveTextContent('$12,168');
   });
 
   it('shows money in, total spent, savings rate and investment income', async () => {

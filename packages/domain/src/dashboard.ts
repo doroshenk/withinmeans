@@ -1,16 +1,41 @@
 import { z } from 'zod';
-import type { YearMonth } from './dates';
-import type { BillsCovered, CoverableBill } from './billsCovered';
-import type { CardMonth } from './cashflow';
+import {
+  billsCovered,
+  billsCoveredTrend,
+  plannedCheckingCents,
+  type BillsCovered,
+  type CoverableBill,
+} from './billsCovered';
+import {
+  CASHFLOW_STATUS_LABELS,
+  statusOfPct,
+  type CardMonth,
+  type CashflowStatus,
+} from './cashflow';
+import { addMonths, type YearMonth } from './dates';
 import type { DividendItem } from './dividends';
-import type { IncomeByType } from './investmentIncome';
-import type { Cents } from './money';
-import type { MonthChanges, YearTotals } from './yearTotals';
+import { monthName } from './firstMonth';
+import { investmentIncome, type IncomeByType, type MonthIncome } from './investmentIncome';
+import { formatMoney, percentOf, subCents, sumCents, type Cents } from './money';
+import { newMoney } from './moneyMoves';
 import type { OptionTradeItem } from './options';
 import type { PaycheckAmounts } from './paychecks';
-import type { Bucket, BucketAmounts, SplitSettingItem } from './splits';
+import {
+  BUCKETS,
+  splitSetFor,
+  type Bucket,
+  type BucketAmounts,
+  type SplitSettingItem,
+} from './splits';
+import {
+  monthChanges,
+  netChipText,
+  yearTotals,
+  type MonthChanges,
+  type YearTotals,
+} from './yearTotals';
 
-/** Spec �6.1: the year to show; this year when none is given. */
+/** Spec §6.1: the year to show; this year when none is given. */
 export const dashboardPageInput = z.object({
   year: z.number().int().min(2000).max(2100).optional(),
 });
@@ -55,6 +80,8 @@ export interface MonthChip {
 export interface ChartBar {
   ym: YearMonth;
   label: string;
+  /** False for a month not started: it is drawn empty and cannot be selected. */
+  started: boolean;
   moneyInCents: Cents;
   moneyOutCents: Cents;
   /** The text equivalent: "Nov: money in $7,389.43, money out $5,639.57". */
@@ -65,6 +92,8 @@ export interface TypeMonth {
   ym: YearMonth;
   label: string;
   income: IncomeByType;
+  /** The text equivalent: "Nov: options $960.00, weekly $278.73, monthly $674.45". */
+  text: string;
 }
 
 export interface BucketShare {
@@ -77,6 +106,10 @@ export interface BucketShare {
 export interface DashboardYear {
   /** True when no month of the year has started. */
   empty: boolean;
+  /** The verdict banner's title; null in an empty year. */
+  headline: string | null;
+  /** How the year as a whole is going; null in an empty year or with nothing in. */
+  status: CashflowStatus | null;
   totals: YearTotals;
   chips: MonthChip[];
   bars: ChartBar[];
@@ -115,10 +148,180 @@ export interface DashboardMonthView {
   plannedCheckingCents: Cents;
 }
 
-export function dashboardYear(_data: DashboardData): DashboardYear {
-  throw new Error('not implemented');
+const NO_TYPES: IncomeByType = { options: 0, weekly: 0, monthly: 0 };
+const NO_BUCKETS: BucketAmounts = {
+  savings: 0,
+  checking: 0,
+  reinvest_weekly: 0,
+  reinvest_monthly: 0,
+};
+
+const shortName = (ym: YearMonth): string => monthName(ym).slice(0, 3);
+
+const isStarted = (month: DashboardMonth): boolean => month.status !== 'not-started';
+
+function incomeOf(data: DashboardData, month: DashboardMonth): MonthIncome {
+  return investmentIncome(month.ym, { trades: data.trades, dividends: data.payments });
 }
 
-export function dashboardMonth(_data: DashboardData, _ym: YearMonth): DashboardMonthView {
-  throw new Error('not implemented');
+/** Spec §5.4: what a month's investment income sent to each bucket, by the splits saved for it. */
+function bucketsOf(data: DashboardData, month: DashboardMonth, income: MonthIncome): BucketAmounts {
+  const splits = splitSetFor(data.settings, month.ym);
+  if (!isStarted(month) || splits === undefined) return NO_BUCKETS;
+  const weeks = Object.values(income.weeks).map((week) => newMoney(week.movable, splits));
+  const total = (bucket: Bucket) => sumCents(weeks.map((added) => added[bucket]));
+  return {
+    savings: total('savings'),
+    checking: total('checking'),
+    reinvest_weekly: total('reinvest_weekly'),
+    reinvest_monthly: total('reinvest_monthly'),
+  };
+}
+
+function totalsOf(data: DashboardData): YearTotals {
+  return yearTotals(
+    data.months.map((month) => ({
+      ym: month.ym,
+      started: isStarted(month),
+      cashflow: {
+        paychecks: month.paychecks,
+        otherIncome: month.otherIncome,
+        bills: month.bills,
+        cards: month.cards,
+        checkingMovedCents: month.checkingMovedCents,
+      },
+      investmentCents: isStarted(month) ? incomeOf(data, month).totalCents : 0,
+    })),
+  );
+}
+
+/** The month the view opens on: this month in this year, else the last month started. */
+function openingMonth(data: DashboardData, totals: YearTotals): YearMonth | null {
+  const started = totals.rows.filter((row) => row.started).map((row) => row.ym);
+  const thisMonth = data.today.slice(0, 7);
+  if (started.includes(thisMonth)) return thisMonth;
+  return started[started.length - 1] ?? null;
+}
+
+function typeText(label: string, income: IncomeByType): string {
+  const { options, weekly, monthly } = income;
+  return `${label}: options ${formatMoney(options)}, weekly ${formatMoney(weekly)}, monthly ${formatMoney(monthly)}`;
+}
+
+/** Spec §6.1: the year's tiles, chips, charts and table. */
+const HEADLINES: Record<CashflowStatus, string> = {
+  within: 'You’re living within your means this year.',
+  tight: 'This year is running tight.',
+  over: 'You’re spending more than comes in this year.',
+};
+
+export function dashboardYear(data: DashboardData): DashboardYear {
+  const totals = totalsOf(data);
+  const yearStatus = totals.spentPct === null ? null : statusOfPct(totals.spentPct);
+  const bars = totals.rows.map((row): ChartBar => ({
+    ym: row.ym,
+    label: shortName(row.ym),
+    started: row.started,
+    moneyInCents: row.moneyInCents,
+    moneyOutCents: row.moneyOutCents,
+    text: row.started
+      ? `${shortName(row.ym)}: money in ${formatMoney(row.moneyInCents)}, money out ${formatMoney(row.moneyOutCents)}`
+      : `${shortName(row.ym)}: not started`,
+  }));
+  const incomes = data.months.map((month) => ({ month, income: incomeOf(data, month) }));
+  const typeMonths = incomes.map(({ month, income }): TypeMonth => {
+    const label = shortName(month.ym);
+    const shown = isStarted(month) ? income.totals : NO_TYPES;
+    return {
+      ym: month.ym,
+      label,
+      income: shown,
+      text: isStarted(month) ? typeText(label, shown) : `${label}: not started`,
+    };
+  });
+  const bucketMonths = incomes.map(({ month, income }) => bucketsOf(data, month, income));
+  const bucketCents = (bucket: Bucket) => sumCents(bucketMonths.map((added) => added[bucket]));
+  const allCents = sumCents(BUCKETS.map(bucketCents));
+  const started = data.months.filter(isStarted);
+  return {
+    empty: started.length === 0,
+    headline: yearStatus === null ? null : HEADLINES[yearStatus],
+    status: yearStatus,
+    totals,
+    chips: totals.rows.map((row): MonthChip => ({
+      ym: row.ym,
+      label: shortName(row.ym),
+      caption: row.started ? netChipText(row.netCents) : 'Upcoming',
+      tint: row.status === 'tight' || row.status === 'over' ? row.status : null,
+      disabled: !row.started,
+    })),
+    bars,
+    chartText: bars.map((bar) => bar.text).join('\n'),
+    defaultYm: openingMonth(data, totals),
+    typeMonths,
+    typeTotals: {
+      options: sumCents(typeMonths.map((m) => m.income.options)),
+      weekly: sumCents(typeMonths.map((m) => m.income.weekly)),
+      monthly: sumCents(typeMonths.map((m) => m.income.monthly)),
+    },
+    buckets: BUCKETS.map((bucket): BucketShare => ({
+      bucket,
+      cents: bucketCents(bucket),
+      pct: allCents > 0 ? percentOf(bucketCents(bucket), allCents) : null,
+    })),
+    coverageTrend: billsCoveredTrend(
+      data.year,
+      started.map((month) => ({
+        ym: month.ym,
+        bills: month.bills,
+        checkingMovedCents: month.checkingMovedCents,
+      })),
+    ).map(({ ym, pct }) => ({ ym, label: monthName(ym).charAt(0), pct })),
+  };
+}
+
+/** "↑ $475.43 vs Oct", "↓ $70.43 vs Oct", or "Same as Oct". */
+function changeText(changeCents: Cents, before: YearMonth): string {
+  if (changeCents === 0) return `Same as ${shortName(before)}`;
+  const size = formatMoney(changeCents < 0 ? subCents(0, changeCents) : changeCents);
+  return `${changeCents > 0 ? '↑' : '↓'} ${size} vs ${shortName(before)}`;
+}
+
+/** Spec §6.1: one month's cards: money in, money out, net, investments and the changes. */
+export function dashboardMonth(data: DashboardData, ym: YearMonth): DashboardMonthView {
+  const rows = totalsOf(data).rows;
+  const index = rows.findIndex((r) => r.ym === ym);
+  const row = rows[index];
+  const month = data.months[index];
+  if (row === undefined || month === undefined) throw new RangeError(`${ym} is not in the year`);
+  const live = isStarted(month);
+  const income = incomeOf(data, month);
+  const earlier = rows[index - 1];
+  const changes = earlier === undefined ? null : monthChanges(earlier, row);
+  const beforeYm = addMonths(ym, -1);
+  const net = row.netCents;
+  const rate =
+    row.moneyInCents > 0 ? percentOf(net < 0 ? subCents(0, net) : net, row.moneyInCents) : null;
+  return {
+    ym,
+    name: row.name,
+    status: month.status,
+    paychecksAndOtherCents: row.paychecksAndOtherCents,
+    movedCents: row.movedCents,
+    investmentCents: live ? income.totalCents : 0,
+    moneyInCents: row.moneyInCents,
+    moneyOutCents: row.moneyOutCents,
+    netCents: net,
+    spentPct: row.spentPct,
+    savingsRatePct: rate === null ? null : net < 0 ? -rate : rate,
+    statusLabel: row.status === null ? null : CASHFLOW_STATUS_LABELS[row.status],
+    changes,
+    moneyInChangeText: changes === null ? null : changeText(changes.moneyInCents, beforeYm),
+    moneyOutChangeText: changes === null ? null : changeText(changes.moneyOutCents, beforeYm),
+    netChangeText: changes === null ? null : changeText(changes.netCents, beforeYm),
+    covered: live ? billsCovered(month.bills, month.checkingMovedCents) : null,
+    byType: live ? income.totals : NO_TYPES,
+    byBucket: bucketsOf(data, month, income),
+    plannedCheckingCents: live ? plannedCheckingCents(income, splitSetFor(data.settings, ym)) : 0,
+  };
 }

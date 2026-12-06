@@ -140,6 +140,62 @@ describe('P4-02 the Dashboard query', () => {
     expect(november?.checkingMovedCents).toBe(0);
   });
 
+  it('counts one-time income, a bill known only by its actual, a card payment and moves to checking', async () => {
+    const owner = await caller('sub-owner');
+    const category = await owner.createCategory({ name: 'Utilities', colorIndex: 1 });
+    await owner.saveStartingSplits({ preset: 'balanced' });
+    await owner.openMonth({ ym: '2026-11' });
+    await owner.addAccount({ name: 'Checking', type: 'checking', balanceCents: 0 });
+    await owner.addOtherIncome({
+      date: '2026-11-12',
+      source: 'Sale',
+      type: 'sale',
+      amountCents: 12_000,
+    });
+    const { id } = await owner.addBill({
+      name: 'Alarm',
+      amountCents: 2_000,
+      dueDate: '2026-11-18',
+      categoryId: category.id,
+      paid: true,
+    });
+    await t.db.updateTable('bills').set({ estimate_cents: null }).where('id', '=', id).execute();
+    const { id: cardId } = await owner.addCreditCard({
+      nickname: 'Store card',
+      dueDay: 2,
+      usualPlan: 'min',
+    });
+    await owner.saveCardStatement({
+      cardId,
+      ym: '2026-11',
+      statementCents: 147_160,
+      minimumCents: 3_500,
+      plannedPaymentCents: 128_417,
+    });
+    await owner.addHolding({
+      ticker: 'YMAX',
+      payFrequency: 'weekly',
+      sharesMicro: 0,
+      priceCents: 1_385,
+    });
+    await owner.logDividend({ ticker: 'YMAX', date: '2026-11-05', amountCents: 40_000 });
+    await owner.checkOffMove({ ym: '2026-11', week: 1, bucket: 'checking', movedCents: 6_000 });
+
+    const data = await owner.dashboardPage({});
+    const november = data.months[10];
+
+    expect(november?.otherIncome).toEqual([{ amountCents: 12_000 }]);
+    expect(november?.bills).toEqual([
+      { name: 'Alarm', estimateCents: 2_000, actualCents: 2_000, kind: 'one_time' },
+    ]);
+    expect(november?.cards).toEqual([
+      { cardId, name: 'Store card', plannedPaymentCents: 128_417, paidCents: null },
+    ]);
+    expect(november?.checkingMovedCents).toBe(6_000);
+    expect(data.payments.map((p) => [p.ticker, p.amountCents])).toEqual([['YMAX', 40_000]]);
+    expect(data.settings).toHaveLength(3);
+  });
+
   it('leaves a month not started empty: a preview is not money in or out', async () => {
     const owner = await openNovember();
 
