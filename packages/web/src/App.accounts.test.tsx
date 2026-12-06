@@ -10,6 +10,7 @@ import { categoriesStub } from './pages/categoriesStub';
 import type { MeResult } from './pages/Hello';
 import { holdingsStub } from './pages/holdingsStub';
 import { incomeStub } from './pages/incomeStub';
+import { dashboardStub } from './pages/dashboardStub';
 import { splitsStub } from './pages/splitsStub';
 import { otherIncomeStub } from './pages/otherIncomeStub';
 import { paychecksPageStub } from './pages/paychecksPageStub';
@@ -51,6 +52,7 @@ function start() {
     ...holdingsStub,
     ...splitsStub,
     ...incomeStub,
+    ...dashboardStub,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
   };

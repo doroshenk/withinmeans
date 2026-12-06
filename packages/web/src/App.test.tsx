@@ -10,6 +10,7 @@ import { recurringBillsStub } from './pages/recurringBillsStub';
 import { welcomeStub } from './pages/welcomeStub';
 import { holdingsStub } from './pages/holdingsStub';
 import { incomeStub } from './pages/incomeStub';
+import { dashboardStub } from './pages/dashboardStub';
 import { splitsStub } from './pages/splitsStub';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -68,6 +69,7 @@ function setup(token: string | undefined, location?: { pathname: string; search:
     ...holdingsStub,
     ...splitsStub,
     ...incomeStub,
+    ...dashboardStub,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
   }));
@@ -92,14 +94,16 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Hello Sam' })).toBeInTheDocument();
   });
 
-  it('P1-13: finishing setup goes to the dashboard placeholder', async () => {
+  it('P1-13: finishing setup goes to the dashboard', async () => {
     const { user } = setup('tok');
     await user.click(await screen.findByRole('button', { name: 'Start setting up' }));
     await user.click(await screen.findByRole('button', { name: /^Review & finish/ }));
 
     await user.click(screen.getByRole('button', { name: 'Finish setup' }));
 
-    expect(await screen.findByText('Your dashboard is coming soon.')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Your 2026 at a glance' }),
+    ).toBeInTheDocument();
   });
 
   it('goes straight to Hello when a saved session is still valid', async () => {

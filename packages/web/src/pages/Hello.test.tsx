@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { dashboardStub } from './dashboardStub';
 import { Hello, type ExportResult, type MeResult } from './Hello';
 
 const exported: ExportResult = {
@@ -14,7 +15,11 @@ function clientReturning(
   result: Promise<MeResult>,
   exportData: () => Promise<ExportResult> = () => Promise.resolve(exported),
 ) {
-  return { me: { query: vi.fn(() => result) }, exportData: { query: vi.fn(exportData) } };
+  return {
+    ...dashboardStub,
+    me: { query: vi.fn(() => result) },
+    exportData: { query: vi.fn(exportData) },
+  };
 }
 
 const member = (role: 'owner' | 'view') =>

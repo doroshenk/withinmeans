@@ -16,6 +16,7 @@ import { recurringBillsStub } from './pages/recurringBillsStub';
 import { welcomeStub } from './pages/welcomeStub';
 import { holdingsStub } from './pages/holdingsStub';
 import { incomeStub } from './pages/incomeStub';
+import { dashboardStub } from './pages/dashboardStub';
 import { splitsStub } from './pages/splitsStub';
 
 const member: MeResult = {
@@ -70,6 +71,7 @@ function start() {
     ...holdingsStub,
     ...splitsStub,
     ...incomeStub,
+    ...dashboardStub,
     billsPage,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },

@@ -11,6 +11,7 @@ import type { MeResult } from './pages/Hello';
 import { holdingsStub } from './pages/holdingsStub';
 import { novemberIncome } from './pages/incomeFixture';
 import { emptyIncome, incomeStub } from './pages/incomeStub';
+import { dashboardStub } from './pages/dashboardStub';
 import type { IncomeClient } from './pages/investing/types';
 import { otherIncomeStub } from './pages/otherIncomeStub';
 import { paychecksPageStub } from './pages/paychecksPageStub';
@@ -53,6 +54,7 @@ function start(income: Partial<IncomeClient> = {}, me: MeResult = member) {
     ...holdingsStub,
     ...splitsStub,
     ...incomeStub,
+    ...dashboardStub,
     ...income,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
