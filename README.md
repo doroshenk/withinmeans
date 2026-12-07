@@ -16,7 +16,7 @@ pnpm typecheck
 pnpm coverage    # per-package coverage gates
 ```
 
-**Docker Desktop must be running** to run the repository and isolation tests in `packages/db`: they start a Postgres 16 container with Testcontainers (the first run pulls the image). Set `TEST_DATABASE_URL` to use an existing Postgres instead (for example a CI service). Each test file gets its own freshly migrated schema.
+**Docker Desktop must be running** to run the tests in `packages/db` and `packages/api`: each package starts one Postgres 16 container with Testcontainers (the first run pulls the image). Each test file gets its own database in that container, with a freshly migrated schema. Set `TEST_DATABASE_URL` to use an existing Postgres instead; there every file shares that one database, so run with `--no-file-parallelism` (the schema sweep test would otherwise drop other files' schemas).
 
 ## Database (Aurora DSQL)
 

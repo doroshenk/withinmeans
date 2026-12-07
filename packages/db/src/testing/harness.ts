@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { sql } from 'kysely';
+import { inject } from 'vitest';
 import { createDb, type Database } from '../db.js';
 import { runDdl } from '../ddl.js';
 import { createDsqlDb } from '../dsql.js';
 import { migrate, MIGRATIONS_DIR } from '../migrate.js';
 import { withRetry } from '../retry.js';
+import { createFileDatabase } from './server.js';
 import { testTarget } from './target.js';
 import { dropTestSchema, type TeardownOptions } from './teardown.js';
 
@@ -14,19 +16,32 @@ export interface TestDb {
   destroy(options?: TeardownOptions): Promise<void>;
 }
 
-let container: Promise<StartedPostgreSqlContainer> | undefined;
+let fileDatabase: Promise<string> | undefined;
 
-/** One Postgres 16 container per test worker (reaped on exit). */
-async function containerUri(): Promise<string> {
-  container ??= new PostgreSqlContainer('postgres:16-alpine').start();
-  return (await container).getConnectionUri();
+async function runOnServer(url: string, statement: string): Promise<void> {
+  const db = createDb({ connectionString: url, max: 1 });
+  try {
+    await sql.raw(statement).execute(db);
+  } finally {
+    await db.destroy();
+  }
+}
+
+/** This test file's own database on the run's Postgres 16 server (see `globalSetup.ts`). */
+async function fileDatabaseUrl(): Promise<string> {
+  const server = inject('postgresServerUrl');
+  if (server === undefined) {
+    throw new Error('No test Postgres server: add testing/globalSetup.ts to this Vitest project');
+  }
+  fileDatabase ??= createFileDatabase(server, runOnServer);
+  return fileDatabase;
 }
 
 /** Opens a connection scoped to `schema` (or unscoped when omitted) on the configured target. */
 async function opener(): Promise<(schema?: string) => Database> {
   const target = testTarget(process.env);
   if (target.kind === 'dsql') return (schema) => createDsqlDb(target.endpoint, schema);
-  const url = target.kind === 'url' ? target.url : await containerUri();
+  const url = target.kind === 'url' ? target.url : await fileDatabaseUrl();
   return (schema) =>
     createDb(
       schema === undefined
