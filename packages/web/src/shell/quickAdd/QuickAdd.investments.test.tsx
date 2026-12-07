@@ -40,6 +40,9 @@ const BALANCES: BalancesData = {
       type: 'checking',
       balanceCents: 124_692,
       balanceDate: '2026-11-15',
+      isPrimaryChecking: true,
+      // What was logged since explains the balance these tests type, so there is no gap.
+      sinceCents: -10_680,
     },
   ],
 };

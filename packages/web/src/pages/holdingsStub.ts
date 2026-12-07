@@ -1,10 +1,28 @@
-import type { BalancesClient, HoldingsClient } from './accounts/types';
+import type { AccountsPageCalls, BalancesClient, HoldingsClient } from './accounts/types';
 
 const done = () => Promise.resolve({});
 
 /** Test helper: the brokerage calls of a client, for tests that are not about holdings. */
-export const holdingsStub: HoldingsClient & BalancesClient = {
-  balancesPage: { query: () => Promise.resolve({ today: '2026-11-18', accounts: [] }) },
+export const holdingsStub: HoldingsClient &
+  BalancesClient &
+  Pick<AccountsPageCalls, 'accountsSummary'> = {
+  accountsSummary: {
+    query: () =>
+      Promise.resolve({
+        today: '2026-11-18',
+        checkingCents: 0,
+        savingsCents: 0,
+        cashCents: null,
+        brokerageCents: 0,
+        owedCents: 0,
+        statementCount: 0,
+        missingCards: [],
+        netCents: 0,
+      }),
+  },
+  balancesPage: {
+    query: () => Promise.resolve({ today: '2026-11-18', accounts: [], categories: [] }),
+  },
   updateBalance: { mutate: done },
   holdingsPage: {
     query: () => Promise.resolve({ today: '2026-11-18', holdings: [], cashCents: 0 }),

@@ -12,6 +12,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { HouseholdContext } from '../context.js';
 import { accounts } from '../repos/accounts.js';
+import { bankBalances } from '../repos/bankBalances.js';
 import { bills } from '../repos/bills.js';
 import { brokerage } from '../repos/brokerage.js';
 import { cardStatements } from '../repos/cardStatements.js';
@@ -211,6 +212,12 @@ describe('P2-11 the dev seed (spec §10)', () => {
       ['Everyday checking', 114_012],
       ['High-yield savings', 1_842_055],
     ]);
+  });
+
+  it('P4-03: right after seeding, nothing has moved since the balances were entered', async () => {
+    const list = await bankBalances.read(t.db, ctx, '2026-11-18');
+
+    expect(list.map((a) => a.sinceCents)).toEqual([0, 0, 0]);
   });
 
   it('marks Nov 6 received at $3,272.18 and leaves Nov 20 expected', async () => {

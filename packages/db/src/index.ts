@@ -67,3 +67,4 @@ export {
   type SuggestionMove,
 } from './repos/moneyMoves.js';
 export { carryIns, type CarryIn } from './repos/carryIns.js';
+export { bankBalances, type BankBalance, type BalanceUpdate } from './repos/bankBalances.js';
