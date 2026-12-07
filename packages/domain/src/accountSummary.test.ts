@@ -16,6 +16,7 @@ describe('P4-03 the account tiles (spec §6.5, design/Accounts.png)', () => {
         ],
         holdingsCents: 6_617_124,
         brokerageCashCents: 15_445,
+        savingsMovedCents: 51_458,
         cards: [
           card('Cash-back card', 128_417),
           card('Travel card', 96_840),
@@ -28,6 +29,9 @@ describe('P4-03 the account tiles (spec §6.5, design/Accounts.png)', () => {
       savingsCents: 1_842_055,
       cashCents: null,
       brokerageCents: 6_632_569,
+      holdingsCents: 6_617_124,
+      brokerageCashCents: 15_445,
+      savingsMovedCents: 51_458,
       owedCents: 264_000,
       statementCount: 3,
       missingCards: ['Gas card'],
@@ -43,6 +47,7 @@ describe('P4-03 the account tiles (spec §6.5, design/Accounts.png)', () => {
       ],
       holdingsCents: 0,
       brokerageCashCents: 0,
+      savingsMovedCents: 0,
       cards: [card('Paid off', 5_000, 6_000)],
     });
 

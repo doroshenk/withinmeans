@@ -700,6 +700,9 @@ describe('P4-03 the Accounts page: tiles, reconcile and accounts (design/Account
     savingsCents: 1_842_055,
     cashCents: null,
     brokerageCents: 6_632_569,
+    holdingsCents: 6_617_124,
+    brokerageCashCents: 15_445,
+    savingsMovedCents: 51_458,
     owedCents: 264_000,
     statementCount: 3,
     missingCards: ['Gas card'],
@@ -744,7 +747,9 @@ describe('P4-03 the Accounts page: tiles, reconcile and accounts (design/Account
     expect(tiles).toHaveTextContent('Owed on cards−$2,640.00');
     expect(tiles).toHaveTextContent('3 statements · Gas card not entered');
     expect(tiles).toHaveTextContent('Net total$83,246.36');
-    expect(tiles).not.toHaveTextContent('Cash');
+    expect(tiles).toHaveTextContent('+$514.58 moved in November');
+    expect(tiles).toHaveTextContent('$66,171.24 holdings + $154.45 cash');
+    expect(tiles).not.toHaveTextContent('Cash$');
   });
 
   it('A −$14.80 gap offers logging a one-time bill or accepting the new balance', async () => {

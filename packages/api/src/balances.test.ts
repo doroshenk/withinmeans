@@ -251,6 +251,9 @@ describe('P4-03 the account tiles (spec §6.5)', () => {
       statementCount: 1,
       missingCards: ['Gas card'],
       netCents: before.netCents - 96_840,
+      savingsMovedCents: 0,
+      holdingsCents: before.holdingsCents,
+      brokerageCashCents: expect.any(Number),
       brokerageCents: before.brokerageCents,
     });
   });
