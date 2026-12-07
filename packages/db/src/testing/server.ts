@@ -43,3 +43,10 @@ export async function createFileDatabase(
   url.pathname = `/${name}`;
   return url.href;
 }
+
+export function clusterToSweep(
+  _env: Record<string, string | undefined>,
+  _projectName: string,
+): string | undefined {
+  throw new Error('not implemented');
+}

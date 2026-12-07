@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFileDatabase, provideRunServer } from './server.js';
+import { clusterToSweep, createFileDatabase, provideRunServer } from './server.js';
 
 const SERVER = 'postgres://test:test@localhost:5555/test';
 
@@ -32,6 +32,15 @@ describe('#152: one Postgres server for a test run', () => {
       expect(provide).not.toHaveBeenCalled();
     },
   );
+
+  it('#152: only the db project sweeps the DSQL cluster, as before the api project had a setup', () => {
+    const env = { DSQL_ENDPOINT: 'cluster' };
+
+    expect(clusterToSweep(env, 'db')).toBe('cluster');
+    // An api run must not drop the schemas of a conformance run that is under way.
+    expect(clusterToSweep(env, 'api')).toBeUndefined();
+    expect(clusterToSweep({}, 'db')).toBeUndefined();
+  });
 
   it('#152: each test file gets a database of its own, so a sweep cannot reach another file', async () => {
     const execute = vi.fn(async (_url: string, _statement: string) => undefined);
