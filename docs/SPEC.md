@@ -110,7 +110,7 @@ A signed-in login that is in no household (for example one made outside sign-up)
 | 3 | Paychecks | optional | Pay schedules (name, frequency, a recent payday, usual take-home) | Name, take-home > 0, valid date. Show the monthly estimate, "2 months a year have 3 paydays" for biweekly, and the next 3 paydays |
 | 4 | Bill categories | ✓ | Categories (name, color) | At least one; names required and unique (case doesn't count as different) |
 | 5 | Recurring bills | ✓ | Recurring bills (name, estimate, due day 1–28, category, autopay) | Name and estimate > 0. Show the total per month and the share of take-home pay |
-| 6 | Credit cards | optional | Cards (nickname, usual due day, usual payment: full / minimum / varies) | Nickname required. Never collect card numbers |
+| 6 | Credit cards | optional | Cards (nickname, usual due day, usual payment: full / minimum / varies, optional usual statement day) | Nickname required. Never collect card numbers |
 | 7 | Investments | optional | Holdings (ticker, pay frequency, shares, current price) and brokerage cash | Ticker of 1–6 letters; shares is a number |
 | 8 | Where income goes | ✓ | Starting splits from a preset | — |
 | 9 | Review & finish | ✓ | — | Lists each step with Edit, Add now or Finish this; finishing links to the dashboard |
@@ -161,7 +161,7 @@ Bill             id, ym, recurring_bill_id?, name, category_id, due_date,
                  estimate_cents?, actual_cents?, paid_at?, kind(recurring|one_time)
                  -- recurring bills create one Bill per month when the month starts; one-time bills are created directly
 
-CreditCard       id, nickname, due_day, usual_plan(full|min|varies), archived_at
+CreditCard       id, nickname, due_day, usual_plan(full|min|varies), statement_day?, archived_at
 CardStatement    id, card_id, ym, statement_cents, minimum_cents, planned_payment_cents, paid_cents?, paid_at?, due_date?
                  -- no statement row yet = "no balance entered" (shows as missing, not $0)
                  -- due_date falls in month ym; empty = the card's due_day in that month (an unchanged date is stored empty)
@@ -344,7 +344,7 @@ Trend: % of recurring total covered, per month of the year.
 - The planned payment can't be more than the statement balance, and the minimum can't be more than the balance.
 - **Payment due date:** each month's statement has its own. It starts at the card's due day in that month (a shorter month uses its last day) and can be changed to any day of that month, without changing the card or other months. A card with no statement, or a statement saved without a date, uses the card's due day.
 - Mark paid with the amount paid. **Any unpaid amount** (statement minus paid) shows as carried on next month's card row, as "carries $187.43".
-- **Missing statement:** a card past its usual statement day (usually around the 17th) with no row is flagged in This week.
+- **Missing statement:** each card can have a usual statement day (a shorter month uses its last day), set when it's added and changeable on Bills. Left blank it's the 14th. A card with no statement 3 days after that day is flagged in This week.
 
 ### 5.11 Months: start and close
 
@@ -393,7 +393,7 @@ The dashboard (§6.1) and phone Home (§6.15) show **This week**: the items due 
 | Bills you pay yourself | Unpaid and due within 7 days |
 | Autopay bills | Due within 7 days (heads-up) |
 | Card payments | Planned payment's due date (§5.10) within 7 days |
-| Missing card statement | 3 days past the card's usual statement date with no statement row |
+| Missing card statement | 3 days past the card's usual statement date (§5.10) with no statement row: this month's, or before that day, last month's while it is still open |
 | Paycheck not marked received | The day after its expected date |
 | Weekly money moves | Any bucket in the current week with money available |
 | Options expiring | Expiration within 7 days |
@@ -401,6 +401,13 @@ The dashboard (§6.1) and phone Home (§6.15) show **This week**: the items due 
 | Balances out of date | Checking or savings not updated in more than 7 days |
 
 Each item has its action: Mark paid, Mark received, Open, or Enter balance.
+
+- "The next 7 days" is today and the 7 days after it.
+- Overdue unpaid bills, card payments, paychecks and still-open expired options stay on the list, first. What is only missing (a statement, a stale balance) is last.
+- An autopay bill that isn't overdue asks nothing, and isn't counted in "{n} things need you".
+- An item in a month not started has nothing to mark yet, so it offers Open.
+- "Mark paid" records a card's planned payment. "Mark received" asks for the amount and date, starting from the expected amount and today (or the expected date, once past).
+- A view-only member sees the list with Open only.
 
 ### 5.14 Quick Add
 
