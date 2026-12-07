@@ -293,11 +293,12 @@ export function dueSoon(household: HouseholdWeek, today: string): DueItem[] {
   ].sort((a, b) => group(a) - group(b) || (a.date ?? '').localeCompare(b.date ?? ''));
 }
 
-/** "Today", "Overdue", "Fri 20", or "" for something with no day. */
+/** "Today", "Overdue", "Fri 20", "Dec 1" in another month, or "" for something with no day. */
 export function dueWhenText(item: DueItem, today: string): string {
   if (item.overdue) return 'Overdue';
   if (item.date === null) return '';
   if (item.date === today) return 'Today';
+  if (item.date.slice(0, 7) !== today.slice(0, 7)) return formatMonthDay(item.date);
   return `${formatShortDate(item.date).slice(0, 3)} ${Number(item.date.slice(8))}`;
 }
 
