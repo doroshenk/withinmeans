@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { testTarget } from './target.js';
+
 /** A Postgres server that lasts for one test run. */
 export interface PostgresServer {
   url: string;
@@ -11,17 +14,32 @@ declare module 'vitest' {
   }
 }
 
+/**
+ * Starts the run's one server and tells the test files where it is. Returns the teardown, or
+ * nothing when the environment already says where to run.
+ */
 export async function provideRunServer(
-  _env: Record<string, string | undefined>,
-  _provide: (key: 'postgresServerUrl', url: string) => void,
-  _start: () => Promise<PostgresServer>,
+  env: Record<string, string | undefined>,
+  provide: (key: 'postgresServerUrl', url: string) => void,
+  start: () => Promise<PostgresServer>,
 ): Promise<(() => Promise<void>) | undefined> {
-  throw new Error('not implemented');
+  if (testTarget(env).kind !== 'container') return undefined;
+  const server = await start();
+  provide('postgresServerUrl', server.url);
+  return () => server.stop();
 }
 
+/**
+ * Makes a database for one test file on the shared server and returns its URL. A file's schema
+ * sweep only sees its own database, so it cannot drop another file's schemas.
+ */
 export async function createFileDatabase(
-  _serverUrl: string,
-  _execute: (url: string, statement: string) => Promise<void>,
+  serverUrl: string,
+  execute: (url: string, statement: string) => Promise<void>,
 ): Promise<string> {
-  throw new Error('not implemented');
+  const name = `f_${randomUUID().replaceAll('-', '')}`;
+  await execute(serverUrl, `CREATE DATABASE ${name}`);
+  const url = new URL(serverUrl);
+  url.pathname = `/${name}`;
+  return url.href;
 }

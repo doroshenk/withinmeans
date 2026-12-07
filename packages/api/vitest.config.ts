@@ -5,6 +5,8 @@ export default defineConfig({
     name: 'api',
     include: ['src/**/*.test.ts'],
     passWithNoTests: true,
+    // One Postgres container for the run, shared by every test file.
+    globalSetup: ['../db/src/testing/globalSetup.ts'],
     testTimeout: 60_000,
     hookTimeout: 120_000,
     coverage: {

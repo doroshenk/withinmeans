@@ -5,9 +5,9 @@ export default defineConfig({
     name: 'db',
     include: ['src/**/*.test.ts'],
     passWithNoTests: true,
-    // With DSQL_ENDPOINT set (conformance run), clears leftover test schemas first.
+    // Starts the run's one Postgres container (and may pull the image). With DSQL_ENDPOINT set
+    // (conformance run), starts none and clears leftover test schemas instead.
     globalSetup: ['./src/testing/globalSetup.ts'],
-    // First run starts a Postgres container (and may pull the image).
     testTimeout: 60_000,
     hookTimeout: 120_000,
     coverage: {
