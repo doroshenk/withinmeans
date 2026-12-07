@@ -52,10 +52,7 @@ const DATA: ForecastData = {
     bill('HOA dues', '2026-11-25', 11_000),
     bill('Mortgage', '2026-12-01', 185_000, { autopay: true, preview: true }),
   ],
-  cards: [
-    card('Cash-back card', '2026-11-22', 128_417),
-    card('Travel card', '2026-11-26', 96_840),
-  ],
+  cards: [card('Cash-back card', '2026-11-22', 128_417), card('Travel card', '2026-11-26', 96_840)],
   deposits: [pay('2026-11-20'), pay('2026-12-04')],
   move: { week: 3, date: '2026-11-21', amountCents: 5_093 },
   missingCards: ['Gas card'],
@@ -258,6 +255,65 @@ describe('P4-04 the lowest point and the cushion', () => {
     expect(weekForecastLine(run(short), short).title).toBe('Checking runs short this week');
     const after = { ...DATA, ...quiet, bills: [bill('Eighth day', '2026-11-25', 200_000)] };
     expect(weekForecastLine(run(after), after).tone).toBe('good');
+  });
+});
+
+describe('P4-04 on the boundaries', () => {
+  it('treats what is due today as due, not overdue', () => {
+    const { rows } = run({
+      ...quiet,
+      bills: [bill('Preview today', '2026-11-18', 100, { preview: true })],
+      cards: [card('Card today', '2026-11-18', 200)],
+    });
+
+    expect(rows.map((r) => r.detail)).toEqual([
+      'Recurring bill · unpaid',
+      'Planned payment · full balance',
+    ]);
+  });
+
+  it('keeps the first of two equally low days', () => {
+    const forecast = run({
+      ...quiet,
+      bills: [bill('Out', '2026-11-19', 500)],
+      cards: [card('Zero', '2026-11-20', 0)],
+      deposits: [{ kind: 'income', name: 'Back', date: '2026-11-20', amountCents: 500 }],
+      move: { week: 3, date: '2026-11-21', amountCents: 1 },
+    });
+
+    expect(forecast.month).toEqual({ cents: 113_512, date: '2026-11-19' });
+  });
+
+  it('scales the bars to the cushion when it is the larger', () => {
+    const forecast = run({ ...quiet, balanceCents: 50_000, cushionCents: 200_000 });
+
+    expect([forecast.startBarPct, forecast.cushionPct]).toEqual([25, 100]);
+  });
+
+  it('counts the last day of the month as this month', () => {
+    const forecast = run({ ...quiet, bills: [bill('Last day', '2026-11-30', 20_000)] });
+
+    expect(forecast.month).toEqual({ cents: 94_012, date: '2026-11-30' });
+    expect(forecast.endCents).toBe(94_012);
+    expect(forecast.later).toBeNull();
+  });
+
+  it('does not warn about a later balance exactly at the cushion', () => {
+    const data = { ...quiet, bills: [bill('Next month', '2026-12-01', 14_012)] };
+
+    expect(run(data).later).toBeNull();
+  });
+
+  it('calls exactly $0 below the cushion, not short', () => {
+    const data = { ...DATA, ...quiet, balanceCents: 0 };
+
+    expect(forecastVerdict(run(data), data).tone).toBe('low');
+  });
+
+  it('takes a payday today as the next one', () => {
+    expect(nextPayday({ ...DATA, deposits: [pay('2026-11-20'), pay('2026-11-18')] })).toBe(
+      '2026-11-18',
+    );
   });
 });
 

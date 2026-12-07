@@ -1,15 +1,17 @@
-import { formatShortDate } from '@withinmeans/domain';
+import { checkingForecast, formatShortDate, type ForecastData } from '@withinmeans/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { GENERIC_ERROR } from '../auth/errors';
 import { useCan } from '../permissions';
 import { useSavedByQuickAdd } from '../shell/quickAdd/context';
 import { AccountTiles } from './accounts/AccountTiles';
 import { BrokerageHoldings } from './accounts/BrokerageHoldings';
+import { ForecastCard } from './accounts/ForecastCard';
 import type {
   AccountsPageCalls,
   AccountsSummaryData,
   BalancesClient,
   BalancesData,
+  ForecastClient,
   HoldingsClient,
   HoldingsData,
 } from './accounts/types';
@@ -17,29 +19,31 @@ import { UpdateBalanceCard, type Picked } from './accounts/UpdateBalanceCard';
 import { YourAccounts } from './accounts/YourAccounts';
 
 export interface AccountsPageProps {
-  client: HoldingsClient & BalancesClient & AccountsPageCalls;
+  client: HoldingsClient & BalancesClient & AccountsPageCalls & ForecastClient;
 }
 
 interface PageData {
   holdings: HoldingsData;
   balances: BalancesData;
   summary: AccountsSummaryData;
+  forecast: ForecastData;
 }
 
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: PageData };
 
 async function fetchPage(client: AccountsPageProps['client']): Promise<PageData> {
-  const [holdings, balances, summary] = await Promise.all([
+  const [holdings, balances, summary, forecast] = await Promise.all([
     client.holdingsPage.query(),
     client.balancesPage.query(),
     client.accountsSummary.query(),
+    client.forecastPage.query(),
   ]);
-  return { holdings, balances, summary };
+  return { holdings, balances, summary, forecast };
 }
 
 /**
- * Spec §6.5: the Accounts page: the tiles, "Update a balance", the accounts and the brokerage
- * holdings. The checking forecast comes with P4-04.
+ * Spec §6.5: the Accounts page: the tiles, the checking forecast, "Update a balance", the accounts
+ * and the brokerage holdings.
  */
 export function AccountsPage({ client }: AccountsPageProps) {
   const can = useCan();
@@ -87,24 +91,35 @@ export function AccountsPage({ client }: AccountsPageProps) {
       {load.kind === 'error' && <p role="alert">{GENERIC_ERROR}</p>}
       {load.kind === 'ready' && (
         <>
-          <AccountTiles summary={load.data.summary} />
+          <AccountTiles
+            summary={load.data.summary}
+            lowestCents={checkingForecast(load.data.forecast)?.month.cents}
+          />
           <div className="accounts-columns">
-            {can.write && (
-              <UpdateBalanceCard
+            <ForecastCard
+              data={load.data.forecast}
+              client={client}
+              changeable={can.write}
+              reload={reload}
+            />
+            <div className="accounts-side">
+              {can.write && (
+                <UpdateBalanceCard
+                  data={load.data.balances}
+                  client={client}
+                  reload={reload}
+                  picked={picked}
+                />
+              )}
+              <YourAccounts
                 data={load.data.balances}
+                summary={load.data.summary}
                 client={client}
                 reload={reload}
-                picked={picked}
+                changeable={can.write}
+                onUpdate={pick}
               />
-            )}
-            <YourAccounts
-              data={load.data.balances}
-              summary={load.data.summary}
-              client={client}
-              reload={reload}
-              changeable={can.write}
-              onUpdate={pick}
-            />
+            </div>
           </div>
           <div id="holdings">
             <BrokerageHoldings

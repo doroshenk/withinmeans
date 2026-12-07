@@ -35,7 +35,10 @@ describe('P4-02 the header and the year (spec §6.1)', () => {
   it('shows an error when the year cannot be loaded', async () => {
     render(
       <DashboardPage
-        client={{ ...forecastStub, dashboardPage: { query: () => Promise.reject(new Error('no')) } }}
+        client={{
+          ...forecastStub,
+          dashboardPage: { query: () => Promise.reject(new Error('no')) },
+        }}
       />,
     );
 

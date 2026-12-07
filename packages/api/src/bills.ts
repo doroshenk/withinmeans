@@ -86,7 +86,7 @@ const storedBills = async (ctx: Ctx, ym: string): Promise<BillView[]> =>
   }));
 
 /** The recurring bills a month not started will get. */
-async function previewBills(ctx: Ctx, ym: string, date: string): Promise<BillView[]> {
+export async function previewBills(ctx: Ctx, ym: string, date: string): Promise<BillView[]> {
   const rows = await recurringBills.list(ctx.db, ctx.household);
   const autopay = new Set(rows.filter((r) => r.autopay).map((r) => r.id));
   return monthBillPreview(

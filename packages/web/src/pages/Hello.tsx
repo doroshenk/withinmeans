@@ -71,7 +71,7 @@ export function Hello({
             <>
               <h2 className="greeting">{`Hello ${state.me.user?.name ?? 'there'}`}</h2>
               <p>{state.me.household.name}</p>
-              <DashboardPage client={client} />
+              <DashboardPage client={client} onNavigate={onNavigate} />
               {onStartSetup && state.me.household.role !== 'view' && (
                 <button type="button" className="button" onClick={onStartSetup}>
                   Start setting up

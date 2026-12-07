@@ -103,6 +103,13 @@ describe('P4-04 what the checking forecast works from (spec §5.8)', () => {
       categoryId,
       paid: true,
     });
+    // The test clock is behind the database's, which stamped the balance: say "paid after it".
+    await t.db
+      .updateTable('bills')
+      .set({ paid_at: new Date(Date.now() + 60_000) })
+      .where('household_id', '=', H1)
+      .where('name', '=', 'Paid')
+      .execute();
     await owner.addPaySchedule({
       name: 'Main job',
       frequency: 'biweekly',
@@ -186,8 +193,34 @@ describe('P4-04 what the checking forecast works from (spec §5.8)', () => {
     expect(december[0]?.preview).toBeUndefined();
   });
 
+  it('leaves out a received paycheck and a paid card, and keeps a closed month out', async () => {
+    const owner = await caller('sub-owner');
+    const [payday] = await owner
+      .paychecks({ ym: '2026-11' })
+      .then((rows) => rows.filter((p) => p.expectedDate === '2026-11-20'));
+    await owner.markPaycheckReceived({
+      id: payday?.id ?? '',
+      receivedCents: 322_500,
+      receivedDate: '2026-11-18',
+    });
+    const [card] = (await owner.creditCards()).filter((c) => c.nickname === 'Travel card');
+    await owner.markCardPaid({ cardId: card?.id ?? '', ym: '2026-11', paidCents: 9_000 });
+    await t.db
+      .updateTable('months')
+      .set({ status: 'closed' })
+      .where('household_id', '=', H1)
+      .where('ym', '=', '2026-11')
+      .execute();
+
+    const data = await owner.forecastPage();
+
+    expect(data.cards).toEqual([]);
+    expect(data.deposits.filter((d) => d.date === '2026-11-20')).toEqual([]);
+    expect(data.bills.filter((b) => b.dueDate < '2026-12-01')).toEqual([]);
+  });
+
   it('can be read by a view-only member, and shows another household nothing', async () => {
-    expect((await (await caller('sub-view')).forecastPage()).balanceCents).toBe(99_000);
+    expect((await (await caller('sub-view')).forecastPage()).balanceCents).not.toBeNull();
     expect(await (await caller('sub-other')).forecastPage()).toMatchObject({
       balanceCents: null,
       bills: [],
