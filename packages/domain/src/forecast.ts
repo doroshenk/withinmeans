@@ -1,6 +1,13 @@
 import { Temporal } from 'temporal-polyfill';
 import type { BillKind } from './billsPage';
-import { daysInMonth, formatMonthDay, formatShortDate, shiftWeeks, type Week } from './dates';
+import {
+  addMonths,
+  daysInMonth,
+  formatMonthDay,
+  formatShortDate,
+  shiftWeeks,
+  type Week,
+} from './dates';
 import { monthName } from './firstMonth';
 import { incomeMonth, type IncomeData } from './incomePage';
 import { addCents, formatMoney, percentOf, subCents, type Cents } from './money';
@@ -91,7 +98,7 @@ export function forecastEnd(today: string): string {
 export function nextPayday(data: ForecastData): string | null {
   // "YYYY-MM-DD" strings sort in calendar order.
   const [first] = data.deposits
-    .filter((d) => d.kind === 'paycheck' && d.date >= data.today)
+    .filter((d) => d.kind === 'paycheck' && d.received !== true && d.date >= data.today)
     .map((d) => d.date)
     .sort();
   return first ?? null;
@@ -105,29 +112,22 @@ interface Entry {
 }
 
 /**
- * A paycheck still expected counts from today on; one-time income dated today or earlier is already
- * in the balance. A late payday moves a week.
+ * A paycheck still expected counts from today on. One already received, and one-time income, dated
+ * today or earlier is already in the balance. A late payday moves a week.
  */
 function depositEntries(data: ForecastData, late: boolean): Entry[] {
   const payday = late ? nextPayday(data) : null;
   return data.deposits
-    .filter((d) => (d.kind === 'paycheck' ? d.date >= data.today : d.date > data.today))
+    .filter((d) =>
+      d.kind === 'paycheck' && d.received !== true ? d.date >= data.today : d.date > data.today,
+    )
     .map((d) => {
-      if (d.kind === 'income') {
-        return {
-          date: d.date,
-          name: d.name,
-          detail: 'One-time income',
-          amountCents: d.amountCents,
-        };
-      }
-      const isLate = d.date === payday;
-      return {
-        date: isLate ? shiftWeeks(d.date, 1) : d.date,
-        name: `Paycheck · ${d.name}`,
-        detail: isLate ? 'Expected · a week late' : 'Expected',
-        amountCents: d.amountCents,
-      };
+      const entry = { date: d.date, name: d.name, amountCents: d.amountCents };
+      if (d.kind === 'income') return { ...entry, detail: 'One-time income' };
+      const paycheck = { ...entry, name: `Paycheck · ${d.name}` };
+      if (d.received === true) return { ...paycheck, detail: 'Received' };
+      if (d.date !== payday) return { ...paycheck, detail: 'Expected' };
+      return { ...paycheck, date: shiftWeeks(d.date, 1), detail: 'Expected · a week late' };
     });
 }
 
@@ -300,13 +300,23 @@ export function lateLabel(payday: string): string {
 export function forecastNote(
   missingCards: readonly string[],
   today: string,
-  _nextCardsMissing = false,
+  nextCardsMissing = false,
 ): string {
-  const tick = 'The dark tick on each bar is your cushion.';
-  if (missingCards.length === 0) return tick;
-  const one = missingCards.length === 1;
-  const names = new Intl.ListFormat('en-US').format(missingCards);
-  return `${tick} ${names} ${one ? 'has' : 'have'} no ${monthName(today.slice(0, 7))} balance yet, so ${one ? 'it isn’t' : 'they aren’t'} counted.`;
+  const ym = today.slice(0, 7);
+  const notes = ['The dark tick on each bar is your cushion.'];
+  if (missingCards.length > 0) {
+    const one = missingCards.length === 1;
+    const names = new Intl.ListFormat('en-US').format(missingCards);
+    notes.push(
+      `${names} ${one ? 'has' : 'have'} no ${monthName(ym)} balance yet, so ${one ? 'it isn’t' : 'they aren’t'} counted.`,
+    );
+  }
+  if (nextCardsMissing) {
+    notes.push(
+      `Card payments in ${monthName(addMonths(ym, 1))} without a balance yet aren’t counted.`,
+    );
+  }
+  return notes.join(' ');
 }
 
 /**

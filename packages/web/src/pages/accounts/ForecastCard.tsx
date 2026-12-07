@@ -158,7 +158,7 @@ export function ForecastCard(props: ForecastCardProps) {
           ))}
         </tbody>
       </table>
-      <p className="help">{forecastNote(data.missingCards, data.today)}</p>
+      <p className="help">{forecastNote(data.missingCards, data.today, data.nextCardsMissing)}</p>
     </section>
   );
 }

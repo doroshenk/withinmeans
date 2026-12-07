@@ -41,6 +41,12 @@ async function fetchPage(client: AccountsPageProps['client']): Promise<PageData>
   return { holdings, balances, summary, forecast };
 }
 
+/** The primary checking account's name, when it is not the only checking account. */
+function namedPrimary({ accounts }: BalancesData): string | undefined {
+  const checking = accounts.filter((a) => a.type === 'checking');
+  return checking.length > 1 ? checking.find((a) => a.isPrimaryChecking)?.name : undefined;
+}
+
 /**
  * Spec §6.5: the Accounts page: the tiles, the checking forecast, "Update a balance", the accounts
  * and the brokerage holdings.
@@ -94,6 +100,7 @@ export function AccountsPage({ client }: AccountsPageProps) {
           <AccountTiles
             summary={load.data.summary}
             lowestCents={checkingForecast(load.data.forecast)?.month.cents}
+            primaryName={namedPrimary(load.data.balances)}
           />
           <div className="accounts-columns">
             <ForecastCard

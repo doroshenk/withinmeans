@@ -3,6 +3,7 @@ import {
   addCents,
   addMonths,
   billAmountCents,
+  forecastEnd,
   plannedCheckingMove,
   type ForecastData,
 } from '@withinmeans/domain';
@@ -21,8 +22,8 @@ type Statuses = ReadonlyMap<string, 'open' | 'closed'>;
 type Window = readonly [string, string];
 
 /**
- * The unpaid bills: those of every month still open up to next month, and a preview of this month
- * or next if it is not started.
+ * The unpaid bills of every month up to next month that isn't closed (a month not started can
+ * already hold one-time bills), and the recurring bills a month not started will get.
  */
 async function unpaidBills(
   ctx: Ctx,
@@ -31,11 +32,14 @@ async function unpaidBills(
   today: string,
 ): Promise<ForecastData['bills']> {
   const [, next] = window;
+  const unstarted = window.filter((ym) => !statuses.has(ym));
   const open = [...statuses].flatMap(([ym, status]) =>
     status === 'open' && ym <= next ? [ym] : [],
   );
   const stored = (
-    await Promise.all(open.map((ym) => bills.listForMonth(ctx.db, ctx.household, ym)))
+    await Promise.all(
+      [...open, ...unstarted].map((ym) => bills.listForMonth(ctx.db, ctx.household, ym)),
+    )
   )
     .flat()
     .filter((b) => b.paid_at === null)
@@ -49,7 +53,6 @@ async function unpaidBills(
       kind: b.kind,
       autopay: b.autopay,
     }));
-  const unstarted = window.filter((ym) => !statuses.has(ym));
   const preview = (await Promise.all(unstarted.map((ym) => previewBills(ctx, ym, today))))
     .flat()
     .map((b) => ({
@@ -63,7 +66,10 @@ async function unpaidBills(
   return [...stored, ...preview];
 }
 
-/** Paychecks not received yet and one-time income, where they go into primary checking. */
+/**
+ * Paychecks not received yet (or received with a date still to come) and one-time income, where
+ * they go into primary checking.
+ */
 async function checkingDeposits(
   ctx: Ctx,
   statuses: Statuses,
@@ -81,13 +87,18 @@ async function checkingDeposits(
   return [
     ...paychecks
       .flat()
-      .filter((p) => p.receivedCents === null && paying.has(p.scheduleId))
-      .map((p) => ({
-        kind: 'paycheck' as const,
-        name: p.scheduleName,
-        date: p.expectedDate,
-        amountCents: p.expectedCents,
-      })),
+      .filter((p) => paying.has(p.scheduleId))
+      .flatMap((p) => {
+        const paycheck = { kind: 'paycheck' as const, name: p.scheduleName };
+        if (p.receivedDate === null || p.receivedCents === null) {
+          return [{ ...paycheck, date: p.expectedDate, amountCents: p.expectedCents }];
+        }
+        // The expected balance leaves out money dated ahead, so it is still to come.
+        if (p.receivedDate <= today) return [];
+        return [
+          { ...paycheck, date: p.receivedDate, amountCents: p.receivedCents, received: true },
+        ];
+      }),
     ...income
       .flat()
       .filter((i) => into(i.account_id))
@@ -98,6 +109,43 @@ async function checkingDeposits(
         amountCents: Number(i.amount_cents),
       })),
   ];
+}
+
+/**
+ * The card statements still to be paid: this month's and next month's, and last month's while the
+ * card has no newer one (a newer balance includes what was carried).
+ */
+async function cardsToPay(
+  ctx: Ctx,
+  today: string,
+  window: Window,
+): Promise<Pick<ForecastData, 'cards' | 'missingCards' | 'nextCardsMissing'>> {
+  const [last, current, next] = await Promise.all([
+    monthCards(ctx, addMonths(window[0], -1)),
+    monthCards(ctx, window[0]),
+    monthCards(ctx, window[1]),
+  ]);
+  const entered = new Set(
+    [...current, ...next].flatMap((row) => (row.statement === null ? [] : [row.cardId])),
+  );
+  const carried = last.filter((row) => !entered.has(row.cardId));
+  const end = forecastEnd(today);
+  return {
+    cards: [...carried, ...current, ...next].flatMap((row) =>
+      row.statement === null || row.statement.paidCents !== null
+        ? []
+        : [
+            {
+              name: row.nickname,
+              dueDate: row.dueDate,
+              plannedCents: row.statement.plannedPaymentCents,
+              statementCents: row.statement.statementCents,
+            },
+          ],
+    ),
+    missingCards: current.filter((row) => row.statement === null).map((row) => row.nickname),
+    nextCardsMissing: next.some((row) => row.statement === null && row.dueDate <= end),
+  };
 }
 
 /**
@@ -130,11 +178,10 @@ export async function forecastPage(ctx: Ctx): Promise<ForecastData> {
     };
   }
   const statuses: Statuses = new Map(stored.map((m) => [m.ym, m.status]));
-  const [unpaid, deposits, thisCards, nextCards, income] = await Promise.all([
+  const [unpaid, deposits, cards, income] = await Promise.all([
     unpaidBills(ctx, statuses, window, today),
     checkingDeposits(ctx, statuses, window, today, checking.id),
-    monthCards(ctx, window[0]),
-    monthCards(ctx, window[1]),
+    cardsToPay(ctx, today, window),
     incomePage(ctx, ym),
   ]);
   return {
@@ -142,21 +189,8 @@ export async function forecastPage(ctx: Ctx): Promise<ForecastData> {
     balanceCents: addCents(checking.balanceCents, checking.sinceCents),
     cushionCents,
     bills: unpaid,
-    cards: [...thisCards, ...nextCards].flatMap((row) =>
-      row.statement === null || row.statement.paidCents !== null
-        ? []
-        : [
-            {
-              name: row.nickname,
-              dueDate: row.dueDate,
-              plannedCents: row.statement.plannedPaymentCents,
-              statementCents: row.statement.statementCents,
-            },
-          ],
-    ),
     deposits,
-    nextCardsMissing: false,
+    ...cards,
     move: plannedCheckingMove(income),
-    missingCards: thisCards.filter((row) => row.statement === null).map((row) => row.nickname),
   };
 }
