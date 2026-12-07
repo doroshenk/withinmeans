@@ -1,7 +1,7 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import type { TestProject } from 'vitest/node';
 import { createDsqlDb } from '../dsql.js';
-import { provideRunServer, type PostgresServer } from './server.js';
+import { clusterToSweep, provideRunServer, type PostgresServer } from './server.js';
 import { sweepTestSchemas } from './sweep.js';
 
 /**
@@ -41,7 +41,7 @@ async function sweepCluster(endpoint: string): Promise<void> {
 export default async function setup(
   project: TestProject,
 ): Promise<(() => Promise<void>) | undefined> {
-  const endpoint = process.env['DSQL_ENDPOINT'];
+  const endpoint = clusterToSweep(process.env, project.name);
   if (endpoint) await sweepCluster(endpoint);
   return provideRunServer(process.env, (key, url) => project.provide(key, url), startContainer);
 }

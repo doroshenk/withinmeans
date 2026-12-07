@@ -44,9 +44,14 @@ export async function createFileDatabase(
   return url.href;
 }
 
+/**
+ * The DSQL cluster to clear of leftover schemas before the run, if any. Only the db project does
+ * it (the conformance run): a sweep drops the schemas of any run under way on the cluster.
+ */
 export function clusterToSweep(
-  _env: Record<string, string | undefined>,
-  _projectName: string,
+  env: Record<string, string | undefined>,
+  projectName: string,
 ): string | undefined {
-  throw new Error('not implemented');
+  const target = testTarget(env);
+  return target.kind === 'dsql' && projectName === 'db' ? target.endpoint : undefined;
 }
