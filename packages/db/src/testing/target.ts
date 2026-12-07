@@ -7,3 +7,7 @@ export function testTarget(env: Record<string, string | undefined>): TestTarget 
   if (env['TEST_DATABASE_URL']) return { kind: 'url', url: env['TEST_DATABASE_URL'] };
   return { kind: 'container' };
 }
+
+export function testTimeoutMs(_env: Record<string, string | undefined>): number {
+  throw new Error('not implemented');
+}
