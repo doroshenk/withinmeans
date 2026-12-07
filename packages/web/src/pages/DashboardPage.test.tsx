@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
 import { DashboardPage } from './DashboardPage';
 import { dashboard2026, dashboard2027 } from './dashboardFixture';
+import { forecastStub } from './forecastStub';
 
 function open(role: Role = 'owner', base: DashboardData = dashboard2026) {
   const query = vi.fn((input: { year?: number }): Promise<DashboardData> => {
@@ -13,7 +14,7 @@ function open(role: Role = 'owner', base: DashboardData = dashboard2026) {
   });
   render(
     <RoleProvider role={role}>
-      <DashboardPage client={{ dashboardPage: { query } }} />
+      <DashboardPage client={{ ...forecastStub, dashboardPage: { query } }} />
     </RoleProvider>,
   );
   return { query, user: userEvent.setup() };
@@ -34,7 +35,7 @@ describe('P4-02 the header and the year (spec §6.1)', () => {
   it('shows an error when the year cannot be loaded', async () => {
     render(
       <DashboardPage
-        client={{ dashboardPage: { query: () => Promise.reject(new Error('no')) } }}
+        client={{ ...forecastStub, dashboardPage: { query: () => Promise.reject(new Error('no')) } }}
       />,
     );
 

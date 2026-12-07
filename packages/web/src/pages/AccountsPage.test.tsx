@@ -7,6 +7,7 @@ import type {
   AccountsPageCalls,
   BalancesClient,
   BalancesData,
+  ForecastClient,
   HoldingsClient,
   HoldingsData,
   HoldingView,
@@ -57,8 +58,10 @@ function fakeClient(initial: HoldingsData = SEEDED, options: { fail?: boolean } 
   };
   const settle = <T,>(value: T) =>
     options.fail === true ? Promise.reject(new Error('boom')) : Promise.resolve(value);
-  const client: HoldingsClient & BalancesClient & AccountsPageCalls = {
+  const client: HoldingsClient & BalancesClient & AccountsPageCalls & ForecastClient = {
     accountsSummary: holdingsStub.accountsSummary,
+    forecastPage: holdingsStub.forecastPage,
+    setCushion: holdingsStub.setCushion,
     addAccount: accountsStub.addAccount,
     balancesPage: holdingsStub.balancesPage,
     updateBalance: holdingsStub.updateBalance,

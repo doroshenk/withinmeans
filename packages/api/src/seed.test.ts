@@ -4,6 +4,9 @@ import {
   billsCovered,
   billsMonthSummary,
   cardCashflow,
+  checkingForecast,
+  forecastVerdict,
+  laterText,
   incomeMonth,
   kept,
   moneyIn,
@@ -175,5 +178,21 @@ describe('P3-12 seeded data reproduces T4–T10 through the real API (spec §10)
     const { income, splits } = incomeMonth(await incomePage());
 
     expect(plannedCheckingCents(income, splits)).toBe(39_657);
+  });
+});
+
+describe('P4-04 the seeded checking forecast (spec §5.8)', () => {
+  it('is lowest today at $1,072.12, $72.12 above the cushion, and warns about Dec 1', async () => {
+    const data = await (await seededOwner()).forecastPage();
+    const forecast = checkingForecast(data);
+    if (forecast === null) throw new Error('No forecast');
+
+    // The seed's Store card payment on Nov 30 is the $200 the design does not have.
+    expect(forecastVerdict(forecast, data).text).toBe(
+      'Lowest $1,072.12 today · $72.12 above your $1,000 cushion. Ends the month at $1,604.48.',
+    );
+    expect(forecast.later && laterText(forecast.later)).toBe(
+      'Below your cushion on Tue, Dec 1: −$245.52',
+    );
   });
 });

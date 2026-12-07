@@ -1,5 +1,7 @@
 import type { DashboardData } from '@withinmeans/domain';
+import type { ForecastClient } from './accounts/types';
 import type { DashboardClient } from './dashboard/types';
+import { forecastStub } from './forecastStub';
 
 export const emptyDashboard: DashboardData = {
   today: '2026-11-18',
@@ -19,6 +21,7 @@ export const emptyDashboard: DashboardData = {
 };
 
 /** Test helper: the Dashboard call of a client, for tests that are not about the Dashboard. */
-export const dashboardStub: DashboardClient = {
+export const dashboardStub: DashboardClient & Pick<ForecastClient, 'forecastPage'> = {
+  forecastPage: forecastStub.forecastPage,
   dashboardPage: { query: () => Promise.resolve(emptyDashboard) },
 };
