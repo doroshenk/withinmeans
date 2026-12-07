@@ -122,6 +122,20 @@ export async function replaceExpectedPaychecks(
   await insertExpected(trx, ctx, added);
 }
 
+/**
+ * A deploy runs this code before migration 0016 adds `received_at`. Until it has, `run` is done
+ * again without the column, which only orders a paycheck against a balance entered the same day.
+ */
+async function withReceivedAt(run: (stamp: boolean) => Promise<void>): Promise<void> {
+  try {
+    await run(true);
+  } catch (error) {
+    // 42703: undefined column. The failed transaction changed nothing.
+    if ((error as { code?: unknown }).code !== '42703') throw error;
+    await run(false);
+  }
+}
+
 export const paychecks = {
   /** The paychecks expected in month `ym`, by date. */
   async listForMonth(db: Database, ctx: HouseholdContext, ym: string): Promise<Paycheck[]> {
@@ -150,41 +164,47 @@ export const paychecks = {
   ): Promise<void> {
     assertCanWrite(ctx);
     assertDate(today);
-    await inTransaction(db, async (trx) => {
-      await lockHouseholdMonths(trx, ctx);
-      const paycheck = await trx
-        .selectFrom('paychecks')
-        .select(['schedule_id', 'expected_date'])
-        .where('id', '=', id)
-        .where('household_id', '=', ctx.householdId)
-        .executeTakeFirst();
-      if (paycheck === undefined) throw new NotFound('Paycheck not found');
-      await assertMonthNotClosed(trx, ctx, paycheck.expected_date.slice(0, 7));
-      const schedule = await trx
-        .selectFrom('pay_schedules')
-        .selectAll()
-        .where('id', '=', paycheck.schedule_id)
-        .where('household_id', '=', ctx.householdId)
-        .executeTakeFirstOrThrow();
-      if (schedule.ended_on !== null && paycheck.expected_date > schedule.ended_on) {
+    await withReceivedAt((stamp) =>
+      inTransaction(db, async (trx) => {
+        await lockHouseholdMonths(trx, ctx);
+        const paycheck = await trx
+          .selectFrom('paychecks')
+          .select(['schedule_id', 'expected_date'])
+          .where('id', '=', id)
+          .where('household_id', '=', ctx.householdId)
+          .executeTakeFirst();
+        if (paycheck === undefined) throw new NotFound('Paycheck not found');
+        await assertMonthNotClosed(trx, ctx, paycheck.expected_date.slice(0, 7));
+        const schedule = await trx
+          .selectFrom('pay_schedules')
+          .selectAll()
+          .where('id', '=', paycheck.schedule_id)
+          .where('household_id', '=', ctx.householdId)
+          .executeTakeFirstOrThrow();
+        if (schedule.ended_on !== null && paycheck.expected_date > schedule.ended_on) {
+          await trx
+            .deleteFrom('paychecks')
+            .where('id', '=', id)
+            .where('household_id', '=', ctx.householdId)
+            .execute();
+          return;
+        }
         await trx
-          .deleteFrom('paychecks')
+          .updateTable('paychecks')
+          .set({
+            received_cents: null,
+            received_date: null,
+            ...(stamp && { received_at: null }),
+          })
           .where('id', '=', id)
           .where('household_id', '=', ctx.householdId)
           .execute();
-        return;
-      }
-      await trx
-        .updateTable('paychecks')
-        .set({ received_cents: null, received_date: null, received_at: null })
-        .where('id', '=', id)
-        .where('household_id', '=', ctx.householdId)
-        .execute();
-      if (schedule.ended_on !== null) return;
-      for (const ym of await openYms(trx, ctx)) {
-        await replaceExpectedPaychecks(trx, ctx, ym, schedule, today);
-      }
-    });
+        if (schedule.ended_on !== null) return;
+        for (const ym of await openYms(trx, ctx)) {
+          await replaceExpectedPaychecks(trx, ctx, ym, schedule, today);
+        }
+      }),
+    );
   },
 
   /** A schedule's received paychecks, the latest received first. */
@@ -217,28 +237,33 @@ export const paychecks = {
     assertCents(received.receivedCents);
     if (received.receivedCents <= 0) throw new InvalidInput('the amount must be more than zero');
     assertDate(received.receivedDate);
-    await inTransaction(db, async (trx) => {
-      // Stopping a schedule deletes paychecks, so the two take turns.
-      await lockHouseholdMonths(trx, ctx);
-      const paycheck = await trx
-        .selectFrom('paychecks')
-        .select('expected_date')
-        .where('id', '=', id)
-        .where('household_id', '=', ctx.householdId)
-        .executeTakeFirst();
-      if (paycheck === undefined) throw new NotFound('Paycheck not found');
-      await assertMonthNotClosed(trx, ctx, paycheck.expected_date.slice(0, 7));
-      await trx
-        .updateTable('paychecks')
-        .set({
-          received_cents: received.receivedCents,
-          received_date: received.receivedDate,
-          // Correcting it does not move when it was first marked.
-          received_at: sql<Date>`coalesce(received_at, now())`,
-        })
-        .where('id', '=', id)
-        .where('household_id', '=', ctx.householdId)
-        .execute();
-    });
+    await withReceivedAt((stamp) =>
+      inTransaction(db, async (trx) => {
+        // Stopping a schedule deletes paychecks, so the two take turns.
+        await lockHouseholdMonths(trx, ctx);
+        const paycheck = await trx
+          .selectFrom('paychecks')
+          .select('expected_date')
+          .where('id', '=', id)
+          .where('household_id', '=', ctx.householdId)
+          .executeTakeFirst();
+        if (paycheck === undefined) throw new NotFound('Paycheck not found');
+        await assertMonthNotClosed(trx, ctx, paycheck.expected_date.slice(0, 7));
+        await trx
+          .updateTable('paychecks')
+          .set({
+            received_cents: received.receivedCents,
+            received_date: received.receivedDate,
+            // Stamped when first marked: correcting it does not move that, and one marked before
+            // the column existed keeps none. SET reads the row as it was.
+            ...(stamp && {
+              received_at: sql<Date>`case when received_cents is null then now() else received_at end`,
+            }),
+          })
+          .where('id', '=', id)
+          .where('household_id', '=', ctx.householdId)
+          .execute();
+      }),
+    );
   },
 };

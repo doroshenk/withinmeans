@@ -470,7 +470,12 @@ export function AccountPanel({ quickAdd, saving, problem, onProblem, onSave }: P
                   name: `${account.name} balance`,
                   amountCents: input.balanceCents,
                   date: input.date,
-                  save: () => client.updateBalance.mutate(input),
+                  // A refused difference means the figures moved: show the current ones.
+                  save: () =>
+                    client.updateBalance.mutate(input).catch((error: unknown) => {
+                      lists.reload();
+                      throw error;
+                    }),
                 })
               }
             />

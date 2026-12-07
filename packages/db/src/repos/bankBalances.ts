@@ -3,6 +3,8 @@ import {
   flowsSinceCents,
   gapChoice,
   gapEntryName,
+  MAX_BILL_CENTS,
+  MAX_OTHER_INCOME_CENTS,
   reconcile,
 } from '@withinmeans/domain';
 import { sql, type Transaction } from 'kysely';
@@ -132,12 +134,10 @@ async function records(
         .onRef('pay_schedules.id', '=', 'paychecks.schedule_id')
         .onRef('pay_schedules.household_id', '=', 'paychecks.household_id'),
     )
-    .select([
-      'pay_schedules.account_id',
-      'paychecks.received_cents',
-      'paychecks.received_date',
-      'paychecks.received_at',
-    ])
+    // Every column rather than naming `received_at`: a deploy runs this before the migration
+    // that adds it.
+    .selectAll('paychecks')
+    .select('pay_schedules.account_id')
     .where('paychecks.household_id', '=', ctx.householdId)
     .where('paychecks.received_date', '>=', from)
     .execute();
@@ -222,6 +222,10 @@ async function logGap(
   }
   const choice = gapChoice(gapCents, account.isPrimaryChecking);
   if (choice === null) throw new InvalidInput('there is nothing to log for this account');
+  const limitCents = choice === 'bill' ? MAX_BILL_CENTS : MAX_OTHER_INCOME_CENTS;
+  if (Math.abs(gapCents) > limitCents) {
+    throw new InvalidInput('the difference is too large to log: check the balance');
+  }
   const ym = today.slice(0, 7);
   const name = gapEntryName(account.name);
   if (choice === 'income') {
