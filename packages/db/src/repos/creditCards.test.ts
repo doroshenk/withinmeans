@@ -75,6 +75,7 @@ describe('P2-07 credit card schema', () => {
       'household_id',
       'id',
       'nickname',
+      'statement_day',
       'usual_plan',
     ]);
     expect(columns('card_statements')).toEqual([
@@ -329,5 +330,39 @@ describe('P2-14 saving a balance on a database without the due date yet', () => 
     await cardStatements.save(t.db, A.ctx(), entry({ dueDate: usualDate }), LATER);
 
     expect((await saved())?.due_date).toBe(usualDate);
+  });
+});
+
+describe('P4-05 a card’s usual statement day', () => {
+  const dayOf = async (id: string) =>
+    (await creditCards.list(t.db, A.ctx())).find((c) => c.id === id)?.statement_day;
+
+  it('is kept with a new card, or left empty', async () => {
+    const given = await creditCards.create(t.db, A.ctx(), newCard({ statementDay: 20 }));
+    const blank = await creditCards.create(t.db, A.ctx(), newCard({ nickname: 'Blank' }));
+
+    expect(await dayOf(given.id)).toBe(20);
+    expect(await dayOf(blank.id)).toBeNull();
+  });
+
+  it('can be set and cleared on a card', async () => {
+    await creditCards.setStatementDay(t.db, A.ctx(), A.cardId, 31);
+    expect(await dayOf(A.cardId)).toBe(31);
+
+    await creditCards.setStatementDay(t.db, A.ctx(), A.cardId, null);
+    expect(await dayOf(A.cardId)).toBeNull();
+  });
+
+  it.each([0, 32, 1.5])('refuses %s as a day', async (day) => {
+    await expect(creditCards.setStatementDay(t.db, A.ctx(), A.cardId, day)).rejects.toThrow(
+      InvalidInput,
+    );
+    await expect(creditCards.create(t.db, A.ctx(), newCard({ statementDay: day }))).rejects.toThrow(
+      InvalidInput,
+    );
+  });
+
+  it('cannot touch another household’s card', async () => {
+    await expect(creditCards.setStatementDay(t.db, A.ctx(), B.cardId, 5)).rejects.toThrow(NotFound);
   });
 });

@@ -50,6 +50,7 @@ const WRITE_PROCEDURES = [
   'removeBill',
   'addCreditCard',
   'removeCreditCard',
+  'setCardStatementDay',
   'saveCardStatement',
   'markCardPaid',
   'unmarkCardPaid',

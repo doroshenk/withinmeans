@@ -8,10 +8,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GENERIC_ERROR } from '../auth/errors';
 import type { Route } from '../shell/Shell';
 import { MoneyChart, TypeChart, WhereItWent } from './dashboard/Charts';
-import { ForecastLine } from './dashboard/ForecastLine';
 import { MonthView } from './dashboard/MonthView';
 import { CoveredCard, MonthTable } from './dashboard/Tables';
-import type { DashboardClient } from './dashboard/types';
+import { ThisWeek } from './dashboard/ThisWeek';
+import type { DashboardClient, WeekData } from './dashboard/types';
 import { VerdictBanner, YearHeader, YearTiles } from './dashboard/YearParts';
 
 export interface DashboardPageProps {
@@ -29,13 +29,17 @@ type Load =
 export function DashboardPage({ client, onNavigate = () => {} }: DashboardPageProps) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [selected, setSelected] = useState<string | null>(null);
-  const [forecast, setForecast] = useState<ForecastData | null>(null);
+  /** Undefined while loading; null when it could not be loaded. */
+  const [forecast, setForecast] = useState<ForecastData | null | undefined>(undefined);
   /** Counts the loads, so that only the latest one's answer is shown. */
   const latest = useRef(0);
+  /** The year last asked for; undefined for this year. */
+  const asked = useRef<number | undefined>(undefined);
 
   const fetchYear = useCallback(
     (year: number | undefined) => {
       const mine = ++latest.current;
+      asked.current = year;
       setLoad((now) => (now.kind === 'ready' ? { ...now, pending: true } : { kind: 'loading' }));
       client.dashboardPage.query(year === undefined ? {} : { year }).then(
         (data) => {
@@ -51,16 +55,38 @@ export function DashboardPage({ client, onNavigate = () => {} }: DashboardPagePr
 
   useEffect(() => fetchYear(undefined), [fetchYear]);
 
+  /** Undefined while loading; null when it could not be loaded. */
+  const [week, setWeek] = useState<WeekData | null | undefined>(undefined);
+
   // The forecast line is an extra: without it, the rest of the page still shows.
   useEffect(() => {
     let cancelled = false;
     client.forecastPage.query().then(
       (data) => !cancelled && setForecast(data),
-      () => {},
+      () => !cancelled && setForecast(null),
+    );
+    client.weekPage.query().then(
+      (data) => !cancelled && setWeek(data),
+      () => !cancelled && setWeek(null),
     );
     return () => {
       cancelled = true;
     };
+  }, [client]);
+
+  /** After something on This week is marked: the list, the forecast and the year all change. */
+  const reload = useCallback(async () => {
+    const mine = ++latest.current;
+    const year = asked.current;
+    const [nextWeek, nextForecast, nextYear] = await Promise.all([
+      client.weekPage.query(),
+      client.forecastPage.query().catch(() => null),
+      client.dashboardPage.query(year === undefined ? {} : { year }),
+    ]);
+    setWeek(nextWeek);
+    setForecast(nextForecast);
+    // Another year may have been asked for meanwhile; the month picked stays picked.
+    if (mine === latest.current) setLoad({ kind: 'ready', data: nextYear, pending: false });
   }, [client]);
 
   const data = load.kind === 'ready' ? load.data : undefined;
@@ -87,8 +113,14 @@ export function DashboardPage({ client, onNavigate = () => {} }: DashboardPagePr
       ) : (
         <>
           <VerdictBanner year={year} />
-          {forecast !== null && data.year === Number(data.today.slice(0, 4)) && (
-            <ForecastLine data={forecast} onNavigate={onNavigate} />
+          {week !== undefined && data.year === Number(data.today.slice(0, 4)) && (
+            <ThisWeek
+              week={week}
+              forecast={forecast}
+              client={client}
+              onNavigate={onNavigate}
+              reload={reload}
+            />
           )}
           <YearTiles year={year} />
           <MonthView year={year} month={month} onSelect={setSelected} />

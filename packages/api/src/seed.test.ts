@@ -5,6 +5,7 @@ import {
   billsMonthSummary,
   cardCashflow,
   checkingForecast,
+  dueSoon,
   forecastVerdict,
   laterText,
   incomeMonth,
@@ -194,5 +195,32 @@ describe('P4-04 the seeded checking forecast (spec §5.8)', () => {
     expect(forecast.later && laterText(forecast.later)).toBe(
       'Below your cushion on Tue, Dec 1: −$245.52',
     );
+  });
+});
+
+describe('P4-05 the seeded This week (spec §5.13)', () => {
+  it('has the Nov 20 paycheck, the bills due Nov 18–25 and the missing Gas statement', async () => {
+    const owner = await seededOwner();
+    const [week, forecast] = await Promise.all([owner.weekPage(), owner.forecastPage()]);
+
+    const items = dueSoon({ ...week, forecast }, week.today);
+
+    const of = (kind: string) => items.filter((i) => i.kind === kind);
+    expect(of('paycheck').map((i) => [i.title, i.date])).toEqual([
+      ['Paycheck · Main job', '2026-11-20'],
+    ]);
+    expect(of('bill').map((i) => [i.title, i.date])).toEqual([
+      ['Water & sewer', '2026-11-18'],
+      ['CD contribution · 1', '2026-11-20'],
+      ['CD contribution · 2', '2026-11-20'],
+      ['Lawn supplies', '2026-11-21'],
+      ['Tire rotation', '2026-11-24'],
+      ['HOA dues', '2026-11-25'],
+    ]);
+    expect(of('card').map((i) => i.title)).toEqual(['Cash-back card payment']);
+    expect(of('statement').map((i) => i.title)).toEqual(['Gas card statement']);
+    expect(of('moves')).toMatchObject([{ title: 'Week 3 money moves', amountCents: 27_714 }]);
+    expect(of('cushion')).toMatchObject([{ date: '2026-12-01' }]);
+    expect(of('balances')).toEqual([]);
   });
 });

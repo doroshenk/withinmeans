@@ -93,6 +93,7 @@ export interface CreditCardsTable {
   /** 1 to 31. */
   due_day: number;
   usual_plan: 'full' | 'min' | 'varies';
+  statement_day: ColumnType<number | null, number | null | undefined, number | null>;
   archived_at: Date | null;
   created_at: Generated<Date>;
 }

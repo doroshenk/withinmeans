@@ -4,6 +4,7 @@ import type { CardMonth } from './cashflow';
 import { addMonths, daysInMonth, formatMonthDay, type YearMonth } from './dates';
 import { monthName } from './firstMonth';
 import { formatMoney, subCents, type Cents } from './money';
+import { ordinal } from './recurringBills';
 
 export const USUAL_PLANS = ['full', 'min', 'varies'] as const;
 export type UsualPlan = (typeof USUAL_PLANS)[number];
@@ -24,6 +25,8 @@ export interface CreditCardItem {
   dueDay: number;
   usualPlan: UsualPlan;
   archived: boolean;
+  /** The day the statement usually arrives, if the user said. */
+  statementDay?: number | null;
 }
 
 export interface StatementAmounts {
@@ -45,6 +48,7 @@ export type StatementItem = StatementAmounts & {
 export interface CardRow {
   cardId: string;
   nickname: string;
+  statementDay?: number;
   dueDay: number;
   /** "YYYY-MM-DD": this month's statement's date, else the card's due day. */
   dueDate: string;
@@ -61,6 +65,7 @@ export interface CardRow {
 export interface CardDraft {
   nickname: string;
   dueDayText: string;
+  statementDayText?: string;
 }
 
 export interface StatementDraft {
@@ -77,6 +82,8 @@ export interface StatementDraft {
 export const MAX_CARD_CENTS = 10_000_000_000;
 export const MAX_NICKNAME_LENGTH = 40;
 export const MAX_CARD_DUE_DAY = 31;
+/** The statement day of a card whose own is not given (design/Main.png: "by the 17th"). */
+export const DEFAULT_STATEMENT_DAY = 14;
 /** A nickname with this many digits looks like a card or account number. */
 const NUMBER_LIKE_DIGITS = 8;
 
@@ -180,6 +187,7 @@ export function cardMonthRows(
         dueDate: current?.dueDate ?? cardDueDate(ym, card.dueDay),
         usualPlan: card.usualPlan,
         archived: card.archived,
+        ...(card.statementDay != null && { statementDay: card.statementDay }),
         statement:
           current === undefined
             ? null
@@ -267,7 +275,11 @@ export function setupCardsError(cardCount: number): string | undefined {
 export function cardDraftError(draft: CardDraft): string | undefined {
   const day = draft.dueDayText.trim();
   const badDay = !/^\d{1,2}$/.test(day) || Number(day) < 1 || Number(day) > MAX_CARD_DUE_DAY;
-  return nicknameError(draft.nickname) ?? (badDay ? 'Pick a due day from 1 to 31.' : undefined);
+  return (
+    nicknameError(draft.nickname) ??
+    (badDay ? 'Pick a due day from 1 to 31.' : undefined) ??
+    statementDayDraftError(draft.statementDayText ?? '')
+  );
 }
 
 /** What is wrong with the balance form, if anything. */
@@ -310,6 +322,8 @@ const ym = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const id = z.uuid();
 const cents = z.number().int().min(0).max(MAX_CARD_CENTS);
 
+const statementDay = z.number().int().min(1).max(MAX_CARD_DUE_DAY);
+
 export const addCreditCardInput = z.object({
   nickname: z
     .string()
@@ -320,6 +334,7 @@ export const addCreditCardInput = z.object({
     }),
   dueDay: z.number().int().min(1).max(MAX_CARD_DUE_DAY),
   usualPlan: z.enum(USUAL_PLANS),
+  statementDay: statementDay.optional(),
 });
 export const removeCreditCardInput = z.object({ id });
 export const saveCardStatementInput = z
@@ -341,3 +356,20 @@ export const saveCardStatementInput = z
   });
 export const markCardPaidInput = z.object({ cardId: id, ym, paidCents: cents });
 export const unmarkCardPaidInput = z.object({ cardId: id, ym });
+
+export const setStatementDayInput = z.object({
+  id: z.uuid(),
+  statementDay: statementDay.nullable(),
+});
+
+/** What is wrong with a typed statement day, if anything; it may be left blank. */
+export function statementDayDraftError(text: string): string | undefined {
+  const day = text.trim();
+  if (day === '') return undefined;
+  const good = /^\d{1,2}$/.test(day) && Number(day) >= 1 && Number(day) <= MAX_CARD_DUE_DAY;
+  return good ? undefined : 'Pick a statement day from 1 to 31, or leave it blank.';
+}
+
+export function statementDayLabel(statementDay: number | null | undefined): string {
+  return `Statement around the ${ordinal(statementDay ?? DEFAULT_STATEMENT_DAY)}`;
+}

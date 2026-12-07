@@ -34,3 +34,4 @@ export * from './dashboard';
 export * from './accountSummary';
 export * from './reconcile';
 export * from './forecast';
+export * from './dueSoon';

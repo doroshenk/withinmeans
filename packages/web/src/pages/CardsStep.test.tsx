@@ -100,7 +100,12 @@ describe('P2-07 setup step 6: credit cards', () => {
     await open(fakeClient().client);
 
     expect(screen.queryByLabelText(/number/i)).not.toBeInTheDocument();
-    expect(within(form()).getAllByRole('textbox')).toHaveLength(2);
+    const boxes = within(form()).getAllByRole('textbox');
+    expect(boxes.map((box) => (box as HTMLInputElement).labels?.[0]?.textContent)).toEqual([
+      'Nickname',
+      'Usual due day',
+      'Usual statement day (optional)',
+    ]);
     expect(screen.getByText(/Never enter a card number/)).toBeInTheDocument();
   });
 
@@ -232,5 +237,24 @@ describe('P2-07 step 6 in the wizard', () => {
 
     expect(await screen.findByText('Step 7 of 9')).toBeInTheDocument();
     expect(save).toHaveBeenCalledWith({ step: 6, status: 'done' });
+  });
+});
+
+describe('P4-05 a card’s statement day in setup', () => {
+  it('is optional when adding a card', async () => {
+    const { client, calls } = fakeClient();
+    const user = await open(client);
+
+    await user.type(field('Nickname'), 'Gas card');
+    await user.type(field('Usual due day'), '27');
+    await user.type(field('Usual statement day (optional)'), '20');
+    await user.click(add());
+
+    expect(calls.add).toHaveBeenCalledWith({
+      nickname: 'Gas card',
+      dueDay: 27,
+      usualPlan: 'full',
+      statementDay: 20,
+    });
   });
 });

@@ -6,6 +6,7 @@ import {
   type CardRow,
   type markCardPaidInput,
   type saveCardStatementInput,
+  type setStatementDayInput,
   type unmarkCardPaidInput,
   type UsualPlan,
 } from '@withinmeans/domain';
@@ -20,6 +21,8 @@ export interface CreditCardView {
   nickname: string;
   dueDay: number;
   usualPlan: UsualPlan;
+  /** Left out when the user has not said. */
+  statementDay?: number;
 }
 
 const now = (ctx: Ctx) => new Date(ctx.clock.now().epochMilliseconds);
@@ -32,6 +35,8 @@ export async function listCreditCards(ctx: Ctx): Promise<CreditCardView[]> {
     nickname: c.nickname,
     dueDay: c.due_day,
     usualPlan: c.usual_plan,
+    // `!= null`: the column is missing for a moment during a deploy.
+    ...(c.statement_day != null && { statementDay: c.statement_day }),
   }));
 }
 
@@ -48,6 +53,7 @@ export async function monthCards(ctx: Ctx, ym: string): Promise<CardRow[]> {
       dueDay: c.due_day,
       usualPlan: c.usual_plan,
       archived: c.archived_at !== null,
+      statementDay: c.statement_day,
     })),
     statements.map((s) => ({
       cardId: s.card_id,
@@ -64,9 +70,18 @@ export async function monthCards(ctx: Ctx, ym: string): Promise<CardRow[]> {
 
 export const addCreditCard = (ctx: Ctx, input: z.infer<typeof addCreditCardInput>) =>
   translated(async () => {
-    const row = await creditCards.create(ctx.db, ctx.household, input);
+    const { statementDay, ...card } = input;
+    const row = await creditCards.create(ctx.db, ctx.household, {
+      ...card,
+      ...(statementDay !== undefined && { statementDay }),
+    });
     return { id: row.id };
   });
+
+export const setCardStatementDay = (ctx: Ctx, input: z.infer<typeof setStatementDayInput>) =>
+  translated(() =>
+    creditCards.setStatementDay(ctx.db, ctx.household, input.id, input.statementDay),
+  );
 
 export const removeCreditCard = (ctx: Ctx, input: { id: string }) =>
   translated(() => creditCards.remove(ctx.db, ctx.household, input.id, now(ctx)));
