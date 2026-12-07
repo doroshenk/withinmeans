@@ -411,6 +411,13 @@ export function BillsPage({
                   report('cards'),
                 )
               }
+              onStatementDay={(card, statementDay) =>
+                act(
+                  () => client.setCardStatementDay.mutate({ id: card.cardId, statementDay }),
+                  report('cards'),
+                  `Saved the ${card.nickname} statement day.`,
+                )
+              }
               onAddCard={() => show({ kind: 'card' })}
             />
             {hasAmounts && (

@@ -113,6 +113,7 @@ import {
   listCreditCards,
   markCardPaid,
   removeCreditCard,
+  setCardStatementDay,
   saveCardStatement,
   unmarkCardPaid,
 } from './creditCards.js';
@@ -430,9 +431,9 @@ export const appRouter = t.router({
   /** Spec §5.13: what This week works from. */
   weekPage: memberProcedure.query(({ ctx }) => weekPage(ctx)),
 
-  setCardStatementDay: writeProcedure.input(setStatementDayInput).mutation(() => {
-    throw new Error('not implemented');
-  }),
+  setCardStatementDay: writeProcedure
+    .input(setStatementDayInput)
+    .mutation(({ ctx, input }) => setCardStatementDay(ctx, input)),
 
   /** Spec §5.8 "Update balance": a new BalanceSnapshot, and the gap logged if asked. */
   updateBalance: writeProcedure

@@ -26,6 +26,7 @@ export const billsPageStub: BillsPageClient = {
   setBillPaid: { mutate: done },
   removeBill: { mutate: done },
   addCreditCard: { mutate: done },
+  setCardStatementDay: { mutate: done },
   saveCardStatement: { mutate: done },
   markCardPaid: { mutate: done },
   unmarkCardPaid: { mutate: done },

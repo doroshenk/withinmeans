@@ -147,7 +147,11 @@ describe('P4-05 what This week works from (spec §5.13)', () => {
 
   it('names last month only while it is open', async () => {
     const owner = await caller('sub-owner');
-    await owner.openMonth({ ym: '2026-10' });
+    // Before the household's first month, so the API will not open it: write the row.
+    await t.db
+      .insertInto('months')
+      .values({ household_id: H1, ym: '2026-10', started_at: new Date(), closed_at: null })
+      .execute();
     expect((await owner.weekPage()).openLastMonth).toBe('2026-10');
 
     await t.db

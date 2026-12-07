@@ -35,7 +35,7 @@ export interface StatementInput {
 /** The credit card calls the Bills page makes. */
 export interface CardStatementsClient {
   addCreditCard: CardsClient['addCreditCard'];
-  setCardStatementDay?: {
+  setCardStatementDay: {
     mutate: (input: { id: string; statementDay: number | null }) => Promise<unknown>;
   };
   saveCardStatement: { mutate: (input: StatementInput) => Promise<unknown> };

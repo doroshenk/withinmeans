@@ -9,7 +9,7 @@ import type { Received } from './PaycheckList';
 import type { PageRow } from './types';
 
 interface ReceivedFormProps {
-  pay: PageRow;
+  pay: Pick<PageRow, 'expectedCents' | 'expectedDate'>;
   saving: boolean;
   onProblem: (problem: string | null) => void;
   onCancel: () => void;

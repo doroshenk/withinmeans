@@ -16,21 +16,21 @@ import { listPaySchedules, pagePaychecks } from './paychecks.js';
 
 type Ctx = Pick<MemberContext, 'db' | 'household' | 'clock'>;
 
-type Statuses = ReadonlyMap<string, 'open' | 'closed'>;
+export type Statuses = ReadonlyMap<string, 'open' | 'closed'>;
 
 /** This month and next: the forecast ends 2 weeks into next month. */
-type Window = readonly [string, string];
+export type Window = readonly [string, string];
 
 /**
  * The unpaid bills of every month up to next month that isn't closed (a month not started can
  * already hold one-time bills), and the recurring bills a month not started will get.
  */
-async function unpaidBills(
+export async function unpaidBills(
   ctx: Ctx,
   statuses: Statuses,
   window: Window,
   today: string,
-): Promise<ForecastData['bills']> {
+): Promise<(ForecastData['bills'][number] & { id: string | null })[]> {
   const [, next] = window;
   const unstarted = window.filter((ym) => !statuses.has(ym));
   const open = [...statuses].flatMap(([ym, status]) =>
@@ -44,6 +44,7 @@ async function unpaidBills(
     .flat()
     .filter((b) => b.paid_at === null)
     .map((b) => ({
+      id: b.id,
       name: b.name,
       dueDate: b.due_date,
       amountCents: billAmountCents({
@@ -56,6 +57,7 @@ async function unpaidBills(
   const preview = (await Promise.all(unstarted.map((ym) => previewBills(ctx, ym, today))))
     .flat()
     .map((b) => ({
+      id: null,
       name: b.name,
       dueDate: b.dueDate,
       amountCents: billAmountCents(b),
@@ -115,33 +117,38 @@ async function checkingDeposits(
  * The card statements still to be paid: this month's and next month's, and last month's while the
  * card has no newer one (a newer balance includes what was carried).
  */
-async function cardsToPay(
-  ctx: Ctx,
-  today: string,
-  window: Window,
-): Promise<Pick<ForecastData, 'cards' | 'missingCards' | 'nextCardsMissing'>> {
+export async function cardsToPay(ctx: Ctx, today: string, window: Window) {
+  const lastYm = addMonths(window[0], -1);
   const [last, current, next] = await Promise.all([
-    monthCards(ctx, addMonths(window[0], -1)),
+    monthCards(ctx, lastYm),
     monthCards(ctx, window[0]),
     monthCards(ctx, window[1]),
   ]);
   const entered = new Set(
     [...current, ...next].flatMap((row) => (row.statement === null ? [] : [row.cardId])),
   );
-  const carried = last.filter((row) => !entered.has(row.cardId));
+  const months = [
+    { ym: lastYm, rows: last.filter((row) => !entered.has(row.cardId)) },
+    { ym: window[0], rows: current },
+    { ym: window[1], rows: next },
+  ];
   const end = forecastEnd(today);
   return {
-    cards: [...carried, ...current, ...next].flatMap((row) =>
-      row.statement === null || row.statement.paidCents !== null
-        ? []
-        : [
-            {
-              name: row.nickname,
-              dueDate: row.dueDate,
-              plannedCents: row.statement.plannedPaymentCents,
-              statementCents: row.statement.statementCents,
-            },
-          ],
+    cards: months.flatMap(({ ym, rows }) =>
+      rows.flatMap((row) =>
+        row.statement === null || row.statement.paidCents !== null
+          ? []
+          : [
+              {
+                cardId: row.cardId,
+                ym,
+                name: row.nickname,
+                dueDate: row.dueDate,
+                plannedCents: row.statement.plannedPaymentCents,
+                statementCents: row.statement.statementCents,
+              },
+            ],
+      ),
     ),
     missingCards: current.filter((row) => row.statement === null).map((row) => row.nickname),
     nextCardsMissing: next.some((row) => row.statement === null && row.dueDate <= end),
@@ -188,9 +195,22 @@ export async function forecastPage(ctx: Ctx): Promise<ForecastData> {
     today,
     balanceCents: addCents(checking.balanceCents, checking.sinceCents),
     cushionCents,
-    bills: unpaid,
+    bills: unpaid.map(({ name, dueDate, amountCents, kind, autopay, preview }) => ({
+      name,
+      dueDate,
+      amountCents,
+      kind,
+      autopay,
+      ...(preview === true && { preview }),
+    })),
     deposits,
     ...cards,
+    cards: cards.cards.map(({ name, dueDate, plannedCents, statementCents }) => ({
+      name,
+      dueDate,
+      plannedCents,
+      statementCents,
+    })),
     move: plannedCheckingMove(income),
   };
 }

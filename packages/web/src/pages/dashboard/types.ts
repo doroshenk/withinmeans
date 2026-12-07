@@ -2,7 +2,7 @@ import type { DashboardData, HouseholdWeek } from '@withinmeans/domain';
 import type { ForecastClient } from '../accounts/types';
 
 /** The calls the Dashboard makes. */
-export interface DashboardClient extends Pick<ForecastClient, 'forecastPage'> {
+export interface DashboardClient extends Pick<ForecastClient, 'forecastPage'>, WeekClient {
   dashboardPage: { query: (input: { year?: number }) => Promise<DashboardData> };
 }
 

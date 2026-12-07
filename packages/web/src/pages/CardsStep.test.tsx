@@ -100,7 +100,12 @@ describe('P2-07 setup step 6: credit cards', () => {
     await open(fakeClient().client);
 
     expect(screen.queryByLabelText(/number/i)).not.toBeInTheDocument();
-    expect(within(form()).getAllByRole('textbox')).toHaveLength(2);
+    const boxes = within(form()).getAllByRole('textbox');
+    expect(boxes.map((box) => (box as HTMLInputElement).labels?.[0]?.textContent)).toEqual([
+      'Nickname',
+      'Usual due day',
+      'Usual statement day (optional)',
+    ]);
     expect(screen.getByText(/Never enter a card number/)).toBeInTheDocument();
   });
 

@@ -8,6 +8,8 @@ import {
   ordinal,
   paidDraftError,
   parseDollars,
+  statementDayDraftError,
+  statementDayLabel,
   type CardRow,
 } from '@withinmeans/domain';
 import { useId, useState } from 'react';
@@ -29,6 +31,8 @@ export interface CardsCardProps {
   /** Resolves true once saved. */
   onPaid: (card: CardRow, paidCents: number) => Promise<boolean>;
   onUndo: (card: CardRow) => void;
+  /** Resolves true once saved. */
+  onStatementDay: (card: CardRow, statementDay: number | null) => Promise<boolean>;
   onAddCard: () => void;
 }
 
@@ -82,7 +86,15 @@ export function CardsCard({
 
 type CardItemProps = Pick<
   CardsCardProps,
-  'month' | 'ym' | 'changeable' | 'saving' | 'onProblem' | 'onEnter' | 'onPaid' | 'onUndo'
+  | 'month'
+  | 'ym'
+  | 'changeable'
+  | 'saving'
+  | 'onProblem'
+  | 'onEnter'
+  | 'onPaid'
+  | 'onUndo'
+  | 'onStatementDay'
 > & { card: CardRow };
 
 function CardItem({
@@ -95,6 +107,7 @@ function CardItem({
   onEnter,
   onPaid,
   onUndo,
+  onStatementDay,
 }: CardItemProps) {
   const id = useId();
   const [amount, setAmount] = useState<string | null>(null);
@@ -141,6 +154,13 @@ function CardItem({
           </>
         )}
         {carried !== null && <span className="card-missing">{carried}</span>}
+        <StatementDay
+          card={card}
+          changeable={changeable}
+          saving={saving}
+          onProblem={onProblem}
+          onStatementDay={onStatementDay}
+        />
       </div>
       {statement !== null && (
         <strong className="card-amount">{formatMoney(statement.statementCents)}</strong>
@@ -234,5 +254,83 @@ function CardItem({
         </form>
       )}
     </li>
+  );
+}
+
+/** The day the card's statement usually arrives, which "This week" flags a missing one from. */
+function StatementDay({
+  card,
+  changeable,
+  saving,
+  onProblem,
+  onStatementDay,
+}: Pick<CardItemProps, 'card' | 'changeable' | 'saving' | 'onProblem' | 'onStatementDay'>) {
+  const id = useId();
+  /** The typed day while the form is open. */
+  const [draft, setDraft] = useState<string | null>(null);
+  const { nickname, statementDay } = card;
+
+  const save = async () => {
+    const text = (draft ?? '').trim();
+    const error = statementDayDraftError(text);
+    onProblem(error ?? null);
+    if (error !== undefined) return;
+    if (await onStatementDay(card, text === '' ? null : Number(text))) setDraft(null);
+  };
+
+  if (draft === null) {
+    return (
+      <span className="card-statement-day">
+        {statementDayLabel(statementDay)}
+        {changeable && !card.archived && (
+          <button
+            type="button"
+            className="link-button"
+            aria-label={`Change ${nickname} statement day`}
+            onClick={() => {
+              onProblem(null);
+              setDraft(statementDay === undefined ? '' : String(statementDay));
+            }}
+          >
+            Change
+          </button>
+        )}
+      </span>
+    );
+  }
+  return (
+    <form
+      className="card-statement-form"
+      aria-label={`${nickname} statement day`}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      <label htmlFor={id}>Usual statement day</label>
+      <input
+        id={id}
+        type="text"
+        inputMode="numeric"
+        placeholder="14"
+        autoFocus
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+      />
+      <button type="submit" className="button" disabled={saving}>
+        Save day
+      </button>
+      <button
+        type="button"
+        className="button button-quiet"
+        onClick={() => {
+          onProblem(null);
+          setDraft(null);
+        }}
+      >
+        Cancel
+      </button>
+    </form>
   );
 }

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
 import { DashboardPage } from './DashboardPage';
 import type { WeekData } from './dashboard/types';
-import { dashboard2026 } from './dashboardFixture';
+import { dashboard2026, dashboard2027 } from './dashboardFixture';
 import { forecastStub } from './forecastStub';
 import { emptyWeek } from './weekStub';
 
@@ -47,7 +47,9 @@ function open(options: { week?: WeekData; role?: Role; fail?: boolean } = {}) {
   const calls = { bill: vi.fn(), card: vi.fn(), pay: vi.fn(), navigate: vi.fn() };
   const done = () =>
     options.fail === true ? Promise.reject(new Error('boom')) : Promise.resolve({});
-  const dashboard = vi.fn(() => Promise.resolve(dashboard2026));
+  const dashboard = vi.fn((input: { year?: number }) =>
+    Promise.resolve(input.year === 2025 ? { ...dashboard2027, year: 2025 } : dashboard2026),
+  );
   render(
     <RoleProvider role={options.role ?? 'owner'}>
       <DashboardPage

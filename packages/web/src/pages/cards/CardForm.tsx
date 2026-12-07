@@ -24,20 +24,27 @@ export function CardForm({ saving, problem, onProblem, onSave, onCancel }: CardF
   const [nickname, setNickname] = useState('');
   const [dueDay, setDueDay] = useState('');
   const [usualPlan, setUsualPlan] = useState<UsualPlan>('full');
+  const [statementDay, setStatementDay] = useState('');
 
   const submit = async () => {
-    const error = cardDraftError({ nickname, dueDayText: dueDay });
+    const error = cardDraftError({
+      nickname,
+      dueDayText: dueDay,
+      statementDayText: statementDay,
+    });
     onProblem(error ?? null);
     if (error !== undefined) return;
     const saved = await onSave({
       nickname: nickname.trim(),
       dueDay: Number(dueDay),
       usualPlan,
+      ...(statementDay.trim() !== '' && { statementDay: Number(statementDay) }),
     });
     if (saved) {
       setNickname('');
       setDueDay('');
       setUsualPlan('full');
+      setStatementDay('');
     }
   };
 
@@ -79,6 +86,18 @@ export function CardForm({ saving, problem, onProblem, onSave, onCancel }: CardF
             autoComplete="off"
             value={dueDay}
             onChange={(e) => setDueDay(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={`${id}-statement`}>Usual statement day (optional)</label>
+          <input
+            id={`${id}-statement`}
+            type="text"
+            inputMode="numeric"
+            placeholder="14"
+            autoComplete="off"
+            value={statementDay}
+            onChange={(e) => setStatementDay(e.target.value)}
           />
         </div>
         <div className="field">

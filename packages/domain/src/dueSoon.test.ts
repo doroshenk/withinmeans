@@ -262,9 +262,10 @@ describe('P4-05 money moves and options', () => {
   });
 
   it('shows an open trade expiring within 7 days', () => {
-    const list = items({
-      income: { ...income, trades: [trade('2026-11-20'), trade('2026-11-26')] },
-    });
+    // A premium is also money to move, so look at the option items alone.
+    const options = (trades: ReturnType<typeof trade>[]) =>
+      items({ income: { ...income, trades } }).filter((i) => i.kind === 'option');
+    const list = options([trade('2026-11-20'), trade('2026-11-26')]);
 
     expect(list).toMatchObject([
       {
@@ -275,8 +276,8 @@ describe('P4-05 money moves and options', () => {
         action: { type: 'open', to: 'investment-income' },
       },
     ]);
-    expect(items({ income: { ...income, trades: [trade('2026-11-20', 'expired')] } })).toEqual([]);
-    expect(items({ income: { ...income, trades: [trade('2026-11-13')] } })[0]).toMatchObject({
+    expect(options([trade('2026-11-20', 'expired')])).toEqual([]);
+    expect(options([trade('2026-11-13')])[0]).toMatchObject({
       overdue: true,
       detail: '$120.00 strike · expired Nov 13, still open',
     });
@@ -359,6 +360,63 @@ describe('P4-05 the list as a whole', () => {
         income: { ...income, carryIn: { ...income.carryIn, savings: 100 } },
       }),
     ).toEqual(['Water', 'Week 3 money moves', 'Paycheck · Main job', 'CD', 'Gas card statement']);
+  });
+
+  it('keeps a missing statement ahead of stale balances', () => {
+    expect(
+      titles({
+        balances: [{ name: 'Checking', type: 'checking', balanceDate: null }],
+        cards: [{ name: 'Gas card', statementDay: null, enteredYms: [] }],
+      }),
+    ).toEqual(['Gas card statement', 'Balances out of date']);
+  });
+
+  it('has no money moves without splits, or for a month other than this one', () => {
+    const money = { ...income, carryIn: { ...income.carryIn, savings: 100 } };
+
+    expect(items({ income: { ...money, settings: [] } })).toEqual([]);
+    expect(items({ income: { ...money, ym: '2026-10' } })).toEqual([]);
+  });
+
+  it('includes the 7th day for payments, paychecks and options, each needing you', () => {
+    const list = items({
+      paychecks: [paycheck('2026-11-25')],
+      cardPayments: [
+        {
+          cardId: 'c1',
+          ym: '2026-11',
+          name: 'Travel card',
+          dueDate: '2026-11-25',
+          plannedCents: 100,
+          statementCents: 100,
+        },
+      ],
+      income: {
+        ...income,
+        trades: [
+          {
+            id: 't1',
+            ticker: 'AMD',
+            kind: 'call',
+            strikeCents: 12_000,
+            contracts: 1,
+            premiumCents: 0,
+            openDate: '2026-11-10',
+            expiration: '2026-11-25',
+            status: 'open',
+            closeDate: null,
+            closeCostCents: null,
+            rolledFromId: null,
+          },
+        ],
+      },
+    });
+
+    expect(list.map((i) => [i.key, i.kind, i.overdue, i.needsYou])).toEqual([
+      ['paycheck-p1', 'paycheck', false, true],
+      ['card-c1-2026-11', 'card', false, true],
+      ['option-t1', 'option', false, true],
+    ]);
   });
 
   it('is empty when nothing is due', () => {
