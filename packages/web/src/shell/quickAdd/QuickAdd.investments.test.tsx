@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AccountsPage } from '../../pages/AccountsPage';
 import type { BalancesData, HoldingsData } from '../../pages/accounts/types';
 import { billsPageStub } from '../../pages/billsPageStub';
+import { accountsStub } from '../../pages/accountsStub';
 import { holdingsStub } from '../../pages/holdingsStub';
 import { IncomePage } from '../../pages/IncomePage';
 import { novemberIncome } from '../../pages/incomeFixture';
@@ -45,6 +46,7 @@ const BALANCES: BalancesData = {
       sinceCents: -10_680,
     },
   ],
+  categories: [],
 };
 
 function fakeClient(options: { income?: IncomeData; holdings?: HoldingsData } = {}) {
@@ -68,6 +70,7 @@ function fakeClient(options: { income?: IncomeData; holdings?: HoldingsData } = 
     ...otherIncomeStub,
     ...incomeStub,
     ...holdingsStub,
+    ...accountsStub,
     incomePage: { query: () => Promise.resolve(options.income ?? novemberIncome) },
     holdingsPage: { query: () => Promise.resolve(options.holdings ?? HOLDINGS) },
     balancesPage: { query: () => Promise.resolve(BALANCES) },

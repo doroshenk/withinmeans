@@ -459,6 +459,7 @@ export function AccountPanel({ quickAdd, saving, problem, onProblem, onSave }: P
             <Problem problem={problem} />
             <UpdateBalanceForm
               accounts={data.accounts}
+              categories={data.categories}
               today={data.today}
               saving={saving}
               onProblem={onProblem}

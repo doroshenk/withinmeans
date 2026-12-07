@@ -95,6 +95,8 @@ export const updateBalanceInput = z.object({
   accountId: z.uuid(),
   date: z.iso.date(),
   balanceCents: z.number().int().min(-MAX_BALANCE_CENTS).max(MAX_BALANCE_CENTS),
+  /** Also logs the gap the user was shown; a missing amount needs a category for its bill. */
+  log: z.object({ gapCents: z.number().int(), categoryId: z.uuid().optional() }).optional(),
 });
 
 export const addAccountInput = z.object({

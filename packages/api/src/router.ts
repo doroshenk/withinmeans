@@ -65,7 +65,7 @@ import {
 import { setupProgress } from '@withinmeans/db';
 import { z } from 'zod';
 import { acceptInvite, inviteDetails } from './acceptInvite.js';
-import { balancesPage, updateBalance } from './balances.js';
+import { accountsSummary, balancesPage, updateBalance } from './balances.js';
 import {
   createCategory,
   deleteCategory,
@@ -418,7 +418,10 @@ export const appRouter = t.router({
   /** Spec §5.8: the bank accounts and their latest balances. */
   balancesPage: memberProcedure.query(({ ctx }) => balancesPage(ctx)),
 
-  /** Spec §5.8 "Update balance": a new BalanceSnapshot. */
+  /** Spec §6.5: the account tiles. */
+  accountsSummary: memberProcedure.query(({ ctx }) => accountsSummary(ctx)),
+
+  /** Spec §5.8 "Update balance": a new BalanceSnapshot, and the gap logged if asked. */
   updateBalance: writeProcedure
     .input(updateBalanceInput)
     .mutation(({ ctx, input }) => updateBalance(ctx, input)),

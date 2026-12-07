@@ -31,6 +31,12 @@ let checking: string;
 let savings: string;
 let categoryId: string;
 
+/** The value, which the test's own setup guarantees is there. */
+function found<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error('expected a value');
+  return value;
+}
+
 beforeAll(async () => {
   t = await createTestDb();
 });
@@ -50,7 +56,7 @@ beforeEach(async () => {
     })
     .execute();
   await categories.seedDefaults(t.db, ctx, ['Home']);
-  categoryId = (await categories.list(t.db, ctx))[0]!.id;
+  categoryId = found((await categories.list(t.db, ctx))[0]).id;
   const add = async (name: string, type: 'checking' | 'savings', balanceCents: number) =>
     (await accounts.createWithBalance(t.db, ctx, { name, type, balanceCents, date: '2026-11-15' }))
       .id;
@@ -63,7 +69,7 @@ beforeEach(async () => {
 });
 
 const account = async (id: string) =>
-  (await bankBalances.read(t.db, ctx, TODAY)).find((a) => a.id === id)!;
+  found((await bankBalances.read(t.db, ctx, TODAY)).find((a) => a.id === id));
 
 const payBill = (amountCents: number) =>
   bills.create(
@@ -141,7 +147,7 @@ describe('P4-03 reading the balances with what was recorded since (spec §5.8)',
     await openMonth(t.db, ctx, '2026-11', new Date());
     const [first] = await paychecks.listForMonth(t.db, ctx, '2026-11');
     const mark = () =>
-      paychecks.markReceived(t.db, ctx, first!.id, {
+      paychecks.markReceived(t.db, ctx, found(first).id, {
         receivedCents: 50_000,
         receivedDate: '2026-11-15',
       });
@@ -154,10 +160,10 @@ describe('P4-03 reading the balances with what was recorded since (spec §5.8)',
     await mark();
     expect((await account(checking)).sinceCents).toBe(0);
 
-    await paychecks.unmarkReceived(t.db, ctx, first!.id, TODAY);
+    await paychecks.unmarkReceived(t.db, ctx, found(first).id, TODAY);
     const row = await sql<{
       received_at: Date | null;
-    }>`SELECT received_at FROM paychecks WHERE id = ${first!.id}`.execute(t.db);
+    }>`SELECT received_at FROM paychecks WHERE id = ${found(first).id}`.execute(t.db);
     expect(row.rows[0]?.received_at).toBeNull();
   });
 
@@ -249,7 +255,12 @@ describe('P4-03 saving a balance and logging the gap', () => {
   it('logs nothing into a closed month', async () => {
     await t.db
       .insertInto('months')
-      .values({ household_id: HOUSEHOLD, ym: '2026-11', status: 'closed' })
+      .values({
+        household_id: HOUSEHOLD,
+        ym: '2026-11',
+        status: 'closed',
+        started_at: new Date(ENTERED),
+      })
       .execute();
     const before = await counts();
 
@@ -259,7 +270,7 @@ describe('P4-03 saving a balance and logging the gap', () => {
         accountId: checking,
         log: { gapCents: -1_480, categoryId },
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('That month is closed');
     expect(await counts()).toEqual(before);
   });
 

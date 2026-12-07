@@ -5,7 +5,7 @@ import {
   type ExpectedPaycheck,
   type PayScheduleTemplate,
 } from '@withinmeans/domain';
-import type { Selectable, Transaction } from 'kysely';
+import { sql, type Selectable, type Transaction } from 'kysely';
 import { assertCanWrite, InvalidInput, NotFound, type HouseholdContext } from '../context.js';
 import type { Database, DB, PaychecksTable, PaySchedulesTable } from '../db.js';
 import { lockHouseholdMonths } from './monthBills.js';
@@ -176,7 +176,7 @@ export const paychecks = {
       }
       await trx
         .updateTable('paychecks')
-        .set({ received_cents: null, received_date: null })
+        .set({ received_cents: null, received_date: null, received_at: null })
         .where('id', '=', id)
         .where('household_id', '=', ctx.householdId)
         .execute();
@@ -233,6 +233,8 @@ export const paychecks = {
         .set({
           received_cents: received.receivedCents,
           received_date: received.receivedDate,
+          // Correcting it does not move when it was first marked.
+          received_at: sql<Date>`coalesce(received_at, now())`,
         })
         .where('id', '=', id)
         .where('household_id', '=', ctx.householdId)

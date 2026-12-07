@@ -2480,9 +2480,91 @@ button.category-swatch {
   display: none;
 }
 
-.update-balance {
-  max-width: 640px;
+/* design/Accounts.png: the tiles in one row, then "Update a balance" beside the accounts. */
+.account-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.account-tile-net {
+  background: var(--color-primary-soft);
+}
+
+.account-tile-net .tile-value {
+  color: var(--color-primary);
+}
+
+.accounts-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  align-items: start;
+  gap: 16px;
   margin-bottom: 16px;
+}
+
+.reconcile {
+  margin: 0 0 12px;
+}
+
+.reconcile dl {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-border-card);
+  font-size: 14px;
+}
+
+.reconcile dl > div,
+.account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reconcile dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.reconcile-gap {
+  font-weight: 700;
+}
+
+.reconcile-category {
+  max-width: 260px;
+  margin-bottom: 12px;
+}
+
+.account-list {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-list li {
+  padding: 14px 16px;
+  border: 1px solid var(--color-border-card);
+  border-radius: 14px;
+}
+
+.account-row p,
+.account-row .help {
+  margin: 0;
+}
+
+.account-row span.help {
+  display: block;
+}
+
+.account-balance {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
 
 .qa-panel {

@@ -9,6 +9,7 @@ import { DEFAULT_CATEGORIES, SETUP_STEPS, type OtherIncomeType } from '@withinme
 import type { HouseholdContext, Role } from '../context.js';
 import type { Database } from '../db.js';
 import { accounts } from '../repos/accounts.js';
+import { balanceSnapshots } from '../repos/balanceSnapshots.js';
 import { categories } from '../repos/categories.js';
 import { householdExport } from '../repos/householdExport.js';
 import { households } from '../repos/households.js';
@@ -267,6 +268,17 @@ async function addRecords(db: Database, ctx: HouseholdContext, now: Date): Promi
 
   await addBillsAndCards(db, ctx, YM, ids, now);
   await addInvestments(db, ctx, YM, TODAY);
+
+  // The balances are entered again, so that the money moves above count as already in them.
+  for (const account of await accounts.listWithBalance(db, ctx)) {
+    if (account.type === 'brokerage' || account.balance_cents === null) continue;
+    await balanceSnapshots.add(db, ctx, {
+      accountId: account.id,
+      date: TODAY,
+      balanceCents: account.balance_cents,
+      note: '',
+    });
+  }
 
   for (const { id } of SETUP_STEPS) await setupProgress.save(db, ctx, id, 'done');
 }

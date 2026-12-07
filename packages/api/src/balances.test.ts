@@ -175,7 +175,11 @@ describe('P4-03 Update balance reconcile (spec §5.8)', () => {
       categoryId,
       paid: true,
     });
-    const account = async () => (await other.balancesPage()).accounts.find((a) => a.id === id)!;
+    const account = async () => {
+      const found = (await other.balancesPage()).accounts.find((a) => a.id === id);
+      if (found === undefined) throw new Error('the account is gone');
+      return found;
+    };
     return { other, id, categoryId, account };
   }
   let next = 1;
