@@ -56,6 +56,7 @@ const DATA: ForecastData = {
   deposits: [pay('2026-11-20'), pay('2026-12-04')],
   move: { week: 3, date: '2026-11-21', amountCents: 5_093 },
   missingCards: ['Gas card'],
+  nextCardsMissing: false,
 };
 
 const run = (data: Partial<ForecastData> = {}, options: { late?: boolean } = {}) => {
@@ -64,7 +65,14 @@ const run = (data: Partial<ForecastData> = {}, options: { late?: boolean } = {})
   return found;
 };
 
-const quiet = { bills: [], cards: [], deposits: [], move: null, missingCards: [] };
+const quiet = {
+  bills: [],
+  cards: [],
+  deposits: [],
+  move: null,
+  missingCards: [],
+  nextCardsMissing: false,
+};
 
 describe('P4-04 the days covered (spec §5.8)', () => {
   it('runs to the end of the month, plus 2 weeks', () => {
@@ -367,6 +375,32 @@ describe('P4-04 the note under the table', () => {
       'The dark tick on each bar is your cushion. Gas card and Store card have no November balance yet, so they aren’t counted.',
     );
     expect(forecastNote([], '2026-11-18')).toBe('The dark tick on each bar is your cushion.');
+  });
+});
+
+describe('P4-04 review findings', () => {
+  const early = { ...pay('2026-11-20'), received: true };
+
+  it('counts a received paycheck dated ahead, and never calls it late', () => {
+    const data = { ...quiet, deposits: [early, pay('2026-12-04')] };
+
+    expect(run(data, { late: true }).rows.map((r) => [r.date, r.detail])).toEqual([
+      ['2026-11-20', 'Received'],
+      ['2026-12-11', 'Expected · a week late'],
+    ]);
+    expect(nextPayday({ ...DATA, ...data })).toBe('2026-12-04');
+  });
+
+  it('leaves out a received paycheck dated today, which is in the balance', () => {
+    const data = { ...quiet, deposits: [{ ...pay('2026-11-18'), received: true }] };
+
+    expect(run(data).rows).toEqual([]);
+  });
+
+  it('says that next month’s card payments are not counted', () => {
+    expect(forecastNote([], '2026-11-18', true)).toBe(
+      'The dark tick on each bar is your cushion. Card payments in December without a balance yet aren’t counted.',
+    );
   });
 });
 

@@ -193,6 +193,16 @@ describe('P4-04 what the checking forecast works from (spec §5.8)', () => {
     expect(december[0]?.preview).toBeUndefined();
   });
 
+  it('can be read by a view-only member, and shows another household nothing', async () => {
+    expect((await (await caller('sub-view')).forecastPage()).balanceCents).toBe(99_000);
+    expect(await (await caller('sub-other')).forecastPage()).toMatchObject({
+      balanceCents: null,
+      bills: [],
+      cards: [],
+      deposits: [],
+    });
+  });
+
   it('leaves out a received paycheck and a paid card, and keeps a closed month out', async () => {
     const owner = await caller('sub-owner');
     const [payday] = await owner
@@ -218,14 +228,84 @@ describe('P4-04 what the checking forecast works from (spec §5.8)', () => {
     expect(data.deposits.filter((d) => d.date === '2026-11-20')).toEqual([]);
     expect(data.bills.filter((b) => b.dueDate < '2026-12-01')).toEqual([]);
   });
+});
 
-  it('can be read by a view-only member, and shows another household nothing', async () => {
-    expect((await (await caller('sub-view')).forecastPage()).balanceCents).not.toBeNull();
-    expect(await (await caller('sub-other')).forecastPage()).toMatchObject({
-      balanceCents: null,
-      bills: [],
-      cards: [],
-      deposits: [],
+describe('P4-04 review findings', () => {
+  const ownerOfTwo = () => caller('sub-other');
+
+  it('counts a one-time bill in a month that is not started, and an overdue one', async () => {
+    const owner = await ownerOfTwo();
+    await owner.addAccount({ name: 'Checking', type: 'checking', balanceCents: 100_000 });
+    await owner.seedDefaultCategories({ preset: 'default' });
+    const [category] = await owner.categories();
+    const categoryId = category?.id ?? '';
+    const bill = { amountCents: 80_000, categoryId, paid: false };
+    await owner.addBill({ ...bill, name: 'Roof', dueDate: '2026-12-03' });
+    await owner.addBill({ ...bill, name: 'Overdue', dueDate: '2026-11-10' });
+
+    const { bills } = await owner.forecastPage();
+
+    expect(bills.map((b) => [b.name, b.preview ?? false]).sort()).toEqual([
+      ['Overdue', false],
+      ['Roof', false],
+    ]);
+  });
+
+  it('keeps last month’s unpaid card payment until there is a newer statement', async () => {
+    const owner = await ownerOfTwo();
+    const statement = { ym: '2026-10', minimumCents: 3_000 };
+    const owed = await owner.addCreditCard({ nickname: 'Owed', dueDay: 28, usualPlan: 'full' });
+    const newer = await owner.addCreditCard({ nickname: 'Newer', dueDay: 28, usualPlan: 'full' });
+    for (const card of [owed, newer]) {
+      await owner.saveCardStatement({
+        ...statement,
+        cardId: card.id,
+        statementCents: 50_000,
+        plannedPaymentCents: 50_000,
+      });
+    }
+    await owner.saveCardStatement({
+      cardId: newer.id,
+      ym: '2026-11',
+      statementCents: 60_000,
+      minimumCents: 3_000,
+      plannedPaymentCents: 60_000,
     });
+
+    const data = await owner.forecastPage();
+
+    expect(data.cards.map((c) => [c.name, c.dueDate, c.plannedCents]).sort()).toEqual([
+      ['Newer', '2026-11-28', 60_000],
+      ['Owed', '2026-10-28', 50_000],
+    ]);
+    // December has no statements, and a card due by Dec 14 would be paid in the days shown.
+    expect(data.nextCardsMissing).toBe(false);
+    await owner.addCreditCard({ nickname: 'Early', dueDay: 3, usualPlan: 'full' });
+    expect((await owner.forecastPage()).nextCardsMissing).toBe(true);
+  });
+
+  it('counts a paycheck marked received with a date still to come', async () => {
+    const owner = await ownerOfTwo();
+    await owner.openMonth({ ym: '2026-11' });
+    await owner.addPaySchedule({
+      name: 'Job',
+      frequency: 'biweekly',
+      anchorDate: '2026-11-06',
+      usualCents: 322_500,
+    });
+    const [payday] = (await owner.paychecks({ ym: '2026-11' })).filter(
+      (p) => p.expectedDate === '2026-11-20',
+    );
+    await owner.markPaycheckReceived({
+      id: payday?.id ?? '',
+      receivedCents: 320_000,
+      receivedDate: '2026-11-20',
+    });
+
+    const { deposits } = await owner.forecastPage();
+
+    expect(deposits.filter((d) => d.date === '2026-11-20')).toEqual([
+      { kind: 'paycheck', name: 'Job', date: '2026-11-20', amountCents: 320_000, received: true },
+    ]);
   });
 });

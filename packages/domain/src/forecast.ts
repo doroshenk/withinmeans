@@ -24,11 +24,20 @@ export interface ForecastData {
   /** Card statements not paid yet. */
   cards: { name: string; dueDate: string; plannedCents: Cents; statementCents: Cents }[];
   /** Paychecks not received yet, and one-time income. */
-  deposits: { kind: 'paycheck' | 'income'; name: string; date: string; amountCents: Cents }[];
+  deposits: {
+    kind: 'paycheck' | 'income';
+    name: string;
+    date: string;
+    amountCents: Cents;
+    /** A paycheck already marked received, with a date still to come. */
+    received?: boolean;
+  }[];
   /** This week's money for checking that has not been moved. */
   move: { week: Week; date: string; amountCents: Cents } | null;
   /** Cards with no statement this month. */
   missingCards: string[];
+  /** A card due next month, within the forecast, has no statement for it yet. */
+  nextCardsMissing: boolean;
 }
 
 export interface ForecastRow {
@@ -288,7 +297,11 @@ export function lateLabel(payday: string): string {
   return `What if the ${formatMonthDay(payday)} paycheck is a week late?`;
 }
 
-export function forecastNote(missingCards: readonly string[], today: string): string {
+export function forecastNote(
+  missingCards: readonly string[],
+  today: string,
+  _nextCardsMissing = false,
+): string {
   const tick = 'The dark tick on each bar is your cushion.';
   if (missingCards.length === 0) return tick;
   const one = missingCards.length === 1;

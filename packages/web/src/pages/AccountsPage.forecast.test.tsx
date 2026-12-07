@@ -4,11 +4,19 @@ import type { ForecastData } from '@withinmeans/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
 import { AccountsPage } from './AccountsPage';
+import type { BalanceAccount } from './accounts/types';
 import { accountsStub } from './accountsStub';
 import { noForecast, seededForecast } from './forecastStub';
 import { holdingsStub } from './holdingsStub';
 
-function open(options: { data?: ForecastData; role?: Role; fail?: boolean } = {}) {
+function open(
+  options: {
+    data?: ForecastData;
+    role?: Role;
+    fail?: boolean;
+    accounts?: BalanceAccount[];
+  } = {},
+) {
   let data = options.data ?? seededForecast;
   const setCushion = vi.fn((input: { cushionCents: number }) => {
     if (options.fail === true) return Promise.reject(new Error('boom'));
@@ -23,6 +31,14 @@ function open(options: { data?: ForecastData; role?: Role; fail?: boolean } = {}
           addAccount: accountsStub.addAccount,
           forecastPage: { query: () => Promise.resolve(data) },
           setCushion: { mutate: setCushion },
+          balancesPage: {
+            query: () =>
+              Promise.resolve({
+                today: '2026-11-18',
+                accounts: options.accounts ?? [],
+                categories: [],
+              }),
+          },
         }}
       />
     </RoleProvider>,
@@ -63,6 +79,27 @@ describe('P4-04 the checking forecast on Accounts (spec §5.8, §6.5)', () => {
     const tiles = within(screen.getByRole('list', { name: 'Totals' }));
     expect(tiles.getByText('Checking').closest('li')).toHaveTextContent(
       'Lowest this month $1,072.12',
+    );
+  });
+
+  it('names the account on the tile when there is more than one checking account', async () => {
+    const checking = (id: string, name: string, isPrimaryChecking: boolean) => ({
+      id,
+      name,
+      type: 'checking' as const,
+      isPrimaryChecking,
+      balanceCents: 100_000,
+      balanceDate: '2026-11-18',
+      sinceCents: 0,
+    });
+    open({
+      accounts: [checking('a', 'Everyday checking', true), checking('b', 'Spare', false)],
+    });
+    await forecast();
+
+    const tiles = within(screen.getByRole('list', { name: 'Totals' }));
+    expect(tiles.getByText('Checking').closest('li')).toHaveTextContent(
+      'Everyday checking lowest this month $1,072.12',
     );
   });
 

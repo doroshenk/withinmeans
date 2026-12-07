@@ -11,6 +11,7 @@ export const noForecast: ForecastData = {
   deposits: [],
   move: null,
   missingCards: [],
+  nextCardsMissing: false,
 };
 
 /** Spec §10: lowest today, with December's mortgage coming before December's first payday. */

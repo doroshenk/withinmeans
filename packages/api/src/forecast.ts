@@ -126,6 +126,7 @@ export async function forecastPage(ctx: Ctx): Promise<ForecastData> {
       deposits: [],
       move: null,
       missingCards: [],
+      nextCardsMissing: false,
     };
   }
   const statuses: Statuses = new Map(stored.map((m) => [m.ym, m.status]));
@@ -154,6 +155,7 @@ export async function forecastPage(ctx: Ctx): Promise<ForecastData> {
           ],
     ),
     deposits,
+    nextCardsMissing: false,
     move: plannedCheckingMove(income),
     missingCards: thisCards.filter((row) => row.statement === null).map((row) => row.nickname),
   };
