@@ -6,6 +6,7 @@ import {
   forecastEnd,
   plannedCheckingMove,
   type ForecastData,
+  monthOfDate,
 } from '@withinmeans/domain';
 import { previewBills } from './bills.js';
 import { monthCards } from './creditCards.js';
@@ -161,7 +162,7 @@ export async function cardsToPay(ctx: Ctx, today: string, window: Window) {
  */
 export async function forecastPage(ctx: Ctx): Promise<ForecastData> {
   const today = await householdToday(ctx);
-  const ym = today.slice(0, 7);
+  const ym = monthOfDate(today);
   const window: Window = [ym, addMonths(ym, 1)];
   const [household, accounts, stored] = await Promise.all([
     households.getMine(ctx.db, ctx.household),

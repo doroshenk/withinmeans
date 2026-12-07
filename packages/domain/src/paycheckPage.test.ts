@@ -178,7 +178,7 @@ describe('P2-09 nextThreePaydayMonth: the "extra paycheck" heads-up', () => {
 
   it('looks twelve months ahead, no further', () => {
     // Biweekly pay has two such months a year, never more than eight months apart.
-    expect(nextThreePaydayMonth(mainJob(), '2027-02')).toBe('2027-07');
+    expect(nextThreePaydayMonth(mainJob(), '2027-02')).toBe('2027-08');
   });
 
   it('is only for pay every 2 weeks that is still running', () => {

@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill';
-import { addMonths, monthOf, week, type Week, type YearMonth } from './dates';
+import { addMonths, monthOf, type YearMonth, calendarWeek, type Week } from './dates';
 import { percentOf, type Cents } from './money';
 import { dueDateIn } from './monthBills';
 import { monthlyBillsTotal } from './recurringBills';
@@ -50,7 +50,7 @@ export interface CategoryTotal {
   totalCents: Cents;
 }
 
-const WEEKS: readonly Week[] = [1, 2, 3, 4];
+const WEEKS = [1, 2, 3, 4] as const;
 /** A bill due this many days from today, or sooner, is highlighted. */
 const SOON_DAYS = 3;
 
@@ -108,7 +108,7 @@ export function recurringOverview(
   const active = sortRecurring(upcoming, 'next-due');
   const grouped = WEEKS.map((w) => {
     const inWeek = active
-      .filter((b) => week(Temporal.PlainDate.from(b.nextDue)) === w)
+      .filter((b) => calendarWeek(Temporal.PlainDate.from(b.nextDue).day) === w)
       .sort((a, b) => a.dueDay - b.dueDay || byName(a, b));
     return { week: w, totalCents: totalOf(inWeek), bills: inWeek };
   });

@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill';
-import { addMonths, daysInMonth, parseYm, type YearMonth } from './dates';
+import { addMonths, daysInMonth, monthOf, parseYm, type YearMonth } from './dates';
 
 export type PaySchedule =
   | {
@@ -72,6 +72,14 @@ function semimonthly(days: readonly [number, number], ym: YearMonth): Temporal.P
  * A day the month doesn't have becomes its last day.
  */
 export function paydaysForMonth(schedule: PaySchedule, ym: YearMonth): Temporal.PlainDate[] {
+  // A month made of whole weeks can start in the calendar month before.
+  return [addMonths(ym, -1), ym]
+    .flatMap((calendar) => calendarPaydays(schedule, calendar))
+    .filter((date) => monthOf(date) === ym);
+}
+
+/** The paydays dated within a calendar month. */
+function calendarPaydays(schedule: PaySchedule, ym: YearMonth): Temporal.PlainDate[] {
   switch (schedule.frequency) {
     case 'weekly':
       return everyNDays(schedule.anchorDate, 7, ym);

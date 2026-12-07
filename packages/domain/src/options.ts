@@ -57,7 +57,7 @@ export function optionsIncomeByWeek(
   trades: readonly OptionTradeItem[],
   ym: YearMonth,
 ): Record<Week, Cents> {
-  const income: Record<Week, Cents> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  const income: Record<Week, Cents> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   const count = (date: string, apply: (total: Cents) => Cents) => {
     const day = Temporal.PlainDate.from(date);
     if (monthOf(day) === ym) income[week(day)] = apply(income[week(day)]);

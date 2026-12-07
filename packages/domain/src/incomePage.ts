@@ -1,6 +1,16 @@
 import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
-import { addMonths, formatMonthDay, week, weekRangeText, type Week, type YearMonth } from './dates';
+import {
+  addMonths,
+  formatMonthDay,
+  week,
+  weekRangeText,
+  type Week,
+  type YearMonth,
+  monthOfDate,
+  weeksIn,
+  WEEKS_FROM,
+} from './dates';
 import { dividendIncomeType, type DividendIncomeType, type DividendItem } from './dividends';
 import { monthName } from './firstMonth';
 import type { HoldingItem } from './holdings';
@@ -120,9 +130,7 @@ export interface TickerPayments {
   payments: DividendItem[];
 }
 
-const WEEKS = [1, 2, 3, 4] as const;
-
-const inMonth = (date: string | null, ym: YearMonth) => date !== null && date.startsWith(ym);
+const inMonth = (date: string | null, ym: YearMonth) => date !== null && monthOfDate(date) === ym;
 
 /** The month's income, splits and money moves, by the rules of spec §5.3 and §5.4. */
 export function incomeMonth(data: IncomeData): IncomeMonth {
@@ -173,8 +181,8 @@ function weekState(moves: WeekMoves, upcoming: boolean): MoveWeekState {
 export function moveWeekCards(data: IncomeData): MoveWeekCard[] {
   const { income, moves, currentWeek } = incomeMonth(data);
   if (moves === undefined) return [];
-  const thisMonth = data.today.slice(0, 7);
-  return WEEKS.map((n) => {
+  const thisMonth = monthOfDate(data.today);
+  return weeksIn(data.ym).map((n) => {
     const isCurrent = n === currentWeek;
     const upcoming = data.ym > thisMonth || (currentWeek !== null && n > currentWeek);
     return {
@@ -192,7 +200,7 @@ export function moveWeekCards(data: IncomeData): MoveWeekCard[] {
 }
 
 export function weeksDoneText(cards: readonly MoveWeekCard[]): string {
-  return `${cards.filter((card) => card.state === 'done').length} of 4 weeks done`;
+  return `${cards.filter((card) => card.state === 'done').length} of ${cards.length} weeks done`;
 }
 
 /** Spec §5.5 and §6.6: what a bucket's row suggests doing with its available cash. */
@@ -292,7 +300,7 @@ export function optionsMonth(data: IncomeData): OptionsMonth {
     (t) =>
       opened.includes(t) ||
       closed.includes(t) ||
-      (t.status === 'open' && t.openDate.slice(0, 7) <= ym),
+      (t.status === 'open' && monthOfDate(t.openDate) <= ym),
   );
   return {
     collectedCents,
@@ -312,7 +320,7 @@ export function buyBackPreviewText(input: {
 }): string {
   const { premiumCents, costCents, date, today } = input;
   const weekOf = (day: string) => week(Temporal.PlainDate.from(day));
-  const thisWeek = date.slice(0, 7) === today.slice(0, 7) && weekOf(date) === weekOf(today);
+  const thisWeek = monthOfDate(date) === monthOfDate(today) && weekOf(date) === weekOf(today);
   const when = thisWeek ? 'this week' : `${formatMonthDay(date).slice(0, 3)} week ${weekOf(date)}`;
   const kept = formatMoney(subCents(premiumCents, costCents));
   const cost = formatMoney(costCents);
@@ -358,7 +366,8 @@ export function defaultGridWeek(data: Pick<IncomeData, 'ym' | 'today'>): string 
   const day = Temporal.PlainDate.from(thisMonth ? data.today : `${data.ym}-01`);
   const monday = day.subtract({ days: day.dayOfWeek - 1 });
   // A 1st on a weekend has no weekday of the month in its own week.
-  const outside = !thisMonth && day.dayOfWeek > 5;
+  // A month made of whole weeks has its first week's weekdays.
+  const outside = !thisMonth && data.ym < WEEKS_FROM && day.dayOfWeek > 5;
   return (outside ? monday.add({ weeks: 1 }) : monday).toString();
 }
 
@@ -385,7 +394,7 @@ export function newThisWeekText(shown: IncomeByType): string {
 
 /** The date a new payment starts with: today, or in an earlier month its first day. */
 export function newPaymentDate({ ym, today }: Pick<IncomeData, 'ym' | 'today'>): string {
-  return ym < today.slice(0, 7) ? `${ym}-01` : today;
+  return ym < monthOfDate(today) ? `${ym}-01` : today;
 }
 
 /** Whether the page has anything yet; without it, it shows its empty state (spec §6.14). */

@@ -12,7 +12,7 @@ import {
   type CardMonth,
   type CashflowStatus,
 } from './cashflow';
-import { addMonths, type YearMonth } from './dates';
+import { addMonths, type YearMonth, monthOfDate } from './dates';
 import type { DividendItem } from './dividends';
 import { monthName } from './firstMonth';
 import { investmentIncome, type IncomeByType, type MonthIncome } from './investmentIncome';
@@ -198,7 +198,7 @@ function totalsOf(data: DashboardData): YearTotals {
 /** The month the view opens on: this month in this year, else the last month started. */
 function openingMonth(data: DashboardData, totals: YearTotals): YearMonth | null {
   const started = totals.rows.filter((row) => row.started).map((row) => row.ym);
-  const thisMonth = data.today.slice(0, 7);
+  const thisMonth = monthOfDate(data.today);
   if (started.includes(thisMonth)) return thisMonth;
   return started[started.length - 1] ?? null;
 }

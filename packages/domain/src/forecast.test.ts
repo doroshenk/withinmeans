@@ -76,17 +76,17 @@ const quiet = {
 
 describe('P4-04 the days covered (spec §5.8)', () => {
   it('runs to the end of the month, plus 2 weeks', () => {
-    expect(forecastEnd('2026-11-18')).toBe('2026-12-14');
-    expect(forecastEnd('2026-12-31')).toBe('2027-01-14');
+    expect(forecastEnd('2026-11-18')).toBe('2026-12-13');
+    expect(forecastEnd('2026-12-31')).toBe('2027-02-14');
     expect(forecastEnd('2027-02-01')).toBe('2027-03-14');
   });
 
   it('leaves out anything dated after that', () => {
     const { rows } = run({
       ...quiet,
-      bills: [bill('Inside', '2026-12-14', 1_000), bill('Outside', '2026-12-15', 1_000)],
-      cards: [card('Late card', '2026-12-15', 1_000)],
-      deposits: [pay('2026-12-15')],
+      bills: [bill('Inside', '2026-12-13', 1_000), bill('Outside', '2026-12-14', 1_000)],
+      cards: [card('Late card', '2026-12-14', 1_000)],
+      deposits: [pay('2026-12-14')],
     });
 
     expect(rows.map((r) => r.name)).toEqual(['Inside']);
@@ -299,9 +299,9 @@ describe('P4-04 on the boundaries', () => {
   });
 
   it('counts the last day of the month as this month', () => {
-    const forecast = run({ ...quiet, bills: [bill('Last day', '2026-11-30', 20_000)] });
+    const forecast = run({ ...quiet, bills: [bill('Last day', '2026-11-29', 20_000)] });
 
-    expect(forecast.month).toEqual({ cents: 94_012, date: '2026-11-30' });
+    expect(forecast.month).toEqual({ cents: 94_012, date: '2026-11-29' });
     expect(forecast.endCents).toBe(94_012);
     expect(forecast.later).toBeNull();
   });
@@ -429,7 +429,7 @@ describe('P4-04 this week’s money for checking', () => {
     });
     expect(plannedCheckingMove({ ...income, today: '2026-11-25' })).toEqual({
       week: 4,
-      date: '2026-11-30',
+      date: '2026-11-29',
       amountCents: 5_093,
     });
   });

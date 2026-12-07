@@ -40,6 +40,7 @@ const monthIncome = (...weeks: IncomeByType[]): MonthIncome => {
       2: week(weeks[1] ?? none),
       3: week(weeks[2] ?? none),
       4: week(weeks[3] ?? none),
+      5: week(weeks[4] ?? none),
     },
     totals: none,
     totalCents: 0,

@@ -232,7 +232,7 @@ describe('P3-09 week cards', () => {
 
   it('writes each week’s dates, to the month’s last day', () => {
     expect(weekRangeText('2026-11', 1)).toBe('Nov 1 – 7');
-    expect(weekRangeText('2026-11', 4)).toBe('Nov 22 – 30');
+    expect(weekRangeText('2026-11', 4)).toBe('Nov 22 – 29');
     expect(weekRangeText('2027-02', 4)).toBe('Feb 22 – 28');
   });
 });

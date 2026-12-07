@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
-import { billWeeks } from './billsPage';
+import { billEditDraftError, billWeeks } from './billsPage';
 import {
   calendarWeek,
   monthEnd,
@@ -142,6 +142,20 @@ describe('P4-09 dated money follows its week', () => {
     expect(new Set(all).size).toBe(all.length);
     expect(all).toHaveLength(52);
     expect(all[0]).toBe('2026-12-28');
+  });
+});
+
+describe('P4-09 editing a bill', () => {
+  const draft = (date: string) => ({ name: 'Tires', amountText: '60', date, categoryId: 'c' });
+
+  it('lets a one-time bill of December be dated Nov 30, not Dec 28', () => {
+    expect(billEditDraftError(draft('2026-11-30'), '2026-12')).toBeUndefined();
+    expect(billEditDraftError(draft('2026-12-28'), '2026-12')).toContain('December');
+  });
+
+  it('keeps a recurring bill to its calendar month', () => {
+    expect(billEditDraftError(draft('2026-12-28'), '2026-12', 'recurring')).toBeUndefined();
+    expect(billEditDraftError(draft('2026-11-30'), '2026-12', 'recurring')).toContain('December');
   });
 });
 

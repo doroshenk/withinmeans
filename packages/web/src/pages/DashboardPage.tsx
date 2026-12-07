@@ -3,6 +3,7 @@ import {
   dashboardYear,
   type DashboardData,
   type ForecastData,
+  monthOfDate,
 } from '@withinmeans/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GENERIC_ERROR } from '../auth/errors';
@@ -102,7 +103,11 @@ export function DashboardPage({ client, onNavigate = () => {} }: DashboardPagePr
   }
   return (
     <div className="dashboard" aria-busy={load.kind === 'ready' && load.pending}>
-      <YearHeader year={data.year} current={Number(data.today.slice(0, 4))} onYear={fetchYear} />
+      <YearHeader
+        year={data.year}
+        current={Number(monthOfDate(data.today).slice(0, 4))}
+        onYear={fetchYear}
+      />
       {year.empty || month === undefined ? (
         <section className="card" aria-label="Nothing started">
           <h2>{`${data.year} hasn’t started yet.`}</h2>
@@ -113,7 +118,7 @@ export function DashboardPage({ client, onNavigate = () => {} }: DashboardPagePr
       ) : (
         <>
           <VerdictBanner year={year} />
-          {week !== undefined && data.year === Number(data.today.slice(0, 4)) && (
+          {week !== undefined && data.year === Number(monthOfDate(data.today).slice(0, 4)) && (
             <ThisWeek
               week={week}
               forecast={forecast}

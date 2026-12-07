@@ -12,6 +12,7 @@ import {
   type OtherIncomeType,
   type setBillPaidInput,
   type updateBillInput,
+  monthOfDate,
 } from '@withinmeans/domain';
 import { TRPCError } from '@trpc/server';
 import type { z } from 'zod';
@@ -130,7 +131,7 @@ async function monthInvestments(ctx: Ctx, ym: string) {
 /** Spec §6.2: a month's bills (this month when none is given), paychecks and one-time income. */
 export async function billsPage(ctx: Ctx, ym?: string): Promise<BillsPageView> {
   const household = await householdNow(ctx);
-  const shown = ym ?? household.today.slice(0, 7);
+  const shown = ym ?? monthOfDate(household.today);
   const month = await months.get(ctx.db, ctx.household, shown);
   const started = month !== undefined;
   const [stored, preview, allCategories, paychecks, income, cards, investments] = await Promise.all(

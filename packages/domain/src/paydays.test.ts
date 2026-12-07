@@ -25,7 +25,9 @@ describe('biweekly paydays', () => {
   it('includes the first and last day of a month, across a year boundary', () => {
     expect(days(mainJob, '2027-01')).toEqual(['2027-01-01', '2027-01-15', '2027-01-29']);
     const endOfMonth: PaySchedule = { frequency: 'biweekly', anchorDate: d('2026-11-30') };
-    expect(days(endOfMonth, '2026-11')).toEqual(['2026-11-02', '2026-11-16', '2026-11-30']);
+    expect(days(endOfMonth, '2026-11')).toEqual(['2026-11-02', '2026-11-16']);
+    // Nov 30 is in December's first week.
+    expect(days(endOfMonth, '2026-12')).toEqual(['2026-11-30', '2026-12-14']);
   });
 
   it('does not depend on how far away the anchor is', () => {
@@ -47,10 +49,10 @@ describe('the "3 paydays" note', () => {
   });
 
   it('is only for biweekly schedules', () => {
-    // Semimonthly days that roll over can put 3 paydays in March 2027.
+    // Semimonthly days that roll over can put 3 paydays in June 2026.
     const rolling: PaySchedule = { frequency: 'semimonthly', days: [15, 31] };
-    expect(paydaysForMonth(rolling, '2027-03')).toHaveLength(3);
-    expect(isThreePaydayMonth(rolling, '2027-03')).toBe(false);
+    expect(paydaysForMonth(rolling, '2026-06')).toHaveLength(3);
+    expect(isThreePaydayMonth(rolling, '2026-06')).toBe(false);
     const weekly: PaySchedule = { frequency: 'weekly', anchorDate: d('2026-11-06') };
     expect(months(2026).some((ym) => isThreePaydayMonth(weekly, ym))).toBe(false);
   });
@@ -103,15 +105,15 @@ describe('semimonthly paydays', () => {
 
   it('uses the last day of a month that is too short', () => {
     const late: PaySchedule = { frequency: 'semimonthly', days: [15, 30] };
-    expect(days(late, '2028-02')).toEqual(['2028-02-15', '2028-02-29']);
+    expect(days(late, '2024-02')).toEqual(['2024-02-15', '2024-02-29']);
   });
 
   it('counts a payday moved past month end in the month it is paid', () => {
     const late: PaySchedule = { frequency: 'semimonthly', days: [15, 31] };
-    // Jan 31 and Feb 28, 2027 are Sundays.
-    expect(days(late, '2027-01')).toEqual(['2027-01-15']);
-    expect(days(late, '2027-02')).toEqual(['2027-02-01', '2027-02-15']);
-    expect(days(late, '2027-03')).toEqual(['2027-03-01', '2027-03-15', '2027-03-31']);
+    // Jan 31 and Feb 28, 2021 are Sundays.
+    expect(days(late, '2021-01')).toEqual(['2021-01-15']);
+    expect(days(late, '2021-02')).toEqual(['2021-02-01', '2021-02-15']);
+    expect(days(late, '2021-03')).toEqual(['2021-03-01', '2021-03-15', '2021-03-31']);
   });
 
   it('lists a date once when both days land on it', () => {
@@ -147,9 +149,11 @@ describe('monthly paydays', () => {
 
   it('uses the last day of a month that is too short', () => {
     const monthly: PaySchedule = { frequency: 'monthly', anchorDate: d('2026-10-31') };
-    expect(days(monthly, '2026-11')).toEqual(['2026-11-30']);
+    expect(days(monthly, '2026-09')).toEqual(['2026-09-30']);
     expect(days(monthly, '2027-02')).toEqual(['2027-02-28']);
-    expect(days(monthly, '2026-12')).toEqual(['2026-12-31']);
+    // Nov 30 is December's; Dec 31 is January's.
+    expect(days(monthly, '2026-12')).toEqual(['2026-11-30']);
+    expect(days(monthly, '2027-01')).toContain('2026-12-31');
   });
 
   it('stays on a weekend day', () => {

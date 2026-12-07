@@ -141,8 +141,8 @@ describe('P1-09 first month API (spec §3 step 1)', () => {
   });
 
   it("uses the household's time zone for the current month, not UTC", async () => {
-    // 2026-12-01 03:00 UTC is still Nov 30 in Los Angeles.
-    const clock = fixedClock(Temporal.Instant.from('2026-12-01T03:00:00Z'));
+    // 2026-11-30 03:00 UTC is still Nov 29, November's last day, in Los Angeles.
+    const clock = fixedClock(Temporal.Instant.from('2026-11-30T03:00:00Z'));
     const west = await caller('sub-west', clock);
 
     expect(await west.firstMonthOptions()).toMatchObject({

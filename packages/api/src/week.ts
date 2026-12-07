@@ -1,5 +1,5 @@
 import { bankBalances, cardStatements, creditCards, months } from '@withinmeans/db';
-import { addMonths, type HouseholdWeek } from '@withinmeans/domain';
+import { addMonths, type HouseholdWeek, monthOfDate } from '@withinmeans/domain';
 import { cardsToPay, unpaidBills, type Statuses, type Window } from './forecast.js';
 import { householdToday } from './householdToday.js';
 import { incomePage } from './incomePage.js';
@@ -45,9 +45,11 @@ async function waitingPaychecks(
  */
 export async function weekPage(ctx: Ctx): Promise<WeekView> {
   const today = await householdToday(ctx);
-  const ym = today.slice(0, 7);
-  const lastYm = addMonths(ym, -1);
+  const ym = monthOfDate(today);
   const window: Window = [ym, addMonths(ym, 1)];
+  // Card statements keep to calendar months.
+  const cardYm = today.slice(0, 7);
+  const lastYm = addMonths(cardYm, -1);
   const statuses: Statuses = new Map(
     (await months.list(ctx.db, ctx.household)).map((m) => [m.ym, m.status]),
   );
@@ -56,7 +58,7 @@ export async function weekPage(ctx: Ctx): Promise<WeekView> {
     waitingPaychecks(ctx, statuses, window, today),
     cardsToPay(ctx, today, window),
     creditCards.list(ctx.db, ctx.household),
-    cardStatements.listForMonths(ctx.db, ctx.household, [lastYm, ym]),
+    cardStatements.listForMonths(ctx.db, ctx.household, [lastYm, cardYm]),
     incomePage(ctx, ym),
     bankBalances.read(ctx.db, ctx.household, today),
   ]);

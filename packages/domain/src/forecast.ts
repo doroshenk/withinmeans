@@ -2,7 +2,9 @@ import { Temporal } from 'temporal-polyfill';
 import type { BillKind } from './billsPage';
 import {
   addMonths,
-  daysInMonth,
+  monthEnd,
+  monthOfDate,
+  weekDates,
   formatMonthDay,
   formatShortDate,
   shiftWeeks,
@@ -87,7 +89,7 @@ export interface ForecastVerdict {
 const addDays = (date: string, days: number): string =>
   Temporal.PlainDate.from(date).add({ days }).toString();
 
-const monthEndOf = (date: string): string => `${date.slice(0, 7)}-${daysInMonth(date.slice(0, 7))}`;
+const monthEndOf = (date: string): string => monthEnd(monthOfDate(date));
 
 /** Spec §5.8: the forecast runs to the end of the month, plus 2 weeks. */
 export function forecastEnd(today: string): string {
@@ -259,7 +261,7 @@ function toneOf(low: LowPoint, cushionCents: Cents): ForecastVerdict['tone'] {
 
 /** The answer to "Will checking cover the rest of {month}?". */
 export function forecastVerdict(forecast: Forecast, data: ForecastData): ForecastVerdict {
-  const month = monthName(data.today.slice(0, 7));
+  const month = monthName(monthOfDate(data.today));
   const tone = toneOf(forecast.month, data.cushionCents);
   const titles = {
     good: `Yes — checking covers the rest of ${month}`,
@@ -302,7 +304,7 @@ export function forecastNote(
   today: string,
   nextCardsMissing = false,
 ): string {
-  const ym = today.slice(0, 7);
+  const ym = monthOfDate(today);
   const notes = ['The dark tick on each bar is your cushion.'];
   if (missingCards.length > 0) {
     const one = missingCards.length === 1;
@@ -329,9 +331,6 @@ export function plannedCheckingMove(income: IncomeData): ForecastData['move'] {
   if (moves === undefined || currentWeek === null) return null;
   const { done, availableCents } = moves.weeks[currentWeek].buckets.checking;
   if (done || availableCents <= 0) return null;
-  const date =
-    currentWeek === 4
-      ? monthEndOf(income.today)
-      : `${income.ym}-${String(currentWeek * 7).padStart(2, '0')}`;
+  const date = weekDates(income.ym, currentWeek).end;
   return { week: currentWeek, date, amountCents: availableCents };
 }

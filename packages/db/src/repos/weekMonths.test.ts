@@ -120,7 +120,7 @@ describe('P4-09 money moves in a five-week month', () => {
     await openMonth(t.db, A.ctx(), '2027-01', at);
   });
 
-  const move = (ym: string, week: 1 | 5) => ({ ym, week, bucket: 'savings' as const, at });
+  const move = (ym: string, week: 1 | 5) => ({ ym, week, bucket: 'checking' as const, at });
 
   it('checks off week 5 of January 2027', async () => {
     await dividendPayments.add(t.db, A.ctx(), dividend('2027-01-29'));

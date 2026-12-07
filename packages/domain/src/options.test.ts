@@ -43,6 +43,7 @@ describe('P3-02 options income by week', () => {
       2: 24_600,
       3: -9_600,
       4: 0,
+      5: 0,
     });
   });
 
@@ -55,6 +56,7 @@ describe('P3-02 options income by week', () => {
       2: 24_600,
       3: 20_400,
       4: 0,
+      5: 0,
     });
   });
 
@@ -66,9 +68,9 @@ describe('P3-02 options income by week', () => {
       closeCostCents: 5_000,
     });
 
-    expect(optionsIncomeByWeek([trade], '2026-10')).toEqual({ 1: 0, 2: 0, 3: 0, 4: 24_600 });
-    expect(optionsIncomeByWeek([trade], '2026-11')).toEqual({ 1: -5_000, 2: 0, 3: 0, 4: 0 });
-    expect(optionsIncomeByWeek([trade], '2026-12')).toEqual({ 1: 0, 2: 0, 3: 0, 4: 0 });
+    expect(optionsIncomeByWeek([trade], '2026-10')).toEqual({ 1: 0, 2: 0, 3: 0, 4: 24_600, 5: 0 });
+    expect(optionsIncomeByWeek([trade], '2026-11')).toEqual({ 1: -5_000, 2: 0, 3: 0, 4: 0, 5: 0 });
+    expect(optionsIncomeByWeek([trade], '2026-12')).toEqual({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 });
   });
 
   it('adds up trades in the same week, and expired or assigned ones cost nothing', () => {
@@ -83,7 +85,7 @@ describe('P3-02 options income by week', () => {
       }),
     ];
 
-    expect(optionsIncomeByWeek(trades, '2026-11')).toEqual({ 1: 0, 2: 43_000, 3: 0, 4: 0 });
+    expect(optionsIncomeByWeek(trades, '2026-11')).toEqual({ 1: 0, 2: 43_000, 3: 0, 4: 0, 5: 0 });
   });
 });
 

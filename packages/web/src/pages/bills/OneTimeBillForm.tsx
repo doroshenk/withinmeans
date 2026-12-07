@@ -5,6 +5,7 @@ import {
   monthName,
   oneTimeBillDraftError,
   parseDollars,
+  monthOfDate,
 } from '@withinmeans/domain';
 import { useId, useState, type ReactNode } from 'react';
 import type { BillFields, BillsData, BillsPageRow } from './types';
@@ -46,7 +47,7 @@ export function OneTimeBillForm({
   const [name, setName] = useState(bill?.name ?? '');
   const [amount, setAmount] = useState(bill ? dollarText(billAmountCents(bill)) : '');
   const [date, setDate] = useState(
-    bill?.dueDate ?? (today.startsWith(`${ym}-`) ? today : `${ym}-01`),
+    bill?.dueDate ?? (monthOfDate(today) === ym ? today : `${ym}-01`),
   );
   const [categoryId, setCategoryId] = useState(bill?.categoryId ?? '');
   const [paid, setPaid] = useState(false);

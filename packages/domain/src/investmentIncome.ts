@@ -68,7 +68,14 @@ export function investmentIncome(
     const shown = { options: options[n], weekly: paid('weekly'), monthly: paid('monthly') };
     return { shown, totalCents: total(shown), movable: movableIncome(shown) };
   };
-  const weeks = { 1: weekIncome(1), 2: weekIncome(2), 3: weekIncome(3), 4: weekIncome(4) };
+  // A month with four weeks has nothing in its fifth.
+  const weeks = {
+    1: weekIncome(1),
+    2: weekIncome(2),
+    3: weekIncome(3),
+    4: weekIncome(4),
+    5: weekIncome(5),
+  };
   const monthTotal = (type: IncomeType) => sumCents(Object.values(weeks).map((w) => w.shown[type]));
   const totals = {
     options: monthTotal('options'),

@@ -99,7 +99,7 @@ describe('P3-04 investment income by week and type', () => {
   it('counts only what is dated in the month', () => {
     const month = investmentIncome('2026-12', {
       trades: [boughtBack('2026-11-10', 24_600, '2026-12-02', 600)],
-      dividends: [weekly('2026-11-30', 100), weekly('2026-12-01', 7), monthly('2027-12-01', 9)],
+      dividends: [weekly('2026-11-29', 100), weekly('2026-12-01', 7), monthly('2027-12-01', 9)],
     });
 
     expect(month.totals).toEqual({ options: -600, weekly: 7, monthly: 0 });

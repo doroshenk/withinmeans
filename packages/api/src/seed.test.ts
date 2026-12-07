@@ -188,9 +188,9 @@ describe('P4-04 the seeded checking forecast (spec §5.8)', () => {
     const forecast = checkingForecast(data);
     if (forecast === null) throw new Error('No forecast');
 
-    // The seed's Store card payment on Nov 30 is the $200 the design does not have.
+    // The Store card's $200 on Nov 30 falls after November's last week, as the design has it.
     expect(forecastVerdict(forecast, data).text).toBe(
-      'Lowest $1,072.12 today · $72.12 above your $1,000 cushion. Ends the month at $1,604.48.',
+      'Lowest $1,072.12 today · $72.12 above your $1,000 cushion. Ends the month at $1,804.48.',
     );
     expect(forecast.later && laterText(forecast.later)).toBe(
       'Below your cushion on Tue, Dec 1: −$245.52',
