@@ -29,13 +29,17 @@ type Load =
 export function DashboardPage({ client, onNavigate = () => {} }: DashboardPageProps) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [selected, setSelected] = useState<string | null>(null);
-  const [forecast, setForecast] = useState<ForecastData | null>(null);
+  /** Undefined while loading; null when it could not be loaded. */
+  const [forecast, setForecast] = useState<ForecastData | null | undefined>(undefined);
   /** Counts the loads, so that only the latest one's answer is shown. */
   const latest = useRef(0);
+  /** The year last asked for; undefined for this year. */
+  const asked = useRef<number | undefined>(undefined);
 
   const fetchYear = useCallback(
     (year: number | undefined) => {
       const mine = ++latest.current;
+      asked.current = year;
       setLoad((now) => (now.kind === 'ready' ? { ...now, pending: true } : { kind: 'loading' }));
       client.dashboardPage.query(year === undefined ? {} : { year }).then(
         (data) => {
@@ -59,7 +63,7 @@ export function DashboardPage({ client, onNavigate = () => {} }: DashboardPagePr
     let cancelled = false;
     client.forecastPage.query().then(
       (data) => !cancelled && setForecast(data),
-      () => {},
+      () => !cancelled && setForecast(null),
     );
     client.weekPage.query().then(
       (data) => !cancelled && setWeek(data),
@@ -73,15 +77,16 @@ export function DashboardPage({ client, onNavigate = () => {} }: DashboardPagePr
   /** After something on This week is marked: the list, the forecast and the year all change. */
   const reload = useCallback(async () => {
     const mine = ++latest.current;
-    const [nextWeek, nextForecast, year] = await Promise.all([
+    const year = asked.current;
+    const [nextWeek, nextForecast, nextYear] = await Promise.all([
       client.weekPage.query(),
-      client.forecastPage.query(),
-      client.dashboardPage.query({}),
+      client.forecastPage.query().catch(() => null),
+      client.dashboardPage.query(year === undefined ? {} : { year }),
     ]);
     setWeek(nextWeek);
     setForecast(nextForecast);
     // Another year may have been asked for meanwhile; the month picked stays picked.
-    if (mine === latest.current) setLoad({ kind: 'ready', data: year, pending: false });
+    if (mine === latest.current) setLoad({ kind: 'ready', data: nextYear, pending: false });
   }, [client]);
 
   const data = load.kind === 'ready' ? load.data : undefined;

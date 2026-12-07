@@ -63,7 +63,8 @@ export type DuePage = 'bills' | 'accounts' | 'investment-income';
 export type DueAction =
   | { type: 'pay-bill'; id: string }
   | { type: 'pay-card'; cardId: string; ym: YearMonth; paidCents: Cents }
-  | { type: 'receive'; id: string; expectedCents: Cents }
+  /** `receivedDate` is what the form starts at. */
+  | { type: 'receive'; id: string; expectedCents: Cents; receivedDate: string }
   | { type: 'open'; to: DuePage }
   | { type: 'enter-balance'; to: DuePage };
 
@@ -108,7 +109,11 @@ function billItems({ bills }: HouseholdWeek, today: string, until: string): DueI
     });
 }
 
-function cardItems({ cardPayments }: HouseholdWeek, today: string, until: string): DueItem[] {
+function cardItems(
+  { cardPayments, closedYms }: HouseholdWeek,
+  today: string,
+  until: string,
+): DueItem[] {
   return cardPayments
     .filter((c) => c.plannedCents > 0 && c.dueDate <= until)
     .map((c) => {
@@ -123,7 +128,10 @@ function cardItems({ cardPayments }: HouseholdWeek, today: string, until: string
         detail: overdue ? `Was due ${formatMonthDay(c.dueDate)}` : `Paying ${share} from checking`,
         amountCents: c.plannedCents,
         needsYou: true,
-        action: { type: 'pay-card', cardId: c.cardId, ym: c.ym, paidCents: c.plannedCents },
+        // A closed month is read-only: the money is still owed, but can't be marked there.
+        action: closedYms.includes(c.ym)
+          ? { type: 'open', to: 'bills' }
+          : { type: 'pay-card', cardId: c.cardId, ym: c.ym, paidCents: c.plannedCents },
       };
     });
 }
@@ -132,7 +140,10 @@ function cardItems({ cardPayments }: HouseholdWeek, today: string, until: string
  * Spec §5.10, §5.13: a card is missing a statement 3 days after it usually arrives. This month's
  * is asked about once that day has come; before then, last month's, if that month is still open.
  */
-function statementItems({ cards, openLastMonth }: HouseholdWeek, today: string): DueItem[] {
+function statementItems(
+  { cards, openLastMonth, closedYms }: HouseholdWeek,
+  today: string,
+): DueItem[] {
   const ym = today.slice(0, 7);
   const lastYm = addMonths(ym, -1);
   return cards.flatMap((card) => {
@@ -142,11 +153,11 @@ function statementItems({ cards, openLastMonth }: HouseholdWeek, today: string):
     if (flagged(ym) <= today) month = ym;
     else if (openLastMonth === lastYm && flagged(lastYm) <= today) month = lastYm;
     else return [];
-    if (card.enteredYms.includes(month)) return [];
+    if (card.enteredYms.includes(month) || closedYms.includes(month)) return [];
     const by = ordinal(Number(flagged(month).slice(8)));
     return [
       {
-        key: `statement-${card.name}-${month}`,
+        key: `statement-${card.cardId}-${month}`,
         kind: 'statement' as const,
         date: null,
         overdue: true,
@@ -154,7 +165,7 @@ function statementItems({ cards, openLastMonth }: HouseholdWeek, today: string):
         detail:
           month === ym
             ? `Usually arrives by the ${by} · no balance entered`
-            : `No ${monthName(month)} balance entered`,
+            : `No ${monthName(month)} balance entered · switch to ${monthName(month)} on Bills`,
         amountCents: null,
         needsYou: true,
         action: { type: 'enter-balance' as const, to: 'bills' as const },
@@ -182,7 +193,13 @@ function paycheckItems({ paychecks }: HouseholdWeek, today: string, until: strin
         action:
           p.id === null
             ? { type: 'open', to: 'bills' }
-            : { type: 'receive', id: p.id, expectedCents: p.expectedCents },
+            : {
+                type: 'receive',
+                id: p.id,
+                expectedCents: p.expectedCents,
+                // A date still to come would leave the money out of today's balance.
+                receivedDate: overdue ? p.expectedDate : today,
+              },
       };
     });
 }

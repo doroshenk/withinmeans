@@ -25,15 +25,18 @@ async function waitingPaychecks(
   const rows = await Promise.all(
     [...open, ...unstarted].map((ym) => pagePaychecks(ctx, ym, statuses.has(ym), today)),
   );
-  return rows
-    .flat()
-    .filter((p) => p.receivedCents === null)
-    .map((p) => ({
-      id: p.id,
-      name: p.scheduleName,
-      expectedDate: p.expectedDate,
-      expectedCents: p.expectedCents,
-    }));
+  return (
+    rows
+      .flat()
+      // A month not started has no record of what landed, so only what is ahead is listed.
+      .filter((p) => p.receivedCents === null && (p.id !== null || p.expectedDate >= today))
+      .map((p) => ({
+        id: p.id,
+        name: p.scheduleName,
+        expectedDate: p.expectedDate,
+        expectedCents: p.expectedCents,
+      }))
+  );
 }
 
 /**
@@ -71,7 +74,7 @@ export async function weekPage(ctx: Ctx): Promise<WeekView> {
         autopay,
       })),
     cardPayments: payments.cards,
-    closedYms: [],
+    closedYms: [...statuses].flatMap(([month, status]) => (status === 'closed' ? [month] : [])),
     cards: cards.map((card) => ({
       cardId: card.id,
       name: card.nickname,

@@ -394,7 +394,7 @@ The dashboard (§6.1) and phone Home (§6.15) show **This week**: the items due 
 | Autopay bills | Due within 7 days (heads-up) |
 | Card payments | Planned payment's due date (§5.10) within 7 days |
 | Missing card statement | 3 days past the card's usual statement date (§5.10) with no statement row: this month's, or before that day, last month's while it is still open |
-| Paycheck not marked received | The day after its expected date |
+| Paychecks not marked received | Expected within 7 days, and overdue from the day after |
 | Weekly money moves | Any bucket in the current week with money available |
 | Options expiring | Expiration within 7 days |
 | Checking below cushion | The forecast (§5.8) drops below the cushion within 2 weeks |
@@ -403,9 +403,10 @@ The dashboard (§6.1) and phone Home (§6.15) show **This week**: the items due 
 Each item has its action: Mark paid, Mark received, Open, or Enter balance.
 
 - "The next 7 days" is today and the 7 days after it.
-- Overdue unpaid bills, card payments, paychecks and still-open expired options stay on the list, first. What is only missing (a statement, a stale balance) is last.
+- Overdue unpaid bills, paychecks and still-open expired options stay on the list, first; so do card payments, for as long as the forecast counts them (§5.8). What is only missing (a statement, a stale balance) is last.
 - An autopay bill that isn't overdue asks nothing, and isn't counted in "{n} things need you".
-- An item in a month not started has nothing to mark yet, so it offers Open.
+- A bill or paycheck that is only previewed (its month isn't started) has nothing to mark, so it offers Open; no past one is previewed. Money moves need a started month.
+- A closed month is read-only: a card payment still owed from it offers Open, and no statement is asked for in it.
 - "Mark paid" records a card's planned payment. "Mark received" asks for the amount and date, starting from the expected amount and today (or the expected date, once past).
 - A view-only member sees the list with Open only.
 

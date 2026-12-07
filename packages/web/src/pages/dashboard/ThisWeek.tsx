@@ -19,7 +19,8 @@ import type { WeekClient, WeekData } from './types';
 export interface ThisWeekProps {
   /** Null when it could not be loaded. */
   week: WeekData | null;
-  forecast: ForecastData | null;
+  /** Undefined while loading; null when it could not be loaded. */
+  forecast: ForecastData | null | undefined;
   client: WeekClient;
   onNavigate: (route: Route) => void;
   reload: () => Promise<void>;
@@ -56,7 +57,7 @@ export function ThisWeek({ week, forecast, client, onNavigate, reload }: ThisWee
     );
   }
   const { today } = week;
-  const items = dueSoon({ ...week, forecast }, today);
+  const items = dueSoon({ ...week, forecast: forecast ?? null }, today);
 
   const actionFor = (item: DueItem) => {
     const { action, title } = item;
@@ -98,15 +99,11 @@ export function ThisWeek({ week, forecast, client, onNavigate, reload }: ThisWee
   };
 
   const received = (item: DueItem) => {
-    const { action, date } = item;
+    const { action } = item;
     if (action?.type !== 'receive' || action.id !== receiving || !can.write) return null;
     return (
       <ReceivedForm
-        // A date still to come would leave the money out of today's balance.
-        pay={{
-          expectedCents: action.expectedCents,
-          expectedDate: date !== null && date < today ? date : today,
-        }}
+        pay={{ expectedCents: action.expectedCents, expectedDate: action.receivedDate }}
         saving={saving}
         onProblem={setProblem}
         onCancel={() => {
@@ -127,10 +124,11 @@ export function ThisWeek({ week, forecast, client, onNavigate, reload }: ThisWee
     <section className="card week" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>This week</h2>
       <p className="help">{weekSummaryText(items, today)}</p>
-      {forecast !== null && <ForecastLine data={forecast} onNavigate={onNavigate} />}
+      {forecast != null && <ForecastLine data={forecast} onNavigate={onNavigate} />}
       <Messages problem={problem} notice={notice} />
       {items.length === 0 ? (
-        <p className="week-clear">Nothing due this week</p>
+        // The forecast can still add a warning, so wait for it before saying so.
+        forecast !== undefined && <p className="week-clear">Nothing due this week</p>
       ) : (
         <ul className="week-list">
           {items.map((item) => (
