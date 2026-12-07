@@ -324,6 +324,33 @@ describe('P3-11 the forms in Quick Add', () => {
     expect(onView).toHaveBeenCalledWith('accounts', undefined);
   });
 
+  it('P4-03: a refused difference is worked out again from what is there now', async () => {
+    const { client } = fakeClient();
+    let since = -9_200;
+    const balancesPage = () =>
+      Promise.resolve({
+        ...BALANCES,
+        categories: [{ id: 'c-home', name: 'Home' }],
+        accounts: BALANCES.accounts.map((a) => ({ ...a, sinceCents: since })),
+      });
+    const refuse = () => {
+      since = -10_000;
+      return Promise.reject(new Error('changed'));
+    };
+    const { user } = await openAdd(
+      { ...client, balancesPage: { query: balancesPage }, updateBalance: { mutate: refuse } },
+      /^Account balance/,
+    );
+    const f = within(screen.getByRole('form', { name: 'Update a balance' }));
+    await user.type(f.getByLabelText('Balance in the bank app'), '1140.12');
+
+    await user.click(f.getByRole('button', { name: 'Log $14.80 as a one-time bill' }));
+
+    expect(
+      await f.findByRole('button', { name: 'Log $6.80 as a one-time bill' }),
+    ).toBeInTheDocument();
+  });
+
   it('says when there is no account to update', async () => {
     const { client } = fakeClient();
     await openAdd(

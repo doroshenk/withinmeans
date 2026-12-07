@@ -1,4 +1,4 @@
-import { sql } from 'kysely';
+import { sql, type KyselyPlugin, type RootOperationNode } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Conflict, Forbidden, InvalidInput, type HouseholdContext } from '../context.js';
 import { clearAll } from '../testing/fixtures.js';
@@ -278,5 +278,81 @@ describe('P4-03 saving a balance and logging the gap', () => {
     await expect(
       bankBalances.update(t.db, { ...ctx, role: 'view' }, { ...entered, accountId: checking }),
     ).rejects.toThrow(Forbidden);
+  });
+});
+
+describe('P4-03 a database without paychecks.received_at yet', () => {
+  // A deploy runs the new code before the migration that adds the column. Naming it then fails,
+  // which is imitated here by pointing every mention at a column that does not exist.
+  const beforeMigration: KyselyPlugin = {
+    transformQuery: ({ node }) =>
+      JSON.stringify(node).includes('received_at')
+        ? (JSON.parse(
+            JSON.stringify(node).replaceAll('received_at', 'not_added_yet'),
+          ) as RootOperationNode)
+        : node,
+    transformResult: async ({ result }) => result,
+  };
+
+  it('still marks a paycheck received, takes it back, and compares balances', async () => {
+    await paySchedules.create(t.db, ctx, {
+      name: 'Job',
+      frequency: 'biweekly',
+      anchorDate: '2026-11-06',
+      usualCents: 50_000,
+      accountId: checking,
+    });
+    await openMonth(t.db, ctx, '2026-11', new Date());
+    const [first] = await paychecks.listForMonth(t.db, ctx, '2026-11');
+    const db = t.db.withPlugin(beforeMigration);
+
+    await paychecks.markReceived(db, ctx, found(first).id, {
+      receivedCents: 50_000,
+      receivedDate: '2026-11-17',
+    });
+    const list = await bankBalances.read(db, ctx, TODAY);
+    expect(list.find((a) => a.id === checking)?.sinceCents).toBe(50_000);
+
+    await paychecks.unmarkReceived(db, ctx, found(first).id, TODAY);
+    expect((await account(checking)).sinceCents).toBe(0);
+  });
+});
+
+describe('P4-03 what a logged difference may be', () => {
+  it('a paycheck marked before this keeps no time when it is corrected', async () => {
+    await paySchedules.create(t.db, ctx, {
+      name: 'Job',
+      frequency: 'biweekly',
+      anchorDate: '2026-11-06',
+      usualCents: 50_000,
+      accountId: checking,
+    });
+    await openMonth(t.db, ctx, '2026-11', new Date());
+    const [first] = await paychecks.listForMonth(t.db, ctx, '2026-11');
+    const received = { receivedCents: 50_000, receivedDate: '2026-11-15' };
+    await paychecks.markReceived(t.db, ctx, found(first).id, received);
+    await sql`UPDATE paychecks SET received_at = NULL`.execute(t.db);
+
+    await paychecks.markReceived(t.db, ctx, found(first).id, received);
+
+    expect((await account(checking)).sinceCents).toBe(0);
+  });
+
+  it.each([
+    ['income', 10_000_000_001],
+    ['a bill', -10_000_000_001],
+  ])('is held to the same limit as any entry, as %s', async (_what, gapCents) => {
+    const before = await counts();
+
+    await expect(
+      bankBalances.update(t.db, ctx, {
+        accountId: checking,
+        date: TODAY,
+        today: TODAY,
+        balanceCents: 124_692 + gapCents,
+        log: { gapCents, categoryId },
+      }),
+    ).rejects.toThrow(InvalidInput);
+    expect(await counts()).toEqual(before);
   });
 });
