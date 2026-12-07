@@ -5,7 +5,7 @@ import { addMonths, daysInMonth, monthOf, parseYm, week, shiftWeeks } from './da
 const d = (iso: string) => Temporal.PlainDate.from(iso);
 
 describe('week', () => {
-  it('T1: week() for Nov 1, 7, 8, 21, 22, 30 → 1, 1, 2, 3, 4, 4', () => {
+  it('T1: week() for Nov 1, 7, 8, 21, 22, 30 → 1, 1, 2, 3, 4, and Dec week 1', () => {
     const days = [
       '2026-11-01',
       '2026-11-07',
@@ -14,13 +14,14 @@ describe('week', () => {
       '2026-11-22',
       '2026-11-30',
     ];
-    expect(days.map((iso) => week(d(iso)))).toEqual([1, 1, 2, 3, 4, 4]);
+    expect(days.map((iso) => week(d(iso)))).toEqual([1, 1, 2, 3, 4, 1]);
+    expect(monthOf(d('2026-11-30'))).toBe('2026-12');
   });
 
   it('week boundaries: days 14 → 2, 15 → 3, and the last day of any month → 4', () => {
     expect(week(d('2026-11-14'))).toBe(2);
     expect(week(d('2026-11-15'))).toBe(3);
-    expect(week(d('2026-12-31'))).toBe(4);
+    expect(week(d('2026-10-31'))).toBe(4);
     expect(week(d('2026-02-28'))).toBe(4);
     expect(week(d('2024-02-29'))).toBe(4);
   });

@@ -25,6 +25,33 @@ export function monthOf(date: Temporal.PlainDate): YearMonth {
   return date.toPlainYearMonth().toString();
 }
 
+/** Spec §5.1: from this month on, months are whole Monday–Sunday weeks. */
+export const WEEKS_FROM: YearMonth = '2026-12';
+
+export function monthStart(_ym: YearMonth): string {
+  throw new Error('not implemented');
+}
+
+export function monthEnd(_ym: YearMonth): string {
+  throw new Error('not implemented');
+}
+
+export function monthOfDate(_date: string): YearMonth {
+  throw new Error('not implemented');
+}
+
+export function weeksIn(_ym: YearMonth): Week[] {
+  throw new Error('not implemented');
+}
+
+export function weekOfMonth(_ym: YearMonth, _date: string): Week {
+  throw new Error('not implemented');
+}
+
+export function calendarWeek(_dayOfMonth: number): 1 | 2 | 3 | 4 {
+  throw new Error('not implemented');
+}
+
 export function daysInMonth(ym: YearMonth): number {
   const { year, month } = parseYm(ym);
   return Temporal.PlainYearMonth.from({ year, month }).daysInMonth;
