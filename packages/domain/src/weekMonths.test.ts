@@ -12,10 +12,13 @@ import {
   weekRangeText,
   weeksIn,
 } from './dates';
-import { forecastEnd } from './forecast';
+import { forecastEnd, forecastNote } from './forecast';
 import { moveWeekCards, weeksDoneText, type IncomeData } from './incomePage';
 import { investmentIncome } from './investmentIncome';
+import { otherIncomeForMonth } from './otherIncome';
 import { paydaysForMonth, type PaySchedule } from './paydays';
+import { quickAddLandedText, quickAddMonth, quickAddPreviewText } from './quickAdd';
+import { nextDueDate } from './recurringOverview';
 
 const day = (date: string) => Temporal.PlainDate.from(date);
 const place = (date: string) => [monthOf(day(date)), week(day(date))];
@@ -201,5 +204,41 @@ describe('P4-09 where the forecast’s month ends', () => {
     expect(forecastEnd('2026-11-18')).toBe('2026-12-13');
     // Dec 29 is in January, which ends on Jan 31.
     expect(forecastEnd('2026-12-29')).toBe('2027-02-14');
+  });
+});
+
+describe('P4-09 review findings', () => {
+  it('lists one-time income dated Nov 30 under December', () => {
+    const items = [{ id: '1', date: '2026-11-30', amountCents: 100 }];
+
+    expect(otherIncomeForMonth(items, '2026-12')).toHaveLength(1);
+    expect(otherIncomeForMonth(items, '2026-11')).toHaveLength(0);
+  });
+
+  it('keeps a recurring bill due on the 28th due today on Dec 28', () => {
+    expect(nextDueDate({ dueDay: 28, startYm: '2026-01' }, '2026-12-28')).toBe('2026-12-28');
+  });
+
+  it('says a card balance due Nov 30 landed in November, its calendar month', () => {
+    expect(quickAddMonth('card', '2026-11-30')).toBe('2026-11');
+    expect(quickAddMonth('bill', '2026-11-30')).toBe('2026-12');
+    expect(quickAddLandedText('card', 'Visa', '2026-11-30')).toBe(
+      'Saved Visa to Bills & cash flow, week 4 of November 2026.',
+    );
+    expect(quickAddPreviewText('card', '2026-11-30')).toContain('Week 4 (Mon, Nov 30)');
+  });
+
+  it('names the calendar month of the cards missing from the forecast', () => {
+    expect(forecastNote(['Gas'], '2026-11-30', true)).toContain('Gas has no November balance yet');
+    expect(forecastNote([], '2026-11-30', true)).toContain('Card payments in December');
+  });
+
+  it('rolls a twice-a-month payday into the week-made month it is paid in', () => {
+    // Jan 31, 2027 is a Sunday: paid Mon Feb 1, the first day of February's weeks.
+    const late: PaySchedule = { frequency: 'semimonthly', days: [15, 31] };
+    const days = (ym: string) => paydaysForMonth(late, ym).map(String);
+
+    expect(days('2027-01')).toEqual(['2026-12-31', '2027-01-15']);
+    expect(days('2027-02')).toEqual(['2027-02-01', '2027-02-15']);
   });
 });

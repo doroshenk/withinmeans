@@ -103,6 +103,10 @@ export const QUICK_ADD_PAGES: Record<QuickAddType, { route: QuickAddRoute; name:
   trade: ACCOUNTS,
 };
 
+export function quickAddMonth(_type: QuickAddType, _date: string): string {
+  throw new Error('not implemented');
+}
+
 /** Spec §5.14: the page, week and month a saved entry landed in. `date` is "YYYY-MM-DD". */
 export function quickAddLandedText(type: QuickAddType, name: string, date: string): string {
   const day = Temporal.PlainDate.from(date);

@@ -102,3 +102,40 @@ describe('P4-09 the pages follow the week’s month', () => {
     expect(await dates('2027-01')).toEqual(['2027-01-28']);
   });
 });
+
+describe('P4-09 review findings: card statements keep to calendar months', () => {
+  const statement = (cardId: string, ym: string, cents: number) => ({
+    cardId,
+    ym,
+    statementCents: cents,
+    minimumCents: 100,
+    plannedPaymentCents: cents,
+  });
+
+  it('keeps November’s card payment on Nov 30 once December’s balance is entered', async () => {
+    const owner = await caller('sub-other', '2026-11-30T12:00:00Z');
+    await owner.addAccount({ name: 'Checking', type: 'checking', balanceCents: 100_000 });
+    const card = await owner.addCreditCard({ nickname: 'Visa', dueDay: 30, usualPlan: 'full' });
+    await owner.addCreditCard({ nickname: 'Gas', dueDay: 27, usualPlan: 'full' });
+    await owner.saveCardStatement(statement(card.id, '2026-11', 5_000));
+    await owner.saveCardStatement(statement(card.id, '2026-12', 6_000));
+
+    const forecast = await owner.forecastPage();
+
+    expect(forecast.cards.map((c) => c.dueDate)).toEqual(['2026-11-30', '2026-12-30']);
+    expect(forecast.missingCards).toEqual(['Gas']);
+    expect((await owner.weekPage()).cardPayments.map((c) => c.ym)).toEqual(['2026-11', '2026-12']);
+  });
+
+  it('looks at each calendar month the forecast reaches', async () => {
+    // Dec 29 is in January, and the forecast runs to Feb 14.
+    const owner = await caller('sub-other', '2026-12-29T12:00:00Z');
+    const [card] = (await owner.creditCards()).filter((c) => c.nickname === 'Visa');
+    await owner.saveCardStatement(statement(card?.id ?? '', '2027-02', 7_000));
+
+    const forecast = await owner.forecastPage();
+
+    expect(forecast.cards.map((c) => c.dueDate)).toEqual(['2026-12-30', '2027-02-28']);
+    expect(forecast.missingCards).toEqual(['Gas']);
+  });
+});
