@@ -25,6 +25,7 @@ const quiet: HouseholdWeek = {
   cardPayments: [],
   cards: [],
   openLastMonth: null,
+  closedYms: [],
   paychecks: [],
   income,
   balances: [],
@@ -149,6 +150,7 @@ describe('P4-05 card payments and missing statements', () => {
   });
 
   const card = (statementDay: number | null, enteredYms: string[] = []) => ({
+    cardId: 'gas',
     name: 'Gas card',
     statementDay,
     enteredYms,
@@ -180,7 +182,9 @@ describe('P4-05 card payments and missing statements', () => {
   it('follows a late statement day into the next month, for a month still open', () => {
     const late = { cards: [card(30)], openLastMonth: '2026-11' };
 
-    expect(items(late, '2026-12-03')[0]?.detail).toBe('No November balance entered');
+    expect(items(late, '2026-12-03')[0]?.detail).toBe(
+      'No November balance entered · switch to November on Bills',
+    );
     expect(items({ ...late, openLastMonth: null }, '2026-12-03')).toEqual([]);
     expect(items(late, '2026-12-02')).toEqual([]);
     expect(items({ ...late, cards: [card(30, ['2026-11'])] }, '2026-12-03')).toEqual([]);
@@ -213,7 +217,7 @@ describe('P4-05 paychecks', () => {
     expect(items({ paychecks: [paycheck(TODAY)] })[0]?.overdue).toBe(false);
   });
 
-  it('opens Paychecks for one in a month not started', () => {
+  it('opens Bills for one in a month not started', () => {
     expect(items({ paychecks: [paycheck('2026-11-20', null)] })[0]?.action).toEqual({
       type: 'open',
       to: 'bills',
@@ -356,7 +360,7 @@ describe('P4-05 the list as a whole', () => {
       titles({
         bills: [bill('CD', '2026-11-20', { autopay: true }), bill('Water', TODAY)],
         paychecks: [paycheck('2026-11-20')],
-        cards: [{ name: 'Gas card', statementDay: null, enteredYms: [] }],
+        cards: [{ cardId: 'gas', name: 'Gas card', statementDay: null, enteredYms: [] }],
         income: { ...income, carryIn: { ...income.carryIn, savings: 100 } },
       }),
     ).toEqual(['Water', 'Week 3 money moves', 'Paycheck · Main job', 'CD', 'Gas card statement']);
@@ -366,7 +370,7 @@ describe('P4-05 the list as a whole', () => {
     expect(
       titles({
         balances: [{ name: 'Checking', type: 'checking', balanceDate: null }],
-        cards: [{ name: 'Gas card', statementDay: null, enteredYms: [] }],
+        cards: [{ cardId: 'gas', name: 'Gas card', statementDay: null, enteredYms: [] }],
       }),
     ).toEqual(['Gas card statement', 'Balances out of date']);
   });
@@ -427,7 +431,9 @@ describe('P4-05 the list as a whole', () => {
     const [late, today, friday] = items({
       bills: [bill('Late', '2026-11-16'), bill('Today', TODAY), bill('Friday', '2026-11-20')],
     });
-    const [missing] = items({ cards: [{ name: 'Gas', statementDay: null, enteredYms: [] }] });
+    const [missing] = items({
+      cards: [{ cardId: 'g', name: 'Gas', statementDay: null, enteredYms: [] }],
+    });
     const when = (item: typeof late) => item && dueWhenText(item, TODAY);
 
     expect([late, today, friday, missing].map(when)).toEqual([
@@ -456,5 +462,48 @@ describe('P4-05 the list as a whole', () => {
     expect(weekSummaryText(list, TODAY)).toBe('Wed, Nov 18 – Wed, Nov 25 · 1 thing needs you');
     expect(weekSummaryText([...list, ...list], TODAY)).toContain('2 things need you');
     expect(weekSummaryText([], TODAY)).toBe('Wed, Nov 18 – Wed, Nov 25');
+  });
+});
+
+describe('P4-05 review findings', () => {
+  const payment = {
+    cardId: 'c1',
+    ym: '2026-11',
+    name: 'Travel card',
+    dueDate: '2026-11-18',
+    plannedCents: 100,
+    statementCents: 100,
+  };
+
+  it('only opens a payment from a closed month, which cannot be marked', () => {
+    expect(items({ cardPayments: [payment], closedYms: ['2026-11'] })[0]?.action).toEqual({
+      type: 'open',
+      to: 'bills',
+    });
+  });
+
+  it('asks for no statement in a closed month', () => {
+    const cards = [{ cardId: 'gas', name: 'Gas card', statementDay: null, enteredYms: [] }];
+
+    expect(items({ cards, closedYms: ['2026-11'] })).toEqual([]);
+  });
+
+  it('keeps two cards with one nickname apart', () => {
+    const card = { name: 'Visa', statementDay: null, enteredYms: [] };
+    const keys = items({
+      cards: [
+        { ...card, cardId: 'a' },
+        { ...card, cardId: 'b' },
+      ],
+    }).map((i) => i.key);
+
+    expect(new Set(keys).size).toBe(2);
+  });
+
+  it('starts "Mark received" at today, or at the expected date once past', () => {
+    const date = (expected: string) => items({ paychecks: [paycheck(expected)] })[0]?.action;
+
+    expect(date('2026-11-20')).toMatchObject({ receivedDate: TODAY });
+    expect(date('2026-11-13')).toMatchObject({ receivedDate: '2026-11-13' });
   });
 });

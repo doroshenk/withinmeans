@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
 import { DashboardPage } from './DashboardPage';
-import type { WeekData } from './dashboard/types';
+import type { DashboardClient, WeekData } from './dashboard/types';
 import { dashboard2026, dashboard2027 } from './dashboardFixture';
 import { forecastStub } from './forecastStub';
-import { emptyWeek } from './weekStub';
+import { emptyWeek, weekStub } from './weekStub';
 
 const DUE: WeekData = {
   ...emptyWeek,
@@ -38,7 +38,7 @@ const DUE: WeekData = {
       statementCents: 128_417,
     },
   ],
-  cards: [{ name: 'Gas card', statementDay: null, enteredYms: [] }],
+  cards: [{ cardId: 'gas', name: 'Gas card', statementDay: null, enteredYms: [] }],
   paychecks: [{ id: 'p1', name: 'Main job', expectedDate: '2026-11-20', expectedCents: 322_500 }],
 };
 
@@ -225,5 +225,78 @@ describe('P4-05 This week on the dashboard (spec §5.13, §6.1)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'This week' })).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe('P4-05 review findings', () => {
+  const show = (client: Partial<DashboardClient>) =>
+    render(
+      <DashboardPage
+        client={{
+          ...forecastStub,
+          ...weekStub,
+          dashboardPage: { query: () => Promise.resolve(dashboard2026) },
+          ...client,
+        }}
+      />,
+    );
+
+  it('does not say nothing is due before the forecast has answered', async () => {
+    show({ forecastPage: { query: () => new Promise(() => {}) } });
+    const week = await panel();
+
+    expect(week).not.toHaveTextContent('Nothing due this week');
+  });
+
+  it('says so once the forecast has failed', async () => {
+    show({ forecastPage: { query: () => Promise.reject(new Error('no')) } });
+    const week = await panel();
+
+    await waitFor(() => expect(week).toHaveTextContent('Nothing due this week'));
+  });
+
+  it('still refreshes after marking when the forecast cannot be read', async () => {
+    let due: WeekData = DUE;
+    show({
+      forecastPage: { query: () => Promise.reject(new Error('no')) },
+      weekPage: { query: () => Promise.resolve(due) },
+      setBillPaid: {
+        mutate: () => {
+          due = emptyWeek;
+          return Promise.resolve({});
+        },
+      },
+    });
+    const week = await panel();
+
+    await userEvent.click(within(week).getByRole('button', { name: 'Mark Water & sewer paid' }));
+
+    await waitFor(() => expect(week).toHaveTextContent('Nothing due this week'));
+    expect(within(week).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps the year picked while a mark was still saving', async () => {
+    let finish = () => {};
+    const dashboard = vi.fn((input: { year?: number }) =>
+      Promise.resolve(input.year === 2025 ? { ...dashboard2027, year: 2025 } : dashboard2026),
+    );
+    show({
+      dashboardPage: { query: dashboard },
+      weekPage: { query: () => Promise.resolve(DUE) },
+      setBillPaid: {
+        mutate: () => new Promise<unknown>((resolve) => (finish = () => resolve({}))),
+      },
+    });
+    const week = await panel();
+
+    await userEvent.click(within(week).getByRole('button', { name: 'Mark Water & sewer paid' }));
+    await userEvent.click(screen.getByRole('button', { name: '2025' }));
+    await screen.findByRole('heading', { level: 1, name: 'Your 2025 at a glance' });
+    finish();
+
+    await waitFor(() => expect(dashboard).toHaveBeenCalledTimes(3));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your 2025 at a glance' }),
+    ).toBeInTheDocument();
   });
 });

@@ -71,7 +71,9 @@ export async function weekPage(ctx: Ctx): Promise<WeekView> {
         autopay,
       })),
     cardPayments: payments.cards,
+    closedYms: [],
     cards: cards.map((card) => ({
+      cardId: card.id,
       name: card.nickname,
       statementDay: card.statement_day ?? null,
       enteredYms: statements.filter((s) => s.card_id === card.id).map((s) => s.ym),

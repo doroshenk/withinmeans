@@ -122,8 +122,8 @@ describe('P4-05 what This week works from (spec §5.13)', () => {
     ]);
     expect(week.cards).toEqual(
       expect.arrayContaining([
-        { name: 'Travel card', statementDay: 5, enteredYms: ['2026-11'] },
-        { name: 'Gas card', statementDay: null, enteredYms: [] },
+        { cardId: card.id, name: 'Travel card', statementDay: 5, enteredYms: ['2026-11'] },
+        { cardId: expect.any(String), name: 'Gas card', statementDay: null, enteredYms: [] },
       ]),
     );
     expect(week.openLastMonth).toBeNull();
@@ -172,5 +172,32 @@ describe('P4-05 what This week works from (spec §5.13)', () => {
       cards: [],
       balances: [],
     });
+  });
+});
+
+describe('P4-05 review findings', () => {
+  it('previews no past payday in a month not started, and says which months are closed', async () => {
+    const owner = await caller('sub-other');
+    await owner.addPaySchedule({
+      name: 'Job',
+      frequency: 'biweekly',
+      anchorDate: '2026-11-06',
+      usualCents: 100,
+    });
+    await t.db
+      .insertInto('months')
+      .values({ household_id: H2, ym: '2026-10', started_at: new Date(), closed_at: new Date() })
+      .execute();
+    await t.db
+      .updateTable('months')
+      .set({ status: 'closed' })
+      .where('household_id', '=', H2)
+      .execute();
+
+    const week = await owner.weekPage();
+
+    expect(week.paychecks.map((p) => p.expectedDate).filter((d) => d < week.today)).toEqual([]);
+    expect(week.paychecks).not.toEqual([]);
+    expect(week.closedYms).toEqual(['2026-10']);
   });
 });

@@ -7,6 +7,7 @@ export const emptyWeek: WeekData = {
   cardPayments: [],
   cards: [],
   openLastMonth: null,
+  closedYms: [],
   paychecks: [],
   income: {
     today: '2026-11-18',

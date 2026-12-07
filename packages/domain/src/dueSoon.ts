@@ -38,9 +38,16 @@ export interface HouseholdWeek {
     statementCents: Cents;
   }[];
   /** The cards in use, with the recent months that have a statement. */
-  cards: { name: string; statementDay: number | null; enteredYms: YearMonth[] }[];
+  cards: {
+    cardId: string;
+    name: string;
+    statementDay: number | null;
+    enteredYms: YearMonth[];
+  }[];
   /** Last month, while it is still open: a statement can be missing from it too. */
   openLastMonth: YearMonth | null;
+  /** The closed months, in which nothing can be marked or entered. */
+  closedYms: YearMonth[];
   /** Paychecks not received; `id` is null in the preview of a month not started. */
   paychecks: { id: string | null; name: string; expectedDate: string; expectedCents: Cents }[];
   /** This month's investment income, for the money moves and the open option trades. */
