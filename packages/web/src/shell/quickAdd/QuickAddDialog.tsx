@@ -7,7 +7,7 @@ import {
   type QuickAddRoute,
   type QuickAddSection,
   type QuickAddType,
-  monthOfDate,
+  quickAddMonth,
 } from '@withinmeans/domain';
 import { useEffect, useId, useRef, useState } from 'react';
 import { apiErrorMessage } from '../../auth/errors';
@@ -148,7 +148,7 @@ export function QuickAddDialog({ quickAdd, onClose }: { quickAdd: QuickAdd; onCl
             !(entry.type === 'card' && e.type === 'card') ||
             e.name !== entry.name ||
             // "YYYY-MM"
-            monthOfDate(e.date) !== monthOfDate(entry.date),
+            quickAddMonth(e.type, e.date) !== quickAddMonth(entry.type, entry.date),
         ),
       ]);
     });
@@ -254,7 +254,7 @@ export function QuickAddDialog({ quickAdd, onClose }: { quickAdd: QuickAdd; onCl
                         onClick={() =>
                           go(
                             QUICK_ADD_PAGES[entry.type].route,
-                            monthOfDate(entry.date),
+                            quickAddMonth(entry.type, entry.date),
                             entry.section,
                           )
                         }

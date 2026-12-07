@@ -1,6 +1,5 @@
-import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
-import { formatShortDate, monthOf, week } from './dates';
+import { formatShortDate, monthOfDate, weekOfMonth } from './dates';
 import { monthLabel } from './firstMonth';
 
 export type QuickAddType =
@@ -103,14 +102,15 @@ export const QUICK_ADD_PAGES: Record<QuickAddType, { route: QuickAddRoute; name:
   trade: ACCOUNTS,
 };
 
-export function quickAddMonth(_type: QuickAddType, _date: string): string {
-  throw new Error('not implemented');
+/** The month an entry lands in: its week's, but a card statement keeps to the calendar month. */
+export function quickAddMonth(type: QuickAddType, date: string): string {
+  return type === 'card' ? date.slice(0, 7) : monthOfDate(date);
 }
 
 /** Spec §5.14: the page, week and month a saved entry landed in. `date` is "YYYY-MM-DD". */
 export function quickAddLandedText(type: QuickAddType, name: string, date: string): string {
-  const day = Temporal.PlainDate.from(date);
-  const when = `week ${week(day)} of ${monthLabel(monthOf(day))}`;
+  const ym = quickAddMonth(type, date);
+  const when = `week ${weekOfMonth(ym, date)} of ${monthLabel(ym)}`;
   return `Saved ${name} to ${QUICK_ADD_PAGES[type].name}, ${when}.`;
 }
 
@@ -124,7 +124,7 @@ export function quickAddPreviewText(
   detail?: string,
 ): string | null {
   if (!z.iso.date().safeParse(date).success) return null;
-  const when = `Week ${week(Temporal.PlainDate.from(date))} (${formatShortDate(date)})`;
+  const when = `Week ${weekOfMonth(quickAddMonth(type, date), date)} (${formatShortDate(date)})`;
   const where = [QUICK_ADD_PAGES[type].name, when, detail].filter(Boolean).join(' · ');
   return `Goes to ${where}`;
 }

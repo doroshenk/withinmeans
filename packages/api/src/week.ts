@@ -56,7 +56,7 @@ export async function weekPage(ctx: Ctx): Promise<WeekView> {
   const [bills, paychecks, payments, cards, statements, income, accounts] = await Promise.all([
     unpaidBills(ctx, statuses, window, today),
     waitingPaychecks(ctx, statuses, window, today),
-    cardsToPay(ctx, today, window),
+    cardsToPay(ctx, today),
     creditCards.list(ctx.db, ctx.household),
     cardStatements.listForMonths(ctx.db, ctx.household, [lastYm, cardYm]),
     incomePage(ctx, ym),

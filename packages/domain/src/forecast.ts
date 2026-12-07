@@ -304,7 +304,8 @@ export function forecastNote(
   today: string,
   nextCardsMissing = false,
 ): string {
-  const ym = monthOfDate(today);
+  // Card statements keep to calendar months.
+  const ym = today.slice(0, 7);
   const notes = ['The dark tick on each bar is your cushion.'];
   if (missingCards.length > 0) {
     const one = missingCards.length === 1;

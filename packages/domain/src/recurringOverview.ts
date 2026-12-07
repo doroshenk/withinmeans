@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill';
-import { addMonths, monthOf, type YearMonth, calendarWeek, type Week } from './dates';
+import { addMonths, type YearMonth, calendarWeek, type Week } from './dates';
 import { percentOf, type Cents } from './money';
 import { dueDateIn } from './monthBills';
 import { monthlyBillsTotal } from './recurringBills';
@@ -61,7 +61,8 @@ export function nextDueDate(
   bill: Pick<RecurringBillItem, 'dueDay' | 'startYm'>,
   today: string,
 ): string {
-  const thisMonth = monthOf(Temporal.PlainDate.from(today));
+  // A recurring bill keeps to calendar months (spec §5.1).
+  const thisMonth = today.slice(0, 7);
   const first = bill.startYm > thisMonth ? bill.startYm : thisMonth;
   const date = dueDateIn(first, bill.dueDay);
   // "YYYY-MM-DD" strings sort in calendar order.
