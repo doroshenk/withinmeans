@@ -1,4 +1,9 @@
-import type { AccountSummary, HoldingPayFrequency, SetupAccountType } from '@withinmeans/domain';
+import type {
+  AccountSummary,
+  ForecastData,
+  HoldingPayFrequency,
+  SetupAccountType,
+} from '@withinmeans/domain';
 
 export interface HoldingView {
   id: string;
@@ -70,6 +75,12 @@ export type AccountsSummaryData = AccountSummary & {
   /** "YYYY-MM-DD" in the household's time zone. */
   today: string;
 };
+
+/** The checking forecast calls: the Accounts page makes both, the Dashboard only reads. */
+export interface ForecastClient {
+  forecastPage: { query: () => Promise<ForecastData> };
+  setCushion: { mutate: (input: { cushionCents: number }) => Promise<unknown> };
+}
 
 /** What only the Accounts page asks for: the tiles, and adding an account. */
 export interface AccountsPageCalls {

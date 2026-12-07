@@ -1,10 +1,26 @@
-import { formatMoney, monthName, owedNote, subCents } from '@withinmeans/domain';
+import { formatMoney, monthName, owedNote, subCents, type Cents } from '@withinmeans/domain';
 import type { AccountsSummaryData } from './types';
 
 /** The tiles at the top of design/Accounts.png. There is a Cash one only with a cash account. */
-export function AccountTiles({ summary }: { summary: AccountsSummaryData }) {
+export function AccountTiles({
+  summary,
+  lowestCents,
+  primaryName,
+}: {
+  summary: AccountsSummaryData;
+  /** The forecast's lowest point of the rest of the month; undefined with no forecast. */
+  lowestCents: Cents | undefined;
+  /** Named when there are more checking accounts than the one the forecast is about. */
+  primaryName: string | undefined;
+}) {
   const tiles = [
-    { label: 'Checking', cents: summary.checkingCents },
+    {
+      label: 'Checking',
+      cents: summary.checkingCents,
+      ...(lowestCents !== undefined && {
+        note: `${primaryName === undefined ? 'Lowest' : `${primaryName} lowest`} this month ${formatMoney(lowestCents)}`,
+      }),
+    },
     {
       label: 'Savings',
       cents: summary.savingsCents,

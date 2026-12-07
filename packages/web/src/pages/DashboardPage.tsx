@@ -1,7 +1,14 @@
-import { dashboardMonth, dashboardYear, type DashboardData } from '@withinmeans/domain';
+import {
+  dashboardMonth,
+  dashboardYear,
+  type DashboardData,
+  type ForecastData,
+} from '@withinmeans/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GENERIC_ERROR } from '../auth/errors';
+import type { Route } from '../shell/Shell';
 import { MoneyChart, TypeChart, WhereItWent } from './dashboard/Charts';
+import { ForecastLine } from './dashboard/ForecastLine';
 import { MonthView } from './dashboard/MonthView';
 import { CoveredCard, MonthTable } from './dashboard/Tables';
 import type { DashboardClient } from './dashboard/types';
@@ -9,6 +16,8 @@ import { VerdictBanner, YearHeader, YearTiles } from './dashboard/YearParts';
 
 export interface DashboardPageProps {
   client: DashboardClient;
+  /** A link asked for another page. */
+  onNavigate?: (route: Route) => void;
 }
 
 type Load =
@@ -17,9 +26,10 @@ type Load =
   | { kind: 'ready'; data: DashboardData; pending: boolean };
 
 /** Spec §6.1: the year at a glance. */
-export function DashboardPage({ client }: DashboardPageProps) {
+export function DashboardPage({ client, onNavigate = () => {} }: DashboardPageProps) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [selected, setSelected] = useState<string | null>(null);
+  const [forecast, setForecast] = useState<ForecastData | null>(null);
   /** Counts the loads, so that only the latest one's answer is shown. */
   const latest = useRef(0);
 
@@ -40,6 +50,18 @@ export function DashboardPage({ client }: DashboardPageProps) {
   );
 
   useEffect(() => fetchYear(undefined), [fetchYear]);
+
+  // The forecast line is an extra: without it, the rest of the page still shows.
+  useEffect(() => {
+    let cancelled = false;
+    client.forecastPage.query().then(
+      (data) => !cancelled && setForecast(data),
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [client]);
 
   const data = load.kind === 'ready' ? load.data : undefined;
   const year = useMemo(() => (data === undefined ? undefined : dashboardYear(data)), [data]);
@@ -65,6 +87,9 @@ export function DashboardPage({ client }: DashboardPageProps) {
       ) : (
         <>
           <VerdictBanner year={year} />
+          {forecast !== null && data.year === Number(data.today.slice(0, 4)) && (
+            <ForecastLine data={forecast} onNavigate={onNavigate} />
+          )}
           <YearTiles year={year} />
           <MonthView year={year} month={month} onSelect={setSelected} />
           <MoneyChart year={year} selected={selected} onSelect={setSelected} />

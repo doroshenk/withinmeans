@@ -316,12 +316,15 @@ Trend: % of recurring total covered, per month of the year.
   - The buy/sell form warns when a buy costs more than the cash in brokerage. The buy still goes ahead, and the cash can go below zero.
   - Each holding's value is shares × price, rounded to the cent (halves up); the holdings total is the sum of those.
   - The brokerage account is made when the cash is first entered. It is not a bank account: setup step 2 neither lists it nor counts it.
-- **Checking forecast** for each day to the end of the month, plus 2 weeks:
-  - Start from today's checking balance.
-  - Add expected paychecks on their dates and any one-time income.
-  - Add checking moves when they're done.
-  - Subtract unpaid bills on their due dates and planned card payments on each statement's due date (§5.10).
-  - Show the lowest point and compare it to the cushion: "Lowest $1,072.12 today · $72.12 above your $1,000 cushion".
+- **Checking forecast** for each day to the end of the month, plus 2 weeks. "Checking" is the primary checking account; money into or out of other accounts is left out.
+  - Start from today's expected checking balance (the last snapshot plus recorded flows since).
+  - Add expected paychecks on their dates and any one-time income dated after today. A paycheck whose date has passed without being marked received is left out. A paycheck marked received with a date after today counts on that date.
+  - A checking move that's done is already in the balance. This week's checking money not yet moved is added as a planned transfer on the week's last day; later weeks aren't guessed at.
+  - Subtract unpaid bills on their due dates and planned card payments on each statement's due date (§5.10). One that is overdue counts today. Last month's unpaid statement counts until the card has a newer one. A card with no statement this month isn't counted, and is named under the table, which also says when next month's balances are still missing.
+  - A month in the window that isn't started uses its recurring bills and pay schedules (from today on), without opening it.
+  - On one day, money in comes before money out.
+  - Show the lowest point of the rest of this month and compare it to the cushion: "Lowest $1,072.12 today · $72.12 above your $1,000 cushion". If the 2 weeks after the month go below the cushion, warn separately: "Below your cushion on Tue, Dec 1: −$45.52".
+  - The dashboard's forecast line covers the next 7 days.
   - Include a "What if a paycheck is late?" toggle that shifts the next payday by a week.
 - **"Balances out of date"** applies when checking or savings hasn't been updated in more than 7 days. It shows in the dashboard's This week list.
 
