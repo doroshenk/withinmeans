@@ -46,6 +46,7 @@ Two clones of the repo sit side by side, so two tickets never share a working tr
 ## Data rules
 
 - **Money:** integer cents (`*_cents`), never floats. Format only with `formatMoney()` (`$1,234.56`, true minus sign `−$923`).
+- **Months (ADR 0018):** a date's month and week come from `monthOf` / `monthOfDate` / `week` in `domain`, never from slicing the date (recurring bills and card statements are the exception: they keep calendar months).
 - **Dates:** `Temporal.PlainDate` and `"YYYY-MM"` strings for business dates; SQL `DATE`. `timestamptz` only for audit fields (`created_at`, `paid_at`, `done_at`), never to decide a week or month.
 - **IDs:** UUIDs. Aurora DSQL has no sequences.
 - **Migrations:** forward-only, in `packages/db/migrations`. Never edit a merged migration. Each migration is DDL-only or DML-only. Must pass the DSQL migration linter: no `SERIAL`/`IDENTITY`/sequences, triggers, non-SQL functions, `TRUNCATE` or temp tables. From `v0.2.0`, breaking changes take two releases (add → backfill → switch → drop later).

@@ -1198,13 +1198,13 @@ The dashboard with This week, the Accounts page with forecast and reconcile, the
 #### P4-06 · Start a new month flow
 
 **Spec:** §5.11, §6.8  
-**Blocked by:** P4-02
+**Blocked by:** P4-02, P4-09
 
 **Goal.** The 4-step flow: wrap up, what carries over, preview, start. Start closes this month and calls `openMonth` for the next, writing CarryIn. Removes the temporary "Open {month}" button.
 
 **Tests to write first (red):**
 
-- [ ] T24: Start December closes and locks November; CarryIn(Dec) equals November's week-4 carry-out per bucket; December bills and paychecks (Dec 4, Dec 18) are generated
+- [ ] T24: Start December closes and locks November; CarryIn(Dec) equals November's last week's carry-out per bucket; December bills and paychecks (Dec 4, Dec 18) are generated
 - [ ] Wrap-up choices (mark paid, move to next month, drop) apply in the same transaction
 
 **Also done when:**
@@ -1235,6 +1235,28 @@ The dashboard with This week, the Accounts page with forecast and reconcile, the
 **Tests to write first (red):**
 
 - [ ] Previewing a future month writes nothing to the database
+
+
+#### P4-09 · Months follow weeks
+
+**Spec:** §5.1, §4, §5.4, §5.11 · **Decision record:** ADR 0018
+**Blocked by:** P4-05
+
+**Goal.** A month is made of whole Monday–Sunday weeks, so the days before the 1st that share its week belong to the new month. Done before P4-06.
+
+**Tests to write first (red):**
+
+- [ ] December 2026 runs Nov 30 – Dec 27 (4 weeks); January 2027 runs Dec 28 – Jan 31 (5 weeks)
+- [ ] A dividend, one-time bill, one-time income, option premium or paycheck dated Nov 30 counts in December, week 1
+- [ ] Every month before December 2026 gives the same numbers as before
+- [ ] A recurring bill due Dec 28 stays December's, in its last week; no month gets one twice or not at all
+- [ ] A five-week month can check off week 5, and week 5's carry-out is what carries into the next month
+- [ ] A closed month refuses an entry whose date belongs to it, by the same rule
+
+**Also done when:**
+
+- [ ] Investment income and Bills show week 5 when a month has one, at 1440 and 390
+- [ ] The week-5 migration has run on the dev cluster and DSQL conformance is green
 
 
 ### Phase 5 — Year in review → `v0.5.0`

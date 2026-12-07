@@ -53,7 +53,7 @@ A household is one person or two partners. Partners share all data but each has 
 | **Carry-over** | Any bucket amount not moved. It carries to the next week, and from the last week of a month into the next month. |
 | **Bills covered** | How many recurring bills the money actually moved to checking would pay, applied smallest bill first. |
 | **Cushion** | The minimum checking balance the user wants to keep. Forecasts warn below it. |
-| **Week of month** | Week 1 = days 1–7, week 2 = 8–14, week 3 = 15–21, week 4 = 22 to the end of the month. |
+| **Week of month** | A month's weeks, numbered from 1 (§5.1). |
 
 ---
 
@@ -182,8 +182,8 @@ DividendPayment  id, date, ticker, amount_cents, income_type(weekly|monthly)   -
 
 SplitSetting     id, effective_ym, income_type(options|weekly|monthly),
                  savings_pct, checking_pct, reinvest_weekly_pct, reinvest_monthly_pct   -- sum = 100
-MoneyMove        id, ym, week(1..4), bucket, moved_cents, done_at?, note
-CarryIn          household_id, ym, bucket, amount_cents    -- written when a month starts (from the prior month's week-4 carry-out)
+MoneyMove        id, ym, week(1..5), bucket, moved_cents, done_at?, note
+CarryIn          household_id, ym, bucket, amount_cents    -- written when a month starts (from the prior month's last week's carry-out)
 ```
 
 **Indexes and constraints:**
@@ -198,9 +198,17 @@ CarryIn          household_id, ym, bucket, amount_cents    -- written when a mon
 
 These rules define the numbers on every page, so implement them as **one shared domain module** with unit tests (§10). Pages must not recompute any of them their own way.
 
-### 5.1 Weeks
+### 5.1 Weeks and months
 
-`week(date)` = 1 for days 1–7, 2 for 8–14, 3 for 15–21, and 4 for day 22 to the end of the month. Every investment payment, buy-back cost and move belongs to the week of its date.
+A week runs Monday to Sunday. From **December 2026**, a month is the weeks from the one containing its 1st up to the week containing the next month's 1st. So December 2026 is Nov 30 – Dec 27, and January 2027 is Dec 28 – Jan 31. A month has 4 or 5 weeks, numbered from 1.
+
+Months before December 2026 keep calendar dates: week 1 = days 1–7, 2 = 8–14, 3 = 15–21, 4 = 22 onwards. November 2026 therefore ends on Sunday, Nov 29.
+
+**Dated money belongs to the month and week of its date:** one-time bills, one-time income, paychecks (by expected date), option premiums and buy-backs, dividends and money moves.
+
+**Monthly obligations stay in their calendar month:** recurring bills and card statements. A recurring bill due after the month's last week (Dec 28) is listed in that last week, and the Recurring bills page groups due days by calendar days (1–7, 8–14, 15–21, 22 on).
+
+"This month" is the month that today belongs to. A year is its twelve months, so 2026 ends on Dec 27.
 
 ### 5.2 Splits by month
 
@@ -233,7 +241,7 @@ new[w][b]     = Σ over income types t: income[w][t] × splitsFor(ym, t)[b] / 10
 available[w][b] = carryIn[w][b] + new[w][b]
 moved[w][b]   = MoneyMove.moved_cents (0 if not done)
 carryOut[w][b]  = available[w][b] − moved[w][b]
-carryIn[1][b] = CarryIn(ym, b)            (from last month's week-4 carryOut)
+carryIn[1][b] = CarryIn(ym, b)            (from last month's last week's carryOut)
 carryIn[w+1][b] = carryOut[w][b]
 ```
 
@@ -316,7 +324,7 @@ Trend: % of recurring total covered, per month of the year.
   - The buy/sell form warns when a buy costs more than the cash in brokerage. The buy still goes ahead, and the cash can go below zero.
   - Each holding's value is shares × price, rounded to the cent (halves up); the holdings total is the sum of those.
   - The brokerage account is made when the cash is first entered. It is not a bank account: setup step 2 neither lists it nor counts it.
-- **Checking forecast** for each day to the end of the month, plus 2 weeks. "Checking" is the primary checking account; money into or out of other accounts is left out.
+- **Checking forecast** for each day to the end of the month (the last day of its last week, §5.1), plus 2 weeks. "Checking" is the primary checking account; money into or out of other accounts is left out.
   - Start from today's expected checking balance (the last snapshot plus recorded flows since).
   - Add expected paychecks on their dates and any one-time income dated after today. A paycheck whose date has passed without being marked received is left out. A paycheck marked received with a date after today counts on that date.
   - A checking move that's done is already in the balance. This week's checking money not yet moved is added as a planned transfer on the week's last day; later weeks aren't guessed at.
@@ -356,6 +364,8 @@ Design: `StartMonth.dc.html`
 2. **What carries over:** each bucket's carry-out (written to CarryIn) and unpaid card balances.
 3. **Preview {next month}:** recurring bills generated at their estimates, expected paychecks (with a "3 paydays" note), and splits (current or newly saved).
 4. **Start:** closes this month and opens the next.
+
+"Start {next month}" appears from the Monday that begins it (§5.1).
 
 **Opening a month** is one idempotent domain operation, `openMonth(ym)`, run in a single transaction: it creates the Month row, one Bill per active recurring bill, the expected Paychecks, and the CarryIn rows. Only the user opens months — setup step 1 opens the first month, and the Start flow opens each next month. No background job ever opens a month; if the user hasn't started a new month, it stays "Not started" until they do. Until the Start flow exists (Phase 4), an "Open {month}" button on Bills calls `openMonth`.
 
@@ -454,7 +464,7 @@ Desktop-first, with a left sidebar. The nav links are Dashboard, Bills & cash fl
   - A closed month is locked, with "Unlock".
   - A future month shows "Not started" and a preview.
 - **Tiles:** bills + cards this month; paid so far (progress bar); Left after bills = money in − money out (§5.6).
-- **Weeks 1–4:** collapsible, with Expand all / Collapse all.
+- **Weeks 1–4, or 1–5:** collapsible, with Expand all / Collapse all.
   - Each bill row: name, category chip, due date, estimate or actual, autopay, paid toggle, edit, delete with confirmation.
   - The current and later weeks start open.
 - **One-time bill form:** name, amount, date, category, paid or still owed.
@@ -498,7 +508,7 @@ Desktop-first, with a left sidebar. The nav links are Dashboard, Bills & cash fl
   - **Monthly:** payments by ticker, with a "{n} of {m} paid this month" count.
 - **Money moves:**
   - Carry-in from the previous month.
-  - Week cards 1–4, the current week open: 4 bucket rows, each with available, a suggestion, a "Use" button, an amount moved and a done checkbox. A total row.
+  - A card for each week (4 or 5), the current week open: 4 bucket rows, each with available, a suggestion, a "Use" button, an amount moved and a done checkbox. A total row.
   - Carry-out to the next month.
 - **Prices panel:** §5.5.
 - **Past and future months:** summary stats; future months show a preview.
@@ -730,7 +740,7 @@ Seed a household named "Our household" with John (owner) and a partner (full acc
 
 | # | Test | Expected |
 |---|---|---|
-| T1 | `week()` for Nov 1, 7, 8, 21, 22, 30 | 1, 1, 2, 3, 4, 4 |
+| T1 | `week()` for Nov 1, 7, 8, 21, 22, 30 | 1, 1, 2, 3, 4, and week 1 of December |
 | T2 | Nov paychecks + other income (Nov 20 still expected) | $7,031.38 |
 | T3 | Nov 20 marked received at $3,248.60 | paychecks + other = $7,054.98 (expected replaced, not added) |
 | T4 | Nov money moves, week 3 available | savings $71.76, checking $50.93, reinvest weekly $14.20, reinvest monthly $140.25, for a total of $277.14 |
@@ -753,7 +763,7 @@ Seed a household named "Our household" with John (owner) and a partner (full acc
 | T21 | View-only member | every create/edit/delete control hidden and rejected by the API |
 | T22 | Year in review 2026, with December seeded as the design's projection (paychecks $6,450, investments 920/300/690, money out $5,980) | 11 of 12 months within means; kept $13,034; money in $81,773; investment income $21,818 |
 | T23 | Year in review 2025 | August 2025 Over (−$200); 11 of 12 within means; kept $9,293 |
-| T24 | Start December | November closes and locks; CarryIn(Dec) = November week-4 carry-out per bucket; December Bills and Paychecks generated (Dec 4 and Dec 18) |
+| T24 | Start December | November closes and locks; CarryIn(Dec) = November's last week's carry-out per bucket; December Bills and Paychecks generated (Dec 4 and Dec 18) |
 
 ---
 
