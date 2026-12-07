@@ -6,12 +6,14 @@ import {
   categories,
   creditCards,
   holdings,
+  moneyMoves,
   type BankBalance,
 } from '@withinmeans/db';
 import {
   accountSummary,
   balanceDateError,
   brokerageSummary,
+  sumCents,
   type AccountSummary,
   type updateBalanceInput,
 } from '@withinmeans/domain';
@@ -50,12 +52,13 @@ export async function balancesPage(ctx: Ctx): Promise<BalancesPageView> {
 export async function accountsSummary(ctx: Ctx): Promise<AccountsSummaryView> {
   const date = await householdToday(ctx);
   const ym = date.slice(0, 7);
-  const [accounts, owned, cash, cards, statements] = await Promise.all([
+  const [accounts, owned, cash, cards, statements, moves] = await Promise.all([
     bankBalances.read(ctx.db, ctx.household, date),
     holdings.list(ctx.db, ctx.household),
     brokerage.get(ctx.db, ctx.household),
     creditCards.list(ctx.db, ctx.household),
     cardStatements.listForMonths(ctx.db, ctx.household, [ym]),
+    moneyMoves.list(ctx.db, ctx.household),
   ]);
   const { holdingsCents } = brokerageSummary(
     owned.map((h) => ({
@@ -74,6 +77,11 @@ export async function accountsSummary(ctx: Ctx): Promise<AccountsSummaryView> {
       accounts,
       holdingsCents,
       brokerageCashCents: cash.cashCents,
+      savingsMovedCents: sumCents(
+        moves
+          .filter((m) => m.ym === ym && m.bucket === 'savings')
+          .map((m) => Number(m.moved_cents)),
+      ),
       cards: cards.map((card) => {
         const found = statements.find((s) => s.card_id === card.id);
         return {

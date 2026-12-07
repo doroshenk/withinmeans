@@ -6,6 +6,8 @@ export interface AccountSummaryInput {
   accounts: readonly { type: 'checking' | 'savings' | 'cash'; balanceCents: Cents | null }[];
   holdingsCents: Cents;
   brokerageCashCents: Cents;
+  /** Checked-off savings money moves of this month. */
+  savingsMovedCents: Cents;
   /** Active cards, with this month's statement or null when none is entered. */
   cards: readonly {
     nickname: string;
@@ -19,6 +21,9 @@ export interface AccountSummary {
   /** Null with no cash account: there is no tile for it then. */
   cashCents: Cents | null;
   brokerageCents: Cents;
+  holdingsCents: Cents;
+  brokerageCashCents: Cents;
+  savingsMovedCents: Cents;
   owedCents: Cents;
   statementCount: number;
   missingCards: string[];
@@ -44,6 +49,9 @@ export function accountSummary(input: AccountSummaryInput): AccountSummary {
     savingsCents,
     cashCents,
     brokerageCents,
+    holdingsCents: input.holdingsCents,
+    brokerageCashCents: input.brokerageCashCents,
+    savingsMovedCents: input.savingsMovedCents,
     owedCents,
     statementCount: unpaid.length,
     missingCards: input.cards.filter((c) => c.statement === null).map((c) => c.nickname),

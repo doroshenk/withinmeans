@@ -1,13 +1,21 @@
-import { formatMoney, owedNote, subCents } from '@withinmeans/domain';
+import { formatMoney, monthName, owedNote, subCents } from '@withinmeans/domain';
 import type { AccountsSummaryData } from './types';
 
 /** The tiles at the top of design/Accounts.png. There is a Cash one only with a cash account. */
 export function AccountTiles({ summary }: { summary: AccountsSummaryData }) {
   const tiles = [
     { label: 'Checking', cents: summary.checkingCents },
-    { label: 'Savings', cents: summary.savingsCents },
+    {
+      label: 'Savings',
+      cents: summary.savingsCents,
+      note: `+${formatMoney(summary.savingsMovedCents)} moved in ${monthName(summary.today.slice(0, 7))}`,
+    },
     ...(summary.cashCents === null ? [] : [{ label: 'Cash', cents: summary.cashCents }]),
-    { label: 'Brokerage', cents: summary.brokerageCents },
+    {
+      label: 'Brokerage',
+      cents: summary.brokerageCents,
+      note: `${formatMoney(summary.holdingsCents)} holdings + ${formatMoney(summary.brokerageCashCents)} cash`,
+    },
     {
       label: 'Owed on cards',
       cents: subCents(0, summary.owedCents),
