@@ -59,3 +59,11 @@ describe('P2-13: the DSQL conformance run', () => {
     }
   });
 });
+
+describe('#154: the db test time limit', () => {
+  it('#154: comes from testTimeoutMs, so the DSQL run gets the longer one', () => {
+    const config = readFileSync(`${db}/vitest.config.ts`, 'utf8');
+
+    expect(config).toContain('testTimeout: testTimeoutMs(process.env)');
+  });
+});

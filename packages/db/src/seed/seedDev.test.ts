@@ -43,12 +43,19 @@ beforeAll(async () => {
 afterAll(async () => {
   await t.destroy();
 });
-beforeEach(async () => {
-  await clearAll(t.db);
-});
-
 const NOW = new Date('2026-11-18T12:00:00Z');
 const run = (options: Partial<SeedOptions> = {}) => seedDev(t.db, { now: NOW, ...options });
+
+/**
+ * For tests that only read the seeded data: one seed for the group. A seed is some 550 statements
+ * one after another, which on DSQL takes 10 to 40 s (#154).
+ */
+const seededOnce = async () => {
+  await clearAll(t.db);
+  await run();
+};
+/** For tests that seed or change data themselves. */
+const startEmpty = () => clearAll(t.db);
 
 /** The seeded household as one of its members sees it. */
 const ctx: HouseholdContext = {
@@ -109,9 +116,9 @@ async function novemberCards() {
 const people = async () => (await memberships.list(t.db, ctx)).map((m) => [m.name, m.role]).sort();
 
 describe('P2-11 the dev seed (spec §10)', () => {
-  it('T2: seeded November reproduces $7,031.38 through the real repositories', async () => {
-    await run();
+  beforeAll(seededOnce);
 
+  it('T2: seeded November reproduces $7,031.38 through the real repositories', async () => {
     const month = await november();
 
     expect(moneyIn({ ...month, checkingMovedCents: 0 })).toBe(703_138);
@@ -122,8 +129,6 @@ describe('P2-11 the dev seed (spec §10)', () => {
   });
 
   it('creates "Our household" with John and a partner', async () => {
-    await run();
-
     const household = await t.db
       .selectFrom('households')
       .selectAll()
@@ -145,16 +150,12 @@ describe('P2-11 the dev seed (spec §10)', () => {
   });
 
   it('uses only made-up email addresses', async () => {
-    await run();
-
     const users = await t.db.selectFrom('users').select('email').execute();
 
     expect(users.every((u) => u.email.endsWith('@example.test'))).toBe(true);
   });
 
   it('adds the 12 recurring bills, $2,750 a month, each with a category', async () => {
-    await run();
-
     const rows = await recurringBills.list(t.db, ctx);
     const names = new Map((await categories.list(t.db, ctx)).map((c) => [c.id, c.name]));
 
@@ -181,8 +182,6 @@ describe('P2-11 the dev seed (spec §10)', () => {
   });
 
   it('puts the same 8 bills on autopay as design/Recurring.png', async () => {
-    await run();
-
     const rows = await recurringBills.list(t.db, ctx);
 
     expect(
@@ -203,8 +202,6 @@ describe('P2-11 the dev seed (spec §10)', () => {
   });
 
   it('has the checking and savings balances of design/Accounts.png', async () => {
-    await run();
-
     const listed = await accounts.listWithBalance(t.db, ctx);
 
     expect(listed.map((a) => [a.name, a.balance_cents]).sort()).toEqual([
@@ -217,8 +214,6 @@ describe('P2-11 the dev seed (spec §10)', () => {
   });
 
   it('marks Nov 6 received at $3,272.18 and leaves Nov 20 expected', async () => {
-    await run();
-
     const pay = await paychecks.listForMonth(t.db, ctx, '2026-11');
 
     expect(pay.map((p) => [p.expected_date, Number(p.expected_cents), p.received_date])).toEqual([
@@ -229,8 +224,6 @@ describe('P2-11 the dev seed (spec §10)', () => {
   });
 
   it('adds three one-time income entries, $534.20', async () => {
-    await run();
-
     const income = await otherIncome.listForMonth(t.db, ctx, '2026-11');
 
     expect(income.map((i) => [i.date, i.type, Number(i.amount_cents)])).toEqual([
@@ -242,8 +235,6 @@ describe('P2-11 the dev seed (spec §10)', () => {
   });
 
   it('sets up accounts and leaves setup finished', async () => {
-    await run();
-
     const listed = await accounts.list(t.db, ctx);
     expect(listed.map((a) => [a.name, a.type, a.is_primary_checking]).sort()).toEqual([
       ['Brokerage', 'brokerage', false],
@@ -267,9 +258,7 @@ describe('P2-11 the dev seed (spec §10)', () => {
 });
 
 describe('P3-12 the dev seed, part 2: investments (spec §10)', () => {
-  beforeEach(async () => {
-    await run();
-  });
+  beforeAll(seededOnce);
 
   it('adds the 8 holdings and $154.45 of cash, as design/Accounts.png', async () => {
     const held = await holdings.list(t.db, ctx);
@@ -370,6 +359,8 @@ describe('P3-12 the dev seed, part 2: investments (spec §10)', () => {
 });
 
 describe('P2-11 running it again', () => {
+  beforeEach(startEmpty);
+
   it('refuses, and changes nothing', async () => {
     await run();
     const rows = (await recurringBills.list(t.db, ctx)).map((r) => r.id).sort();
@@ -427,6 +418,8 @@ describe('P2-11 running it again', () => {
 });
 
 describe('P2-11 signing in to the seeded household', () => {
+  beforeEach(startEmpty);
+
   const OWNER = 'owner@dev.example.test';
   const signedUp = () =>
     signUp.createHousehold(t.db, {
