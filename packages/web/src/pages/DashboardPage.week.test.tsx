@@ -231,14 +231,16 @@ describe('P4-05 This week on the dashboard (spec §5.13, §6.1)', () => {
 describe('P4-05 review findings', () => {
   const show = (client: Partial<DashboardClient>) =>
     render(
-      <DashboardPage
-        client={{
-          ...forecastStub,
-          ...weekStub,
-          dashboardPage: { query: () => Promise.resolve(dashboard2026) },
-          ...client,
-        }}
-      />,
+      <RoleProvider role="owner">
+        <DashboardPage
+          client={{
+            ...forecastStub,
+            ...weekStub,
+            dashboardPage: { query: () => Promise.resolve(dashboard2026) },
+            ...client,
+          }}
+        />
+      </RoleProvider>,
     );
 
   it('does not say nothing is due before the forecast has answered', async () => {
