@@ -273,6 +273,12 @@ const cases: Case[] = [
       creditCards.create(db, ctx, { nickname: 'Gas', dueDay: 27, usualPlan: 'varies' }),
   },
   {
+    name: 'creditCards.setStatementDay',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) => creditCards.setStatementDay(db, ctx, t.cardId, 20),
+  },
+  {
     name: 'creditCards.remove',
     write: true,
     namesId: true,

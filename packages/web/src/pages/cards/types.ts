@@ -11,6 +11,7 @@ export interface NewCardInput {
   nickname: string;
   dueDay: number;
   usualPlan: UsualPlan;
+  statementDay?: number;
 }
 
 /** Setup step 6's calls. */
@@ -34,6 +35,9 @@ export interface StatementInput {
 /** The credit card calls the Bills page makes. */
 export interface CardStatementsClient {
   addCreditCard: CardsClient['addCreditCard'];
+  setCardStatementDay?: {
+    mutate: (input: { id: string; statementDay: number | null }) => Promise<unknown>;
+  };
   saveCardStatement: { mutate: (input: StatementInput) => Promise<unknown> };
   markCardPaid: {
     mutate: (input: { cardId: string; ym: string; paidCents: number }) => Promise<unknown>;

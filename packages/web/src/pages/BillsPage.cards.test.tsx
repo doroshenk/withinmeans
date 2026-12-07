@@ -489,3 +489,66 @@ describe('P2-14 the payment due date on Bills', () => {
     expect(calls.save).not.toHaveBeenCalled();
   });
 });
+
+describe('P4-05 changing a card’s statement day on Bills', () => {
+  const setup = (statementDay?: number) => {
+    const gas = row({ cardId: 'gas', nickname: 'Gas card' });
+    const data = november({
+      cards: [statementDay === undefined ? gas : { ...gas, statementDay }],
+      otherIncome: [{ id: 'i', type: 'sale' as const, amountCents: 100 }],
+    });
+    const { client } = fakeClient({ data });
+    const set = vi.fn(() => Promise.resolve({}));
+    return { set, client: { ...client, setCardStatementDay: { mutate: set } } };
+  };
+  const button = () =>
+    within(cardRow('Gas card')).getByRole('button', { name: 'Change Gas card statement day' });
+  const input = () => within(cardRow('Gas card')).getByLabelText('Usual statement day');
+  const saveDay = () => within(cardRow('Gas card')).getByRole('button', { name: 'Save day' });
+
+  it('shows the day, the 14th when none is set', async () => {
+    await open(setup().client);
+
+    expect(cardRow('Gas card')).toHaveTextContent('Statement around the 14th');
+  });
+
+  it('saves a new day, or none when cleared', async () => {
+    const { client, set } = setup(20);
+    const user = await open(client);
+
+    await user.click(button());
+    expect(input()).toHaveValue('20');
+    await user.clear(input());
+    await user.type(input(), '25');
+    await user.click(saveDay());
+    await user.click(button());
+    await user.clear(input());
+    await user.click(saveDay());
+
+    expect(set.mock.calls).toEqual([
+      [{ id: 'gas', statementDay: 25 }],
+      [{ id: 'gas', statementDay: null }],
+    ]);
+  });
+
+  it('refuses a day that is not one', async () => {
+    const { client, set } = setup();
+    const user = await open(client);
+
+    await user.click(button());
+    await user.clear(input());
+    await user.type(input(), '40');
+    await user.click(saveDay());
+
+    expect(set).not.toHaveBeenCalled();
+    expect(within(cards()).getByRole('alert')).toHaveTextContent('statement day');
+  });
+
+  it('is not offered to a view-only member', async () => {
+    await open(setup().client, 'view');
+
+    expect(
+      within(cardRow('Gas card')).queryByRole('button', { name: /statement day/ }),
+    ).not.toBeInTheDocument();
+  });
+});

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DashboardPage } from './DashboardPage';
 import { dashboard2026, dashboard2027 } from './dashboardFixture';
 import { noForecast, seededForecast } from './forecastStub';
+import { weekStub } from './weekStub';
 
 function open(forecast: () => Promise<ForecastData> = () => Promise.resolve(seededForecast)) {
   const onNavigate = vi.fn();
@@ -16,7 +17,7 @@ function open(forecast: () => Promise<ForecastData> = () => Promise.resolve(seed
     );
   render(
     <DashboardPage
-      client={{ dashboardPage: { query }, forecastPage: { query: forecast } }}
+      client={{ ...weekStub, dashboardPage: { query }, forecastPage: { query: forecast } }}
       onNavigate={onNavigate}
     />,
   );

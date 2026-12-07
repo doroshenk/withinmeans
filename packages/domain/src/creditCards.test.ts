@@ -4,6 +4,9 @@ import { moneyOut } from './cashflow';
 import {
   addCreditCardInput,
   cardCashflow,
+  setStatementDayInput,
+  statementDayDraftError,
+  statementDayLabel,
   cardChangeText,
   cardDraftError,
   cardDueDate,
@@ -316,6 +319,7 @@ describe('P2-07 the forms', () => {
     expect(Object.keys(addCreditCardInput.shape).sort()).toEqual([
       'dueDay',
       'nickname',
+      'statementDay',
       'usualPlan',
     ]);
     expect(Object.keys(saveCardStatementInput.shape).sort()).toEqual([
@@ -493,5 +497,53 @@ describe('P2-14 each statement has its own due date', () => {
     expect(statementDraftError(due('2026-11-26'))).toBeUndefined();
     expect(statementDraftError(due('2026-12-02'))).toBe('Pick a payment date in November.');
     expect(statementDraftError(due(''))).toBe('Pick a payment date in November.');
+  });
+});
+
+describe('P4-05 a card’s usual statement day', () => {
+  it('may be left blank, or be a day from 1 to 31', () => {
+    for (const text of ['', ' ', '1', '14', '31']) {
+      expect(statementDayDraftError(text)).toBeUndefined();
+    }
+    for (const text of ['0', '32', '1.5', 'soon']) {
+      expect(statementDayDraftError(text)).toBe(
+        'Pick a statement day from 1 to 31, or leave it blank.',
+      );
+    }
+  });
+
+  it('is checked with the rest of a new card', () => {
+    const draft = { nickname: 'Gas card', dueDayText: '27' };
+
+    expect(cardDraftError({ ...draft, statementDayText: '40' })).toContain('statement day');
+    expect(cardDraftError({ ...draft, statementDayText: '' })).toBeUndefined();
+  });
+
+  it('is optional on a new card, and can be cleared on an old one', () => {
+    const card = { nickname: 'Gas card', dueDay: 27, usualPlan: 'full' };
+    const id = '11111111-1111-4111-8111-111111111111';
+
+    expect(addCreditCardInput.parse({ ...card, statementDay: 20 })).toMatchObject({
+      statementDay: 20,
+    });
+    expect(addCreditCardInput.safeParse({ ...card, statementDay: 32 }).success).toBe(false);
+    expect(setStatementDayInput.safeParse({ id, statementDay: null }).success).toBe(true);
+    expect(setStatementDayInput.safeParse({ id, statementDay: 0 }).success).toBe(false);
+    expect(setStatementDayInput.safeParse({ id }).success).toBe(false);
+  });
+
+  it('is named, with the 14th standing in for a blank one', () => {
+    expect(statementDayLabel(21)).toBe('Statement around the 21st');
+    expect(statementDayLabel(null)).toBe('Statement around the 14th');
+    expect(statementDayLabel(undefined)).toBe('Statement around the 14th');
+  });
+
+  it('goes with the card into the month’s row', () => {
+    const base = { id: 'c1', nickname: 'Gas', dueDay: 27, usualPlan: 'full' as const };
+    const rows = (statementDay: number | null) =>
+      cardMonthRows([{ ...base, archived: false, statementDay }], [], '2026-11');
+
+    expect(rows(20)[0]?.statementDay).toBe(20);
+    expect(rows(null)[0]).not.toHaveProperty('statementDay');
   });
 });

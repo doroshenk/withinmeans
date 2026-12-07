@@ -10,6 +10,7 @@ export interface NewCreditCard {
   nickname: string;
   dueDay: number;
   usualPlan: UsualPlan;
+  statementDay?: number;
 }
 
 /**
@@ -68,6 +69,15 @@ export const creditCards = {
       })
       .returningAll()
       .executeTakeFirstOrThrow();
+  },
+
+  async setStatementDay(
+    _db: Database,
+    _ctx: HouseholdContext,
+    _id: string,
+    _statementDay: number | null,
+  ): Promise<void> {
+    throw new Error('not implemented');
   },
 
   /** Deletes a card with no statements; one with statements is archived, so they stay. */

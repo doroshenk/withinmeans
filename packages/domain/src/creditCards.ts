@@ -24,6 +24,8 @@ export interface CreditCardItem {
   dueDay: number;
   usualPlan: UsualPlan;
   archived: boolean;
+  /** The day the statement usually arrives, if the user said. */
+  statementDay?: number | null;
 }
 
 export interface StatementAmounts {
@@ -45,6 +47,7 @@ export type StatementItem = StatementAmounts & {
 export interface CardRow {
   cardId: string;
   nickname: string;
+  statementDay?: number;
   dueDay: number;
   /** "YYYY-MM-DD": this month's statement's date, else the card's due day. */
   dueDate: string;
@@ -61,6 +64,7 @@ export interface CardRow {
 export interface CardDraft {
   nickname: string;
   dueDayText: string;
+  statementDayText?: string;
 }
 
 export interface StatementDraft {
@@ -341,3 +345,16 @@ export const saveCardStatementInput = z
   });
 export const markCardPaidInput = z.object({ cardId: id, ym, paidCents: cents });
 export const unmarkCardPaidInput = z.object({ cardId: id, ym });
+
+export const setStatementDayInput = z.object({
+  id: z.uuid(),
+  statementDay: z.number().int().nullable(),
+});
+
+export function statementDayDraftError(_text: string): string | undefined {
+  throw new Error('not implemented');
+}
+
+export function statementDayLabel(_statementDay: number | null | undefined): string {
+  throw new Error('not implemented');
+}

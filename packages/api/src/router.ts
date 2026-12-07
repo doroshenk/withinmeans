@@ -26,6 +26,7 @@ import {
   removeRecurringBillInput,
   removeAccountInput,
   setCushionInput,
+  setStatementDayInput,
   createCategoryInput,
   deleteCategoryInput,
   invitePartnerInput,
@@ -93,6 +94,7 @@ import {
 } from './holdings.js';
 import { dashboardPage } from './dashboard.js';
 import { forecastPage } from './forecast.js';
+import { weekPage } from './week.js';
 import { incomePage } from './incomePage.js';
 import { applyMoveSuggestion, checkOffMove, uncheckMove } from './moneyMoves.js';
 import { allocationView, saveSplits, saveStartingSplits } from './splits.js';
@@ -424,6 +426,13 @@ export const appRouter = t.router({
 
   /** Spec §5.8: what the checking forecast works from. */
   forecastPage: memberProcedure.query(({ ctx }) => forecastPage(ctx)),
+
+  /** Spec §5.13: what This week works from. */
+  weekPage: memberProcedure.query(({ ctx }) => weekPage(ctx)),
+
+  setCardStatementDay: writeProcedure.input(setStatementDayInput).mutation(() => {
+    throw new Error('not implemented');
+  }),
 
   /** Spec §5.8 "Update balance": a new BalanceSnapshot, and the gap logged if asked. */
   updateBalance: writeProcedure
