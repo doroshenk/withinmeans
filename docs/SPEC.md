@@ -167,7 +167,7 @@ CardStatement    id, card_id, ym, statement_cents, minimum_cents, planned_paymen
                  -- due_date falls in month ym; empty = the card's due_day in that month (an unchanged date is stored empty)
 
 PaySchedule      id, name, frequency(weekly|biweekly|semimonthly|monthly), anchor_date, usual_cents, account_id, ended_on?
-Paycheck         id, schedule_id, expected_date, expected_cents, received_date?, received_cents?   -- generated per month
+Paycheck         id, schedule_id, expected_date, expected_cents, received_date?, received_cents?, received_at?   -- generated per month
 OtherIncome      id, date, source, type(side_work|sale|refund|gift|bonus|other), amount_cents, account_id, note?   -- one-time income
 
 Holding          id, ticker(upper, 1-6 letters), pay_frequency(daily|weekly|monthly|none), shares(decimal 6dp), price_cents, price_updated_on(date)
@@ -305,6 +305,12 @@ Trend: % of recurring total covered, per month of the year.
 - **"Update balance"** compares the entered balance with the expected balance (the last snapshot plus recorded flows since). If they differ, it shows the gap, e.g. −$14.80, and offers two choices:
   - (a) log the gap as a one-time bill or one-time income;
   - (b) just accept the new balance.
+- **Recorded flows** and the account each one moves:
+  - Paid bills, paid card payments and checking money moves: the primary checking account.
+  - Savings money moves: the oldest savings account.
+  - Received paychecks and one-time income: their own account, or primary checking when they name none.
+- A flow is "since" a balance if it is dated a later day (and not after today), or the same day but saved after the balance was entered. A bill or card payment, and a money move, has no date of its own: it is "since" if it was marked after the balance was entered.
+- The balance is compared only when it is "as of" today. Extra money can be logged as one-time income into that account. Missing money can be logged as a one-time bill (the user picks the category) only on primary checking, which bills come out of; elsewhere it can only be accepted. The entry and the balance are saved together, and if the difference has changed since it was shown, nothing is saved.
 - **Brokerage value** = Σ shares × price + brokerage cash.
   - Brokerage cash = last cash snapshot + reinvest moves in − buys + sells since that snapshot. A trade is "since" the snapshot if it is dated a later day, or the same day but saved after the cash was entered. A reinvest move is "since" it if it was checked off after the cash was entered; changing its amount later doesn't change when that was.
   - The buy/sell form warns when a buy costs more than the cash in brokerage. The buy still goes ahead, and the cash can go below zero.
