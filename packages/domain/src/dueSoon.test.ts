@@ -442,6 +442,12 @@ describe('P4-05 the list as a whole', () => {
     expect(when(stale)).toBe('');
   });
 
+  it('names the month for a day in another month', () => {
+    const [item] = items({ bills: [bill('Mortgage', '2026-12-01')] }, '2026-11-28');
+
+    expect(item && dueWhenText(item, '2026-11-28')).toBe('Dec 1');
+  });
+
   it('says the dates covered and how many things need you', () => {
     const list = items({
       bills: [bill('Water', TODAY), bill('CD', '2026-11-20', { autopay: true })],
