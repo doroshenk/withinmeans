@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { testTimeoutMs } from './src/testing/target.js';
 
 export default defineConfig({
   test: {
@@ -8,7 +9,7 @@ export default defineConfig({
     // Starts the run's one Postgres container (and may pull the image). With DSQL_ENDPOINT set
     // (conformance run), starts none and clears leftover test schemas instead.
     globalSetup: ['./src/testing/globalSetup.ts'],
-    testTimeout: 60_000,
+    testTimeout: testTimeoutMs(process.env),
     hookTimeout: 120_000,
     coverage: {
       provider: 'v8',
