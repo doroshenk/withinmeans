@@ -7,7 +7,7 @@ export type Lists<T> = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'
  * What a form needs before it can show (its categories, accounts, paychecks or cards), loaded
  * again after each change. A failed reload keeps what is shown.
  */
-export function useLists<T>(fetch: () => Promise<T>): Lists<T> {
+export function useLists<T>(fetch: () => Promise<T>): Lists<T> & { reload: () => void } {
   const [lists, setLists] = useState<Lists<T>>({ kind: 'loading' });
   const latest = useRef(0);
   // The first fetch function is as good as any later one: a panel is remade for each type.
@@ -33,5 +33,5 @@ export function useLists<T>(fetch: () => Promise<T>): Lists<T> {
   }, [load]);
   useSavedByQuickAdd(load);
 
-  return lists;
+  return { ...lists, reload: load };
 }

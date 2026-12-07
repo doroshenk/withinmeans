@@ -6,6 +6,7 @@ import { clearAll, seedHousehold, snapshotHousehold, type Seeded } from '../test
 import { createTestDb, type TestDb } from '../testing/harness.js';
 import { accounts } from './accounts.js';
 import { balanceSnapshots } from './balanceSnapshots.js';
+import { bankBalances } from './bankBalances.js';
 import { bills } from './bills.js';
 import { carryIns } from './carryIns.js';
 import { brokerage } from './brokerage.js';
@@ -504,6 +505,23 @@ const cases: Case[] = [
   },
 
   {
+    name: 'bankBalances.read',
+    write: false,
+    run: (db, ctx) => bankBalances.read(db, ctx, '2026-11-18'),
+  },
+  {
+    name: 'bankBalances.update',
+    write: true,
+    namesId: true,
+    run: (db, ctx, t) =>
+      bankBalances.update(db, ctx, {
+        accountId: t.accountId,
+        date: '2026-11-18',
+        today: '2026-11-18',
+        balanceCents: 1_000,
+      }),
+  },
+  {
     name: 'balanceSnapshots.listForAccount',
     write: false,
     run: (db, ctx, t) => balanceSnapshots.listForAccount(db, ctx, t.accountId),
@@ -843,6 +861,7 @@ describe('P1-01 isolation: coverage of the table', () => {
       categories,
       accounts,
       balanceSnapshots,
+      bankBalances,
       recurringBills,
       paySchedules,
       paychecks,

@@ -1,5 +1,5 @@
 import type { Bucket, OtherIncomeType } from '@withinmeans/domain';
-import { Kysely, PostgresDialect, type Generated } from 'kysely';
+import { type ColumnType, Kysely, PostgresDialect, type Generated } from 'kysely';
 import pg from 'pg';
 
 // bigint (money in cents) as number: safe far beyond any household's cents.
@@ -169,6 +169,8 @@ export interface PaychecksTable {
   /** 'YYYY-MM-DD'; null until received, like received_cents. */
   received_date: string | null;
   received_cents: number | null;
+  /** When it was first marked received; null until then (and for ones marked before P4-03). */
+  received_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   created_at: Generated<Date>;
 }
 

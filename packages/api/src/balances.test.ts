@@ -82,8 +82,11 @@ describe('P3-11 Update balance (spec §5.8)', () => {
           type: 'checking',
           balanceCents: 124_692,
           balanceDate: '2026-11-18',
+          isPrimaryChecking: true,
+          sinceCents: 0,
         },
       ],
+      categories: [],
     });
   });
 
@@ -130,5 +133,128 @@ describe('P3-11 Update balance (spec §5.8)', () => {
         owner.updateBalance({ accountId, date: '2026-11-18', balanceCents: 9 }),
       ).rejects.toEqual(refused('NOT_FOUND'));
     }
+  });
+});
+
+describe('P4-03 Update balance reconcile (spec §5.8)', () => {
+  const entered = { date: '2026-11-18', balanceCents: 114_012 };
+
+  /** H2's checking account, last entered at $1,246.92, with a $92.00 bill paid since. */
+  async function setUp() {
+    const other = await caller('sub-other');
+    const { id: categoryId } = await other.createCategory({
+      name: `Home ${next++}`,
+      colorIndex: 0,
+    });
+    const { id } = await other.addAccount({
+      name: 'Joint checking',
+      type: 'checking',
+      balanceCents: 124_692,
+    });
+    // Only the first checking account is primary: make this one so, whatever ran before.
+    await t.db
+      .updateTable('accounts')
+      .set({ is_primary_checking: false })
+      .where('household_id', '=', H2)
+      .execute();
+    await t.db
+      .updateTable('accounts')
+      .set({ is_primary_checking: true })
+      .where('id', '=', id)
+      .execute();
+    await t.db.deleteFrom('bills').where('household_id', '=', H2).execute();
+    await t.db
+      .updateTable('balance_snapshots')
+      .set({ created_at: new Date('2026-01-01T00:00:00Z') })
+      .where('account_id', '=', id)
+      .execute();
+    await other.addBill({
+      name: 'Water',
+      amountCents: 9_200,
+      dueDate: '2026-11-17',
+      categoryId,
+      paid: true,
+    });
+    const account = async () => {
+      const found = (await other.balancesPage()).accounts.find((a) => a.id === id);
+      if (found === undefined) throw new Error('the account is gone');
+      return found;
+    };
+    return { other, id, categoryId, account };
+  }
+  let next = 1;
+
+  it('gives each account what was recorded since, and the categories for a bill', async () => {
+    const { other, categoryId, account } = await setUp();
+
+    expect(await account()).toMatchObject({ balanceCents: 124_692, sinceCents: -9_200 });
+    expect((await other.balancesPage()).categories).toContainEqual(
+      expect.objectContaining({ id: categoryId }),
+    );
+  });
+
+  it('A −$14.80 gap offers logging a one-time bill or accepting the new balance', async () => {
+    const first = await setUp();
+    await first.other.updateBalance({ ...entered, accountId: first.id });
+    expect(await first.account()).toMatchObject({ balanceCents: 114_012, sinceCents: 0 });
+    expect(
+      await t.db.selectFrom('bills').select('id').where('household_id', '=', H2).execute(),
+    ).toHaveLength(1);
+
+    const second = await setUp();
+    await second.other.updateBalance({
+      ...entered,
+      accountId: second.id,
+      log: { gapCents: -1_480, categoryId: second.categoryId },
+    });
+    const bill = await t.db
+      .selectFrom('bills')
+      .select(['name', 'actual_cents'])
+      .where('household_id', '=', H2)
+      .where('name', 'like', 'Balance difference%')
+      .executeTakeFirstOrThrow();
+    expect(Number(bill.actual_cents)).toBe(1_480);
+  });
+
+  it('says to look again when the gap has changed', async () => {
+    const { other, id, categoryId } = await setUp();
+
+    await expect(
+      other.updateBalance({ ...entered, accountId: id, log: { gapCents: -1, categoryId } }),
+    ).rejects.toEqual(refused('CONFLICT'));
+  });
+});
+
+describe('P4-03 the account tiles (spec §6.5)', () => {
+  it('sums the accounts, the brokerage and this month’s unpaid card balances', async () => {
+    const owner = await caller('sub-owner');
+    const before = await owner.accountsSummary();
+    const { id: cardId } = await owner.addCreditCard({
+      nickname: 'Travel',
+      dueDay: 26,
+      usualPlan: 'full',
+    });
+    await owner.addCreditCard({ nickname: 'Gas card', dueDay: 12, usualPlan: 'full' });
+    await owner.saveCardStatement({
+      cardId,
+      ym: '2026-11',
+      statementCents: 96_840,
+      minimumCents: 2_500,
+      plannedPaymentCents: 96_840,
+    });
+
+    const after = await (await caller('sub-view')).accountsSummary();
+
+    expect(after).toMatchObject({
+      today: '2026-11-18',
+      owedCents: 96_840,
+      statementCount: 1,
+      missingCards: ['Gas card'],
+      netCents: before.netCents - 96_840,
+      savingsMovedCents: 0,
+      holdingsCents: before.holdingsCents,
+      brokerageCashCents: expect.any(Number),
+      brokerageCents: before.brokerageCents,
+    });
   });
 });

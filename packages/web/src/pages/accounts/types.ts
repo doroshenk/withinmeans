@@ -1,4 +1,4 @@
-import type { HoldingPayFrequency, SetupAccountType } from '@withinmeans/domain';
+import type { AccountSummary, HoldingPayFrequency, SetupAccountType } from '@withinmeans/domain';
 
 export interface HoldingView {
   id: string;
@@ -44,12 +44,17 @@ export interface BalanceAccount {
   balanceCents: number | null;
   /** "YYYY-MM-DD"; null until a balance is entered. */
   balanceDate: string | null;
+  isPrimaryChecking: boolean;
+  /** Recorded in or out since that balance; null until a balance is entered. */
+  sinceCents: number | null;
 }
 
 export interface BalancesData {
   /** "YYYY-MM-DD" in the household's time zone. */
   today: string;
   accounts: BalanceAccount[];
+  /** For the one-time bill a gap can be logged as. */
+  categories: { id: string; name: string }[];
 }
 
 export interface UpdateBalanceInput {
@@ -57,6 +62,25 @@ export interface UpdateBalanceInput {
   /** "YYYY-MM-DD" */
   date: string;
   balanceCents: number;
+  /** Also logs the gap that was shown, as a one-time bill or income. */
+  log?: { gapCents: number; categoryId?: string };
+}
+
+export type AccountsSummaryData = AccountSummary & {
+  /** "YYYY-MM-DD" in the household's time zone. */
+  today: string;
+};
+
+/** What only the Accounts page asks for: the tiles, and adding an account. */
+export interface AccountsPageCalls {
+  accountsSummary: { query: () => Promise<AccountsSummaryData> };
+  addAccount: {
+    mutate: (input: {
+      name: string;
+      type: SetupAccountType;
+      balanceCents: number;
+    }) => Promise<unknown>;
+  };
 }
 
 /** The bank balance calls: the Accounts page and Quick Add make them. */

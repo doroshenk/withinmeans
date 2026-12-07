@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AccountsPage } from '../../pages/AccountsPage';
 import type { BalancesData, HoldingsData } from '../../pages/accounts/types';
 import { billsPageStub } from '../../pages/billsPageStub';
+import { accountsStub } from '../../pages/accountsStub';
 import { holdingsStub } from '../../pages/holdingsStub';
 import { IncomePage } from '../../pages/IncomePage';
 import { novemberIncome } from '../../pages/incomeFixture';
@@ -40,8 +41,12 @@ const BALANCES: BalancesData = {
       type: 'checking',
       balanceCents: 124_692,
       balanceDate: '2026-11-15',
+      isPrimaryChecking: true,
+      // What was logged since explains the balance these tests type, so there is no gap.
+      sinceCents: -10_680,
     },
   ],
+  categories: [],
 };
 
 function fakeClient(options: { income?: IncomeData; holdings?: HoldingsData } = {}) {
@@ -65,6 +70,7 @@ function fakeClient(options: { income?: IncomeData; holdings?: HoldingsData } = 
     ...otherIncomeStub,
     ...incomeStub,
     ...holdingsStub,
+    ...accountsStub,
     incomePage: { query: () => Promise.resolve(options.income ?? novemberIncome) },
     holdingsPage: { query: () => Promise.resolve(options.holdings ?? HOLDINGS) },
     balancesPage: { query: () => Promise.resolve(BALANCES) },
@@ -316,6 +322,33 @@ describe('P3-11 the forms in Quick Add', () => {
     await user.click(within(dialog()).getByRole('link', { name: 'Add one on Accounts' }));
 
     expect(onView).toHaveBeenCalledWith('accounts', undefined);
+  });
+
+  it('P4-03: a refused difference is worked out again from what is there now', async () => {
+    const { client } = fakeClient();
+    let since = -9_200;
+    const balancesPage = () =>
+      Promise.resolve({
+        ...BALANCES,
+        categories: [{ id: 'c-home', name: 'Home' }],
+        accounts: BALANCES.accounts.map((a) => ({ ...a, sinceCents: since })),
+      });
+    const refuse = () => {
+      since = -10_000;
+      return Promise.reject(new Error('changed'));
+    };
+    const { user } = await openAdd(
+      { ...client, balancesPage: { query: balancesPage }, updateBalance: { mutate: refuse } },
+      /^Account balance/,
+    );
+    const f = within(screen.getByRole('form', { name: 'Update a balance' }));
+    await user.type(f.getByLabelText('Balance in the bank app'), '1140.12');
+
+    await user.click(f.getByRole('button', { name: 'Log $14.80 as a one-time bill' }));
+
+    expect(
+      await f.findByRole('button', { name: 'Log $6.80 as a one-time bill' }),
+    ).toBeInTheDocument();
   });
 
   it('says when there is no account to update', async () => {

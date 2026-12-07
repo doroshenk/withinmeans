@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
 import { AccountsPage } from './AccountsPage';
 import type {
+  AccountsPageCalls,
   BalancesClient,
   BalancesData,
   HoldingsClient,
@@ -11,6 +12,7 @@ import type {
   HoldingView,
   UpdateBalanceInput,
 } from './accounts/types';
+import { accountsStub } from './accountsStub';
 import { holdingsStub } from './holdingsStub';
 
 /** Spec §10 / design/Accounts.png: the household's holdings and brokerage cash. */
@@ -55,7 +57,9 @@ function fakeClient(initial: HoldingsData = SEEDED, options: { fail?: boolean } 
   };
   const settle = <T,>(value: T) =>
     options.fail === true ? Promise.reject(new Error('boom')) : Promise.resolve(value);
-  const client: HoldingsClient & BalancesClient = {
+  const client: HoldingsClient & BalancesClient & AccountsPageCalls = {
+    accountsSummary: holdingsStub.accountsSummary,
+    addAccount: accountsStub.addAccount,
     balancesPage: holdingsStub.balancesPage,
     updateBalance: holdingsStub.updateBalance,
     holdingsPage: { query: () => Promise.resolve(structuredClone(data)) },
@@ -124,7 +128,10 @@ function fakeClient(initial: HoldingsData = SEEDED, options: { fail?: boolean } 
   return { client, calls };
 }
 
-async function open(client: HoldingsClient & BalancesClient, role: Role = 'owner') {
+async function open(
+  client: HoldingsClient & BalancesClient & AccountsPageCalls,
+  role: Role = 'owner',
+) {
   const user = userEvent.setup();
   render(
     <RoleProvider role={role}>
@@ -356,7 +363,7 @@ describe('P3-01 adding a holding', () => {
 
   it('says when a ticker is already held', async () => {
     const { client } = fakeClient();
-    const rejecting: HoldingsClient & BalancesClient = {
+    const rejecting: HoldingsClient & BalancesClient & AccountsPageCalls = {
       ...client,
       addHolding: {
         mutate: () => {
@@ -561,6 +568,9 @@ describe('P3-11 Update a balance', () => {
         type: 'checking',
         balanceCents: 124_692,
         balanceDate: '2026-11-15',
+        isPrimaryChecking: true,
+        // Explains the $1,140.12 these tests type, so there is no gap.
+        sinceCents: -10_680,
       },
       {
         id: 'a-savings',
@@ -568,8 +578,11 @@ describe('P3-11 Update a balance', () => {
         type: 'savings',
         balanceCents: null,
         balanceDate: null,
+        isPrimaryChecking: false,
+        sinceCents: null,
       },
     ],
+    categories: [],
   };
 
   function openBalances(role: Role = 'owner', data: BalancesData = BALANCES) {
@@ -638,7 +651,7 @@ describe('P3-11 Update a balance', () => {
   });
 
   it('says when there is no account to update', async () => {
-    openBalances('owner', { today: '2026-11-18', accounts: [] });
+    openBalances('owner', { today: '2026-11-18', accounts: [], categories: [] });
 
     expect(
       await screen.findByText('No checking, savings or cash account yet.'),
@@ -650,5 +663,209 @@ describe('P3-11 Update a balance', () => {
     await screen.findByRole('heading', { name: 'Brokerage holdings' });
 
     expect(screen.queryByRole('form', { name: 'Update a balance' })).not.toBeInTheDocument();
+  });
+});
+
+describe('P4-03 the Accounts page: tiles, reconcile and accounts (design/Accounts.png)', () => {
+  const DATA: BalancesData = {
+    today: '2026-11-18',
+    categories: [
+      { id: 'c-home', name: 'Home' },
+      { id: 'c-auto', name: 'Auto' },
+    ],
+    accounts: [
+      {
+        id: 'a-checking',
+        name: 'Everyday checking',
+        type: 'checking',
+        balanceCents: 124_692,
+        balanceDate: '2026-11-15',
+        isPrimaryChecking: true,
+        sinceCents: -9_200,
+      },
+      {
+        id: 'a-savings',
+        name: 'High-yield savings',
+        type: 'savings',
+        balanceCents: 1_842_055,
+        balanceDate: '2026-11-15',
+        isPrimaryChecking: false,
+        sinceCents: 0,
+      },
+    ],
+  };
+  const SUMMARY = {
+    today: '2026-11-18',
+    checkingCents: 114_012,
+    savingsCents: 1_842_055,
+    cashCents: null,
+    brokerageCents: 6_632_569,
+    holdingsCents: 6_617_124,
+    brokerageCashCents: 15_445,
+    savingsMovedCents: 51_458,
+    owedCents: 264_000,
+    statementCount: 3,
+    missingCards: ['Gas card'],
+    netCents: 8_324_636,
+  };
+
+  async function openPage(role: Role = 'owner') {
+    const update = vi.fn();
+    const add = vi.fn();
+    const client = {
+      ...fakeClient().client,
+      balancesPage: { query: () => Promise.resolve(structuredClone(DATA)) },
+      accountsSummary: { query: () => Promise.resolve(SUMMARY) },
+      updateBalance: {
+        mutate: (input: UpdateBalanceInput) => {
+          update(input);
+          return Promise.resolve({});
+        },
+      },
+      addAccount: {
+        mutate: (input: unknown) => {
+          add(input);
+          return Promise.resolve({});
+        },
+      },
+    };
+    const user = await open(client, role);
+    return { user, update, add };
+  }
+
+  const balanceForm = () => within(screen.getByRole('form', { name: 'Update a balance' }));
+  const typeBalance = async (user: ReturnType<typeof userEvent.setup>, text: string) =>
+    user.type(balanceForm().getByLabelText('Balance in the bank app'), text);
+
+  it('shows the tiles with the net total', async () => {
+    await openPage();
+
+    const tiles = screen.getByRole('list', { name: 'Totals' });
+    expect(tiles).toHaveTextContent('Checking$1,140.12');
+    expect(tiles).toHaveTextContent('Savings$18,420.55');
+    expect(tiles).toHaveTextContent('Brokerage$66,325.69');
+    expect(tiles).toHaveTextContent('Owed on cards−$2,640.00');
+    expect(tiles).toHaveTextContent('3 statements · Gas card not entered');
+    expect(tiles).toHaveTextContent('Net total$83,246.36');
+    expect(tiles).toHaveTextContent('+$514.58 moved in November');
+    expect(tiles).toHaveTextContent('$66,171.24 holdings + $154.45 cash');
+    expect(tiles).not.toHaveTextContent('Cash$');
+  });
+
+  it('A −$14.80 gap offers logging a one-time bill or accepting the new balance', async () => {
+    const { user } = await openPage();
+
+    await typeBalance(user, '1140.12');
+
+    const gap = balanceForm().getByRole('group', { name: 'Compared with what you logged' });
+    expect(gap).toHaveTextContent('Last entered (Sun, Nov 15)$1,246.92');
+    expect(gap).toHaveTextContent('Logged since then−$92.00');
+    expect(gap).toHaveTextContent('Expected now$1,154.92');
+    expect(gap).toHaveTextContent('Difference−$14.80');
+    expect(gap).toHaveTextContent(
+      'Everyday checking has $14.80 less than what you logged explains.',
+    );
+    expect(
+      balanceForm().getByRole('button', { name: 'Log $14.80 as a one-time bill' }),
+    ).toBeEnabled();
+    expect(balanceForm().getByRole('button', { name: 'Just update the balance' })).toBeEnabled();
+    expect(balanceForm().queryByRole('button', { name: 'Save balance' })).toBeNull();
+  });
+
+  it('logs the gap as a bill in the chosen category', async () => {
+    const { user, update } = await openPage();
+    await typeBalance(user, '1140.12');
+
+    await user.selectOptions(balanceForm().getByLabelText('Bill category'), 'c-auto');
+    await user.click(balanceForm().getByRole('button', { name: 'Log $14.80 as a one-time bill' }));
+
+    expect(update).toHaveBeenCalledWith({
+      accountId: 'a-checking',
+      date: '2026-11-18',
+      balanceCents: 114_012,
+      log: { gapCents: -1_480, categoryId: 'c-auto' },
+    });
+  });
+
+  it('just updates the balance, logging nothing', async () => {
+    const { user, update } = await openPage();
+    await typeBalance(user, '1140.12');
+
+    await user.click(balanceForm().getByRole('button', { name: 'Just update the balance' }));
+
+    expect(update).toHaveBeenCalledWith({
+      accountId: 'a-checking',
+      date: '2026-11-18',
+      balanceCents: 114_012,
+    });
+  });
+
+  it('offers one-time income for money that is extra', async () => {
+    const { user, update } = await openPage();
+    await user.selectOptions(balanceForm().getByLabelText('Account'), 'a-savings');
+    await typeBalance(user, '18423.05');
+
+    await user.click(balanceForm().getByRole('button', { name: 'Log $2.50 as one-time income' }));
+
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ accountId: 'a-savings', log: { gapCents: 250 } }),
+    );
+  });
+
+  it('can only accept money missing from an account bills don’t come from', async () => {
+    const { user } = await openPage();
+    await user.selectOptions(balanceForm().getByLabelText('Account'), 'a-savings');
+
+    await typeBalance(user, '18000');
+
+    expect(balanceForm().queryByRole('button', { name: /^Log / })).toBeNull();
+    expect(balanceForm().getByRole('button', { name: 'Just update the balance' })).toBeEnabled();
+  });
+
+  it('does not compare a balance for an earlier day', async () => {
+    const { user } = await openPage();
+    await typeBalance(user, '1140.12');
+
+    fireEvent.change(balanceForm().getByLabelText('As of'), { target: { value: '2026-11-17' } });
+
+    expect(balanceForm().queryByRole('group')).toBeNull();
+    expect(balanceForm().getByRole('button', { name: 'Save balance' })).toBeEnabled();
+  });
+
+  it('lists the accounts, and "Update" picks one in the form', async () => {
+    const { user } = await openPage();
+    const list = within(screen.getByRole('region', { name: 'Your accounts' }));
+    expect(list.getAllByText('Updated Sun, Nov 15 · 3 days ago')).toHaveLength(2);
+
+    await user.click(list.getByRole('button', { name: 'Update High-yield savings' }));
+
+    expect(balanceForm().getByLabelText('Account')).toHaveValue('a-savings');
+  });
+
+  it('adds an account with its balance today', async () => {
+    const { user, add } = await openPage();
+    await user.click(screen.getByRole('button', { name: 'Add account' }));
+    const form = within(screen.getByRole('form', { name: 'Add an account' }));
+
+    await user.type(form.getByLabelText('Name'), 'Holiday fund');
+    await user.selectOptions(form.getByLabelText('Type'), 'savings');
+    await user.type(form.getByLabelText('Balance today'), '500');
+    await user.click(form.getByRole('button', { name: 'Save account' }));
+
+    expect(add).toHaveBeenCalledWith({
+      name: 'Holiday fund',
+      type: 'savings',
+      balanceCents: 50_000,
+    });
+  });
+
+  it('T21: a view-only member sees the totals and accounts, and nothing to change', async () => {
+    await openPage('view');
+
+    expect(screen.getByRole('list', { name: 'Totals' })).toBeVisible();
+    const list = within(screen.getByRole('region', { name: 'Your accounts' }));
+    expect(list.getByText('Everyday checking')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Add account' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Update / })).toBeNull();
   });
 });

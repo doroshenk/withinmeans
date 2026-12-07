@@ -7,7 +7,7 @@ import type {
 } from '@withinmeans/domain';
 import type { AuthClient } from './auth/types';
 import { Accept, type InviteDetails } from './pages/Accept';
-import type { BalancesClient } from './pages/accounts/types';
+import type { AccountsPageCalls, BalancesClient } from './pages/accounts/types';
 import { AccountsPage } from './pages/AccountsPage';
 import { AllocationPage } from './pages/AllocationPage';
 import type { AllocationClient } from './pages/allocation/types';
@@ -39,7 +39,8 @@ export interface AppProps {
     BillsPageClient &
     PaychecksPageClient &
     IncomeClient &
-    BalancesClient & {
+    BalancesClient &
+    Pick<AccountsPageCalls, 'accountsSummary'> & {
       signUp: { mutate: (input: SignUpInput) => Promise<unknown> };
       invitePartner: { mutate: (input: InvitePartnerInput) => Promise<PendingInvite> };
       resendInvite: { mutate: (input: { inviteId: string }) => Promise<PendingInvite> };
