@@ -25,6 +25,8 @@ import { SignIn } from './pages/SignIn';
 import { SetupPage } from './pages/SetupPage';
 import type { SetupClient } from './pages/SetupWizard';
 import { SignUp, type PendingInvite } from './pages/SignUp';
+import type { StartMonthClient } from './pages/startMonth/types';
+import { StartMonthPage } from './pages/StartMonthPage';
 import { MovesProvider } from './shell/movesCard';
 import { QuickAddProvider } from './shell/quickAdd/context';
 import type { Route } from './shell/Shell';
@@ -41,6 +43,7 @@ export interface AppProps {
     IncomeClient &
     BalancesClient &
     ForecastClient &
+    StartMonthClient &
     Pick<AccountsPageCalls, 'accountsSummary'> & {
       signUp: { mutate: (input: SignUpInput) => Promise<unknown> };
       invitePartner: { mutate: (input: InvitePartnerInput) => Promise<PendingInvite> };
@@ -65,7 +68,8 @@ type View =
   | 'paychecks'
   | 'accounts'
   | 'investment-income'
-  | 'allocation';
+  | 'allocation'
+  | 'start-month';
 
 /** The pages that exist so far; later tickets add theirs. */
 const PAGES: Partial<Record<Route, View>> = {
@@ -76,6 +80,7 @@ const PAGES: Partial<Record<Route, View>> = {
   accounts: 'accounts',
   'investment-income': 'investment-income',
   allocation: 'allocation',
+  'start-month': 'start-month',
 };
 
 /** The secret from an invite link (`/accept?token=…`); undefined on any other page. */
@@ -163,7 +168,8 @@ export function App({ auth, createClient, location = window.location }: AppProps
     view === 'paychecks' ||
     view === 'accounts' ||
     view === 'investment-income' ||
-    view === 'allocation'
+    view === 'allocation' ||
+    view === 'start-month'
   ) {
     const month = target.ym === undefined ? {} : { initialYm: target.ym };
     return withQuickAdd(
@@ -190,6 +196,12 @@ export function App({ auth, createClient, location = window.location }: AppProps
           />
         )}
         {view === 'allocation' && <AllocationPage client={client} />}
+        {view === 'start-month' && (
+          <StartMonthPage
+            client={client}
+            onNavigate={(route, ym) => (ym === undefined ? navigate(route) : viewEntry(route, ym))}
+          />
+        )}
       </MemberScreen>,
     );
   }

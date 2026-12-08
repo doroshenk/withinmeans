@@ -11,7 +11,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GENERIC_ERROR, apiErrorMessage } from '../auth/errors';
 import { useCan } from '../permissions';
 import { MonthNavigator } from '../shell/MonthNavigator';
-import { useNoteMovesChanged } from '../shell/movesCard';
 import { useSavedByQuickAdd } from '../shell/quickAdd/context';
 import type { Route } from '../shell/Shell';
 import { BillTiles } from './bills/BillTiles';
@@ -19,6 +18,7 @@ import { CardsCard } from './bills/CardsCard';
 import { CardStatementForm } from './bills/CardStatementForm';
 import { EmptyBills } from './bills/EmptyBills';
 import { OneTimeBillForm } from './bills/OneTimeBillForm';
+import { StartBanner } from './startMonth/StartBanner';
 import { AddsUpCard, CategoryCard, PaychecksCard } from './bills/SideCards';
 import type { BillFields, BillsData, BillsPageClient, BillsPageRow } from './bills/types';
 import { WeeksCard } from './bills/WeeksCard';
@@ -57,7 +57,6 @@ export function BillsPage({
   onViewMoves = () => {},
 }: BillsPageProps) {
   const can = useCan();
-  const noteMovesChanged = useNoteMovesChanged();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ section: Section; text: string } | null>(null);
@@ -148,7 +147,6 @@ export function BillsPage({
   const { data } = load;
   const month = monthName(data.ym);
   const changeable = can.write && data.status !== 'closed';
-  const canOpen = can.write && data.status === 'not-started' && data.canOpen;
   const isEmpty = data.bills.length === 0;
   const hasIncome = data.paychecks.length > 0 || data.otherIncome.length > 0;
   const summary = billsMonthSummary({ ...data, cards: cardCashflow(data.cards) });
@@ -180,13 +178,6 @@ export function BillsPage({
       report('page')(GENERIC_ERROR);
     });
   };
-
-  const openMonth = () =>
-    void act(
-      () => client.openMonth.mutate({ ym: data.ym }),
-      report('page'),
-      `${month} is open.`,
-    ).then((opened) => opened && noteMovesChanged());
 
   const edited = editing?.kind === 'edit' ? data.bills.find((b) => b.id === editing.id) : undefined;
 
@@ -245,6 +236,7 @@ export function BillsPage({
 
   return (
     <main className="page">
+      <StartBanner toStart={data.toStart} onStart={() => onNavigate('start-month')} />
       <header className="page-head">
         <div>
           <p className="page-kicker">Bills &amp; cash flow</p>
@@ -257,11 +249,6 @@ export function BillsPage({
         </div>
         {changeable && (!isEmpty || hasCards) && (
           <div className="form-actions">
-            {!isEmpty && canOpen && (
-              <button type="button" className="button" disabled={saving} onClick={openMonth}>
-                Open {month}
-              </button>
-            )}
             {hasCards && (
               <button
                 type="button"
@@ -275,11 +262,7 @@ export function BillsPage({
               </button>
             )}
             {!isEmpty && (
-              <button
-                type="button"
-                className={canOpen ? 'button button-quiet' : 'button'}
-                onClick={() => show({ kind: 'add' })}
-              >
+              <button type="button" className="button" onClick={() => show({ kind: 'add' })}>
                 Add one-time bill
               </button>
             )}
@@ -351,9 +334,7 @@ export function BillsPage({
         <EmptyBills
           month={month}
           canWrite={changeable}
-          saving={saving}
           showPreview={!hasAmounts}
-          onOpen={canOpen ? openMonth : undefined}
           onAdd={() => show({ kind: 'add' })}
           onRecurring={() => onNavigate('recurring')}
         />

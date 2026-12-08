@@ -1,20 +1,18 @@
-import { bills, categories, months, openMonth, otherIncome, recurringBills } from '@withinmeans/db';
+import { bills, categories, months, otherIncome, recurringBills } from '@withinmeans/db';
 import {
-  canOpenMonth,
   checkingMoved,
+  type MonthToStart,
   investmentIncome,
   monthBillPreview,
   today,
   type addBillInput,
   type BillKind,
   type CardRow,
-  type openMonthInput,
   type OtherIncomeType,
   type setBillPaidInput,
   type updateBillInput,
   monthOfDate,
 } from '@withinmeans/domain';
-import { TRPCError } from '@trpc/server';
 import type { z } from 'zod';
 import { monthCards } from './creditCards.js';
 import { dividendsView } from './dividends.js';
@@ -24,6 +22,7 @@ import { monthMoveItems } from './moneyMoves.js';
 import { optionTradesView } from './options.js';
 import { pagePaychecks, type PagePaycheck } from './paychecks.js';
 import { myHousehold } from './setupBills.js';
+import { offeredStart } from './startMonth.js';
 
 type Ctx = Pick<MemberContext, 'db' | 'household' | 'clock'>;
 
@@ -47,8 +46,8 @@ export interface BillsPageView {
   /** The month shown. */
   ym: string;
   status: 'open' | 'closed' | 'not-started';
-  /** True when "Open {month}" applies to the month. */
-  canOpen: boolean;
+  /** The month ready to be wrapped up, for the banner; null to a view-only member. */
+  toStart: MonthToStart | null;
   bills: BillView[];
   categories: { id: string; name: string; colorIndex: number }[];
   paychecks: PagePaycheck[];
@@ -61,11 +60,10 @@ export interface BillsPageView {
   investmentIncomeCents: number;
 }
 
-/** The household's first month and its date today. */
+/** The household's date today. */
 async function householdNow(ctx: Ctx) {
   const household = await myHousehold(ctx);
   return {
-    firstMonth: household.first_month,
     today: today(ctx.clock, household.timezone).toString(),
   };
 }
@@ -132,7 +130,8 @@ async function monthInvestments(ctx: Ctx, ym: string) {
 export async function billsPage(ctx: Ctx, ym?: string): Promise<BillsPageView> {
   const household = await householdNow(ctx);
   const shown = ym ?? monthOfDate(household.today);
-  const month = await months.get(ctx.db, ctx.household, shown);
+  const allMonths = await months.list(ctx.db, ctx.household);
+  const month = allMonths.find((m) => m.ym === shown);
   const started = month !== undefined;
   const [stored, preview, allCategories, paychecks, income, cards, investments] = await Promise.all(
     [
@@ -149,7 +148,7 @@ export async function billsPage(ctx: Ctx, ym?: string): Promise<BillsPageView> {
     today: household.today,
     ym: shown,
     status: month === undefined ? 'not-started' : month.status,
-    canOpen: !started && canOpenMonth(shown, household.firstMonth, household.today),
+    toStart: offeredStart(ctx, allMonths, household.today),
     // A month not started can already hold one-time bills, beside the preview.
     bills: [...stored, ...preview].sort(
       (a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name),
@@ -165,17 +164,6 @@ export async function billsPage(ctx: Ctx, ym?: string): Promise<BillsPageView> {
     })),
   };
 }
-
-/** Spec §5.11: the temporary "Open {month}" button. */
-export const openBillsMonth = (ctx: Ctx, input: z.infer<typeof openMonthInput>) =>
-  translated(async () => {
-    const household = await householdNow(ctx);
-    if (!canOpenMonth(input.ym, household.firstMonth, household.today)) {
-      throw new TRPCError({ code: 'BAD_REQUEST', message: 'That month cannot be opened yet.' });
-    }
-    const { created } = await openMonth(ctx.db, ctx.household, input.ym, now(ctx));
-    return { created };
-  });
 
 export const addBill = (ctx: Ctx, input: z.infer<typeof addBillInput>) =>
   translated(async () => {

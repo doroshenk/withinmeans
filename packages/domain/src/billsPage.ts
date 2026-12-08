@@ -2,16 +2,7 @@ import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
 import { parseDollars } from './accounts';
 import { kept, moneyIn, moneyOut, type MonthCashflow } from './cashflow';
-import {
-  addMonths,
-  monthOf,
-  parseYm,
-  week,
-  weekRangeText,
-  weeksIn,
-  weekOfMonth,
-  monthOfDate,
-} from './dates';
+import { monthOf, parseYm, week, weekRangeText, weeksIn, weekOfMonth, monthOfDate } from './dates';
 import type { Week, YearMonth } from './dates';
 import { monthLabel } from './firstMonth';
 import { billsForMonth, type MonthBill, type RecurringBillTemplate } from './monthBills';
@@ -221,19 +212,6 @@ export function monthBillPreview(
   return billsForMonth(recurring, ym);
 }
 
-/**
- * The months the temporary "Open {month}" button may open: from the household's first month up to
- * next month (or the first month itself, when that is further ahead).
- */
-export function canOpenMonth(ym: YearMonth, firstMonth: YearMonth, today: string): boolean {
-  parseYm(ym);
-  parseYm(firstMonth);
-  const nextMonth = addMonths(monthOf(Temporal.PlainDate.from(today)), 1);
-  // "YYYY-MM" strings sort in calendar order.
-  const latest = firstMonth > nextMonth ? firstMonth : nextMonth;
-  return ym >= firstMonth && ym <= latest;
-}
-
 /** Says where a new bill landed (spec §6.2). */
 export function billAddedText(name: string, dueDate: string): string {
   const date = Temporal.PlainDate.from(dueDate);
@@ -286,7 +264,6 @@ const billFields = {
 };
 
 export const billsPageInput = z.object({ ym: ym.optional() });
-export const openMonthInput = z.object({ ym });
 /** A new one-time bill has an amount above $0. */
 export const addBillInput = z.object({
   ...billFields,

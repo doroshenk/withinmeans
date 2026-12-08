@@ -63,7 +63,7 @@ const november = (over: Partial<BillsData> = {}): BillsData => ({
   today: '2026-11-18',
   ym: '2026-11',
   status: 'open',
-  canOpen: false,
+  toStart: null,
   bills: BILLS,
   categories: CATEGORIES,
   paychecks: [paycheck('06', 327_218), paycheck('20', null)],
@@ -83,7 +83,6 @@ function fakeClient(options: { data?: BillsData; fail?: boolean; loadFails?: boo
   let data = options.data ?? november();
   const calls = {
     query: vi.fn(),
-    open: vi.fn(),
     add: vi.fn(),
     update: vi.fn(),
     paid: vi.fn(),
@@ -108,7 +107,6 @@ function fakeClient(options: { data?: BillsData; fail?: boolean; loadFails?: boo
             november({
               ym: input.ym,
               status: 'not-started',
-              canOpen: input.ym === '2026-12',
               bills: [bill({ id: null, name: 'Water & sewer', dueDate: `${input.ym}-18` })],
               paychecks: [],
               otherIncome: [],
@@ -116,19 +114,6 @@ function fakeClient(options: { data?: BillsData; fail?: boolean; loadFails?: boo
           );
         }
         return Promise.resolve(data);
-      },
-    },
-    openMonth: {
-      mutate: async (input) => {
-        calls.open(input);
-        await done();
-        data = {
-          ...data,
-          status: 'open',
-          canOpen: false,
-          bills: data.bills.map((b, i) => ({ ...b, id: b.id ?? `new${i}` })),
-        };
-        return {};
       },
     },
     addBill: {
@@ -762,7 +747,7 @@ describe('P2-06 closed months and view-only members', () => {
   });
 
   it('T21: hides every write control from a view-only member', async () => {
-    await open(fakeClient({ data: november({ canOpen: true, status: 'open' }) }).client, 'view');
+    await open(fakeClient({ data: november({ status: 'open' }) }).client, 'view');
 
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(
@@ -774,7 +759,7 @@ describe('P2-06 closed months and view-only members', () => {
   it('T21: gives a view-only member no buttons on an empty or unopened month', async () => {
     await open(
       fakeClient({
-        data: november({ status: 'not-started', canOpen: true, bills: [], paychecks: [] }),
+        data: november({ status: 'not-started', bills: [], paychecks: [] }),
       }).client,
       'view',
     );

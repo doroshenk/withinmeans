@@ -1,3 +1,4 @@
+import { openMonth } from '@withinmeans/db';
 import { createTestDb, type TestDb } from '@withinmeans/db/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createContextFactory } from './context.js';
@@ -15,6 +16,9 @@ const H2 = '22222222-2222-4222-8222-222222222222';
 const U_OWNER = '33333333-3333-4333-8333-333333333333';
 const U_VIEW = '44444444-4444-4444-8444-444444444444';
 const U_OTHER = '55555555-5555-4555-8555-555555555555';
+
+const OWNER = { householdId: H1, userId: U_OWNER, role: 'owner' as const };
+const NOW = new Date('2026-11-18T12:00:00Z');
 
 let t: TestDb;
 
@@ -114,7 +118,7 @@ describe('P2-06 the Bills page query', () => {
       today: '2026-11-18',
       ym: '2026-11',
       status: 'not-started',
-      canOpen: true,
+      toStart: null,
       categories: [{ id: categoryId, name: 'Utilities', colorIndex: 1 }],
     });
     expect(page.bills).toEqual([
@@ -154,29 +158,6 @@ describe('P2-06 the Bills page query', () => {
     ]);
   });
 
-  it('"Open {month}" calls openMonth and the month is then open', async () => {
-    const { owner } = await setUp();
-
-    await expect(owner.openMonth({ ym: '2026-11' })).resolves.toEqual({ created: true });
-
-    const page = await owner.billsPage({ ym: '2026-11' });
-    expect(page.status).toBe('open');
-    expect(page.canOpen).toBe(false);
-    expect(page.bills).toHaveLength(1);
-    expect(page.bills[0]?.id).toEqual(expect.any(String));
-    expect(page.paychecks.every((p) => p.id !== null)).toBe(true);
-    await expect(owner.openMonth({ ym: '2026-11' })).resolves.toEqual({ created: false });
-    expect((await owner.billsPage({ ym: '2026-11' })).bills).toHaveLength(1);
-  });
-
-  it.each(['2026-10', '2027-01'])('refuses to open %s', async (ym) => {
-    const { owner } = await setUp();
-
-    expect((await owner.billsPage({ ym })).canOpen).toBe(false);
-    await expect(owner.openMonth({ ym })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
-    expect((await owner.billsPage({ ym })).status).toBe('not-started');
-  });
-
   it('orders bills due the same day by name, and shows one with no estimate at its actual', async () => {
     const { owner, categoryId } = await setUp();
     const { id } = await owner.addBill({
@@ -214,8 +195,8 @@ describe('P2-06 the Bills page query', () => {
   });
 
   it('shows a view-only member the page, and another household none of it', async () => {
-    const { owner } = await setUp();
-    await owner.openMonth({ ym: '2026-11' });
+    await setUp();
+    await openMonth(t.db, OWNER, '2026-11', NOW);
 
     expect((await (await caller('sub-view')).billsPage({})).bills).toHaveLength(1);
     const other = await (await caller('sub-other')).billsPage({});
@@ -230,7 +211,7 @@ describe('P2-06 changing bills', () => {
 
   it('Paid toggle sets actual_cents and paid_at', async () => {
     const { owner } = await setUp();
-    await owner.openMonth({ ym: '2026-11' });
+    await openMonth(t.db, OWNER, '2026-11', NOW);
     const id = (await water(owner))?.id ?? '';
 
     await owner.setBillPaid({ id, paid: true });
@@ -250,7 +231,7 @@ describe('P2-06 changing bills', () => {
 
   it('adds, edits and removes a bill', async () => {
     const { owner, categoryId } = await setUp();
-    await owner.openMonth({ ym: '2026-11' });
+    await openMonth(t.db, OWNER, '2026-11', NOW);
 
     const { id } = await owner.addBill({
       name: 'Tires',
@@ -281,7 +262,7 @@ describe('P2-06 changing bills', () => {
 
   it("rejects another household's bill", async () => {
     const { owner } = await setUp();
-    await owner.openMonth({ ym: '2026-11' });
+    await openMonth(t.db, OWNER, '2026-11', NOW);
     const id = (await water(owner))?.id ?? '';
     const other = await caller('sub-other');
 
@@ -293,7 +274,7 @@ describe('P2-06 changing bills', () => {
 
   it('rejects changes to a closed month', async () => {
     const { owner } = await setUp();
-    await owner.openMonth({ ym: '2026-11' });
+    await openMonth(t.db, OWNER, '2026-11', NOW);
     const id = (await water(owner))?.id ?? '';
     await t.db.updateTable('months').set({ status: 'closed' }).execute();
 
@@ -307,7 +288,7 @@ describe('P3-10 money moved to checking on the Bills page (spec §5.6)', () => {
   async function withIncome() {
     const { owner } = await setUp();
     await owner.saveStartingSplits({ preset: 'balanced' });
-    await owner.openMonth({ ym: '2026-11' });
+    await openMonth(t.db, OWNER, '2026-11', NOW);
     await owner.addHolding({
       ticker: 'YMAX',
       payFrequency: 'weekly',

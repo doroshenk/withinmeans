@@ -53,7 +53,7 @@ const november = (over: Partial<BillsData> = {}): BillsData => ({
   today: '2026-11-18',
   ym: '2026-11',
   status: 'open',
-  canOpen: false,
+  toStart: null,
   bills: [],
   categories: [],
   paychecks: [],

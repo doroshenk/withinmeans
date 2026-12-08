@@ -2,14 +2,15 @@ import type { Transaction } from 'kysely';
 import { assertCanWrite, type HouseholdContext } from '../context.js';
 import type { Database, DB } from '../db.js';
 import { insertMonthBills, lockHouseholdMonths } from './monthBills.js';
+import { writeCarryIns } from './moneyMoves.js';
 import type { Month } from './months.js';
 import { insertMonthPaychecks } from './paychecks.js';
 import { assertYm, inTransaction } from './shared.js';
 
 /**
- * Inserts the Month row, its bills and its expected paychecks, or finds the month that is already
+ * Inserts the Month row, its bills, expected paychecks and carry-ins, or finds the month that is already
  * there and adds nothing (so a bill later taken out of it stays out). Runs inside the caller's
- * transaction. A later ticket adds the carry-ins here, so they open together.
+ * transaction, so they open together.
  */
 export async function openMonthIn(
   trx: Transaction<DB>,
@@ -39,6 +40,7 @@ export async function openMonthIn(
       .where('household_id', '=', ctx.householdId)
       .execute();
     await insertMonthPaychecks(trx, ctx, ym, schedules);
+    await writeCarryIns(trx, ctx, ym);
     return { month: inserted, created: true };
   }
   const month = await trx

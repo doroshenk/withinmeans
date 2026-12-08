@@ -360,14 +360,14 @@ Design: `StartMonth.dc.html`
 
 **The "Start {next month}" flow** (4 steps):
 
-1. **Wrap up {this month}:** list unpaid bills and unmarked paychecks. For each, choose mark paid, move to next month, or drop.
+1. **Wrap up {this month}:** list unpaid bills and unmarked paychecks. For each, choose mark paid, move to next month, or drop. **An item left without a choice moves to next month.** A moved bill becomes a one-time bill due on the 1st; a moved paycheck is expected on the new month's first day.
 2. **What carries over:** each bucket's carry-out (written to CarryIn) and unpaid card balances.
 3. **Preview {next month}:** recurring bills generated at their estimates, expected paychecks (with a "3 paydays" note), and splits (current or newly saved).
 4. **Start:** closes this month and opens the next.
 
-"Start {next month}" appears from the Monday that begins it (§5.1).
+"Start {next month}" appears from the Monday that begins it (§5.1), on the Dashboard and Bills. Months are wrapped up one at a time, oldest first, and nothing is saved until Start.
 
-**Opening a month** is one idempotent domain operation, `openMonth(ym)`, run in a single transaction: it creates the Month row, one Bill per active recurring bill, the expected Paychecks, and the CarryIn rows. Only the user opens months — setup step 1 opens the first month, and the Start flow opens each next month. No background job ever opens a month; if the user hasn't started a new month, it stays "Not started" until they do. Until the Start flow exists (Phase 4), an "Open {month}" button on Bills calls `openMonth`.
+**Opening a month** is one idempotent domain operation, `openMonth(ym)`, run in a single transaction: it creates the Month row, one Bill per active recurring bill, the expected Paychecks, and the CarryIn rows. Only the user opens months — setup step 1 opens the first month, and the Start flow opens each next month. No background job ever opens a month; if the user hasn't started a new month, it stays "Not started" until they do.
 
 **Closed months** are read-only. "Unlock" on Bills reopens one month for edits. Edits flow through to later carry-ins: recalculate on the fly, or re-run the carry when the month is locked again.
 

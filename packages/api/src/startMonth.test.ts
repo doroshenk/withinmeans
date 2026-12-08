@@ -175,6 +175,34 @@ describe('P4-06 the Start flow', () => {
     expect((await owner.startMonthPage()).start).toBeNull();
   });
 
+  it('shows what December holds when it was opened early', async () => {
+    await november();
+    await openMonth(t.db, OWNER, '2026-12', NOW);
+
+    const { start } = await (await caller('2026-11-30')).startMonthPage();
+
+    expect(start?.nextBills).toEqual([
+      { name: 'Water & sewer', dueDate: '2026-12-18', amountCents: 6_800 },
+    ]);
+    expect(start?.nextPaychecks.map((p) => [p.scheduleName, p.frequency, p.expectedDate])).toEqual([
+      ['Main job', 'biweekly', '2026-12-04'],
+      ['Main job', 'biweekly', '2026-12-18'],
+    ]);
+  });
+
+  it('carries the carry-in through when there are no splits', async () => {
+    await openMonth(t.db, OWNER, '2026-11', NOW);
+    await t.db
+      .insertInto('carry_ins')
+      .values({ household_id: H1, ym: '2026-11', bucket: 'checking', amount_cents: 1_240 })
+      .execute();
+
+    const { start } = await (await caller('2026-11-30')).startMonthPage();
+
+    expect(start).toMatchObject({ splits: null, weeksNotMoved: [], carryOutCents: 1_240 });
+    expect(start?.carryOut.checking).toBe(1_240);
+  });
+
   it('refuses a month that is not the one to wrap up', async () => {
     await november();
     const owner = await caller('2026-11-30');

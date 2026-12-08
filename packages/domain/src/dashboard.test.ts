@@ -95,6 +95,7 @@ const notStarted = (ym: string): DashboardMonth => ({
 const data = (over: Partial<DashboardData> = {}): DashboardData => ({
   today: '2026-11-18',
   year: 2026,
+  toStart: null,
   months: [
     ...TABLE.map(([other, moved, out], i) =>
       lump(`2026-${String(i + 1).padStart(2, '0')}`, other, moved, out),

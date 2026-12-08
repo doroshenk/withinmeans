@@ -1,3 +1,4 @@
+import { openMonth } from '@withinmeans/db';
 import { fixedClock } from '@withinmeans/domain';
 import { createTestDb, type TestDb } from '@withinmeans/db/testing';
 import { Temporal } from 'temporal-polyfill';
@@ -11,6 +12,9 @@ const H2 = '22222222-2222-4222-8222-222222222222';
 const U_OWNER = '33333333-3333-4333-8333-333333333333';
 const U_VIEW = '44444444-4444-4444-8444-444444444444';
 const U_OTHER = '55555555-5555-4555-8555-555555555555';
+
+const OWNER = { householdId: H1, userId: U_OWNER, role: 'owner' as const };
+const NOW = new Date('2026-11-18T12:00:00Z');
 
 let t: TestDb;
 
@@ -93,8 +97,8 @@ describe('P4-09 the pages follow the week’s month', () => {
       categoryId: category?.id ?? '',
       autopay: true,
     });
-    await owner.openMonth({ ym: '2026-12' });
-    await owner.openMonth({ ym: '2027-01' });
+    await openMonth(t.db, OWNER, '2026-12', NOW);
+    await openMonth(t.db, OWNER, '2027-01', NOW);
 
     const dates = async (ym: string) => (await owner.billsPage({ ym })).bills.map((b) => b.dueDate);
 

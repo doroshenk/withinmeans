@@ -13,6 +13,7 @@ import { householdToday } from './householdToday.js';
 import type { MemberContext } from './invitePartner.js';
 import { monthMoveItems } from './moneyMoves.js';
 import { optionTradesView } from './options.js';
+import { offeredStart } from './startMonth.js';
 import { listPaychecks } from './paychecks.js';
 
 type Ctx = Pick<MemberContext, 'db' | 'household' | 'clock'>;
@@ -84,6 +85,7 @@ export async function dashboardPage(ctx: Ctx, year?: number): Promise<DashboardD
   return {
     today,
     year: shown,
+    toStart: offeredStart(ctx, stored, today),
     months: list,
     trades,
     payments,

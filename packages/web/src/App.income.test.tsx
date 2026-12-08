@@ -18,6 +18,7 @@ import { paychecksPageStub } from './pages/paychecksPageStub';
 import { paychecksStub } from './pages/paychecksStub';
 import { recurringBillsStub } from './pages/recurringBillsStub';
 import { splitsStub } from './pages/splitsStub';
+import { startMonthStub } from './pages/startMonthStub';
 import { welcomeStub } from './pages/welcomeStub';
 
 const member: MeResult = {
@@ -55,6 +56,7 @@ function start(income: Partial<IncomeClient> = {}, me: MeResult = member) {
     ...splitsStub,
     ...incomeStub,
     ...dashboardStub,
+    ...startMonthStub,
     ...income,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },

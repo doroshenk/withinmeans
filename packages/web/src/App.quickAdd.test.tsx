@@ -18,6 +18,7 @@ import { holdingsStub } from './pages/holdingsStub';
 import { incomeStub } from './pages/incomeStub';
 import { dashboardStub } from './pages/dashboardStub';
 import { splitsStub } from './pages/splitsStub';
+import { startMonthStub } from './pages/startMonthStub';
 
 const member: MeResult = {
   user: { name: 'Sam', email: 'sam@example.com' },
@@ -31,7 +32,7 @@ const billsPage: BillsPageClient['billsPage'] = {
       today: '2026-11-18',
       ym,
       status: 'open',
-      canOpen: false,
+      toStart: null,
       bills: [],
       categories: [{ id: 'c', name: 'Home', colorIndex: 2 }],
       paychecks: [],
@@ -72,6 +73,7 @@ function start() {
     ...splitsStub,
     ...incomeStub,
     ...dashboardStub,
+    ...startMonthStub,
     billsPage,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },

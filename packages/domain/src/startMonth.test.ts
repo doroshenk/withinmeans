@@ -247,6 +247,27 @@ describe('P4-06 the preview of the new month (spec §5.11 step 3)', () => {
 });
 
 describe('P4-06 what Start sends', () => {
+  it('sends what a received paycheck got and when', () => {
+    const received = {
+      choice: 'received' as const,
+      receivedCents: 324_860,
+      receivedDate: '2026-11-20',
+    };
+
+    expect(wrapUpInput(startDecember, { 'p-20': received }).paychecks).toEqual([
+      { id: 'p-20', ...received },
+    ]);
+  });
+
+  it('leaves out a choice that does not fit the item', () => {
+    const sent = wrapUpInput(startDecember, {
+      'b-water': { choice: 'received', receivedCents: 1, receivedDate: '2026-11-20' },
+      'p-20': { choice: 'paid' },
+    });
+
+    expect([sent.bills, sent.paychecks]).toEqual([[], []]);
+  });
+
   it('lists the choices made, bills and paychecks apart', () => {
     expect(
       wrapUpInput(startDecember, {

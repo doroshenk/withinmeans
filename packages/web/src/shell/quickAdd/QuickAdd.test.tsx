@@ -33,7 +33,7 @@ const bills = (over: Partial<BillsData> = {}): BillsData => ({
   today: '2026-11-18',
   ym: '2026-11',
   status: 'open',
-  canOpen: false,
+  toStart: null,
   bills: [],
   categories: [{ id: 'c-home', name: 'Home', colorIndex: 2 }],
   paychecks: [],

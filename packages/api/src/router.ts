@@ -53,7 +53,6 @@ import {
   moveKeyInput,
   addBillInput,
   billsPageInput,
-  openMonthInput,
   startMonthInput,
   removeBillInput,
   setBillPaidInput,
@@ -76,14 +75,7 @@ import {
   renameCategory,
   seedDefaultCategories,
 } from './categories.js';
-import {
-  addBill,
-  billsPage,
-  openBillsMonth,
-  removeBill,
-  setBillPaid,
-  updateBill,
-} from './bills.js';
+import { addBill, billsPage, removeBill, setBillPaid, updateBill } from './bills.js';
 import { startMonthPage, startNextMonth } from './startMonth.js';
 import type { Context } from './context.js';
 import {
@@ -373,11 +365,6 @@ export const appRouter = t.router({
   billsPage: memberProcedure
     .input(billsPageInput)
     .query(({ ctx, input }) => billsPage(ctx, input.ym)),
-
-  /** Spec §5.11: the temporary "Open {month}" button on Bills, until the Start flow exists. */
-  openMonth: writeProcedure
-    .input(openMonthInput)
-    .mutation(({ ctx, input }) => openBillsMonth(ctx, input)),
 
   /** Spec §5.11, §6.8: the month ready to be wrapped up, if any. */
   startMonthPage: memberProcedure.query(({ ctx }) => startMonthPage(ctx)),

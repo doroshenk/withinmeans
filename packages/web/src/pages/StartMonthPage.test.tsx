@@ -92,9 +92,9 @@ describe('P4-06 Start a new month: wrap up (design/StartMonth.png)', () => {
     expect(screen.getByText('Weeks 3 and 4')).toBeInTheDocument();
     expect(screen.getByText(/\$277\.14 carries into December/)).toBeInTheDocument();
     await press(user, 'Enter balance');
-    expect(onNavigate).toHaveBeenLastCalledWith('bills');
+    expect(onNavigate).toHaveBeenLastCalledWith('bills', '2026-11');
     await press(user, 'Enter money moves');
-    expect(onNavigate).toHaveBeenLastCalledWith('investment-income');
+    expect(onNavigate).toHaveBeenLastCalledWith('investment-income', '2026-11');
   });
 });
 
@@ -106,7 +106,7 @@ describe('P4-06 Start a new month: carry-overs, preview and start', () => {
     await press(user, 'Review carry-overs');
 
     const carried = screen.getByRole('region', { name: 'What carries over' });
-    expect(carried).toHaveTextContent('Savings');
+    expect(carried).toHaveTextContent('Long-term savings');
     expect(carried).toHaveTextContent('$71.76');
     expect(carried).toHaveTextContent('$277.14');
     expect(carried).toHaveTextContent('Everyday card');
@@ -130,7 +130,10 @@ describe('P4-06 Start a new month: carry-overs, preview and start', () => {
   });
 
   it('notes a month with three paydays', async () => {
-    const third = { ...startDecember.nextPaychecks[0]!, expectedDate: '2026-12-25' };
+    const third = {
+      ...(startDecember.nextPaychecks[0] as StartMonthData['nextPaychecks'][number]),
+      expectedDate: '2026-12-25',
+    };
     const { user } = await open({
       start: { ...startDecember, nextPaychecks: [...startDecember.nextPaychecks, third] },
     });

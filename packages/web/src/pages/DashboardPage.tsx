@@ -14,6 +14,7 @@ import { CoveredCard, MonthTable } from './dashboard/Tables';
 import { ThisWeek } from './dashboard/ThisWeek';
 import type { DashboardClient, WeekData } from './dashboard/types';
 import { VerdictBanner, YearHeader, YearTiles } from './dashboard/YearParts';
+import { StartBanner } from './startMonth/StartBanner';
 
 export interface DashboardPageProps {
   client: DashboardClient;
@@ -103,6 +104,7 @@ export function DashboardPage({ client, onNavigate = () => {} }: DashboardPagePr
   }
   return (
     <div className="dashboard" aria-busy={load.kind === 'ready' && load.pending}>
+      <StartBanner toStart={data.toStart} onStart={() => onNavigate('start-month')} />
       <YearHeader
         year={data.year}
         current={Number(monthOfDate(data.today).slice(0, 4))}
