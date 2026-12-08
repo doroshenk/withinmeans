@@ -6,11 +6,15 @@ export interface PdfFonts {
   sans400: string;
   sans700: string;
   serif600: string;
+  sans400Ext: string;
+  sans700Ext: string;
+  serif600Ext: string;
 }
 
 // Arrows exist only in DM Sans, so figures with them are never set in Fraunces.
-const SANS = 'DM Sans';
-const SERIF = 'Fraunces';
+// Each font file holds one range of letters: names such as "Łukasz" need the second.
+const SANS = ['DM Sans', 'DM Sans Ext'];
+const SERIF = ['Fraunces', 'Fraunces Ext'];
 /** Half the height of the tallest bar, in points. */
 const BAR = 54;
 
@@ -252,17 +256,21 @@ function ReviewDocument({ content }: { content: PdfContent }) {
 
 let registered = false;
 
-function register({ sans400, sans700, serif600 }: PdfFonts) {
+function register(fonts: PdfFonts) {
   if (registered) return;
   registered = true;
-  Font.register({
-    family: SANS,
-    fonts: [
-      { src: sans400, fontWeight: 400 },
-      { src: sans700, fontWeight: 700 },
-    ],
-  });
-  Font.register({ family: SERIF, src: serif600, fontWeight: 600 });
+  const sans = (family: string, regular: string, bold: string) =>
+    Font.register({
+      family,
+      fonts: [
+        { src: regular, fontWeight: 400 },
+        { src: bold, fontWeight: 700 },
+      ],
+    });
+  sans('DM Sans', fonts.sans400, fonts.sans700);
+  sans('DM Sans Ext', fonts.sans400Ext, fonts.sans700Ext);
+  Font.register({ family: 'Fraunces', src: fonts.serif600, fontWeight: 600 });
+  Font.register({ family: 'Fraunces Ext', src: fonts.serif600Ext, fontWeight: 600 });
   // Words stay whole: no hyphen in the middle of a name or an amount.
   Font.registerHyphenationCallback((word) => [word]);
 }

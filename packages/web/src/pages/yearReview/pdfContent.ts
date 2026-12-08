@@ -256,6 +256,9 @@ function covered(review: YearReview): PdfSection {
           projected: month.projected,
         })),
       },
+      ...(trend.some((month) => month.projected)
+        ? [{ kind: 'text' as const, text: 'Dashed bars are projected.', help: true }]
+        : []),
       ...(sentence === null ? [] : [{ kind: 'text' as const, text: sentence }]),
     ],
   };

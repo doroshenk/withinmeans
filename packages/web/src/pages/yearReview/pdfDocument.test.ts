@@ -11,6 +11,9 @@ const fonts = {
   sans400: file.resolve('@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff'),
   sans700: file.resolve('@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff'),
   serif600: file.resolve('@fontsource/fraunces/files/fraunces-latin-600-normal.woff'),
+  sans400Ext: file.resolve('@fontsource/dm-sans/files/dm-sans-latin-ext-400-normal.woff'),
+  sans700Ext: file.resolve('@fontsource/dm-sans/files/dm-sans-latin-ext-700-normal.woff'),
+  serif600Ext: file.resolve('@fontsource/fraunces/files/fraunces-latin-ext-600-normal.woff'),
 };
 
 async function pagesOf(content: PdfContent): Promise<string[][]> {

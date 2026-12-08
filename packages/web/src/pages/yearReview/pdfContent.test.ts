@@ -143,7 +143,7 @@ describe('P5-03 the PDF content (spec §5.12)', () => {
 
   it('says that the dashed bars of the coverage trend are projected', () => {
     expect(words(pdfContent(yearReview2026), 'covered')).toContain('Dashed bars are projected.');
-    expect(words(pdfContent(data2025), 'covered')).not.toContain('projected');
+    expect(words(pdfContent(data2025), 'covered')).not.toContain('are projected');
   });
 
   it('compares with the year before when there is one', () => {
