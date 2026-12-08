@@ -355,7 +355,7 @@ describe('P5-01 projected months', () => {
       [50_000, 30_000, 20_000],
     ]);
     return yearReview(
-      data({ today: '2026-10-20', months, schedules: [job], recurring: [water], ...income }),
+      data({ today: '2026-11-01', months, schedules: [job], recurring: [water], ...income }),
     );
   };
 
@@ -705,5 +705,166 @@ describe('P5-01 the edges', () => {
     expect(result.previewText).toBe(
       'Preview · November actual, December projected · final on January 1, 2027',
     );
+  });
+});
+
+describe('P5-01 review findings', () => {
+  const past = (months: ReviewMonthInput[], over: Partial<YearReviewData> = {}) =>
+    yearReview(
+      data({
+        today: '2027-02-01',
+        months: yearOf(2026, (ym, i) => months[i] ?? notStarted(ym)),
+        ...over,
+      }),
+    );
+
+  it('splits only what a week can move, even when buy-backs beat the premiums', () => {
+    const buyBack: OptionTradeItem = {
+      ...at(incomeIn('2025-12', 10_000, 0, 0).trades, 0),
+      status: 'closed',
+      closeDate: '2026-01-10',
+      closeCostCents: 9_600,
+    };
+    const result = past([lump('2026-01', 1_000, 0, 500)], {
+      trades: [buyBack],
+      payments: incomeIn('2026-01', 1, 2_000, 1_000).payments,
+    });
+
+    // $96.00 comes out of the week's $30.00 of dividends, so nothing is left to split.
+    expect(result.investment.totalCents).toBe(-6_600);
+    expect(result.investment.byBucket.map((b) => b.cents)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('says when a projected month is to go over', () => {
+    const result = yearReview(
+      data({
+        today: '2026-12-05',
+        months: yearOf(2026, (ym, i) => (i === 10 ? lump(ym, 100_000, 0, 50_000) : notStarted(ym))),
+        recurring: [
+          {
+            id: 'tax',
+            name: 'Property tax',
+            estimateCents: 900_000,
+            dueDay: 5,
+            categoryId: 'home',
+            startYm: '2026-12',
+            endYm: null,
+          },
+        ],
+      }),
+    );
+
+    expect(result.verdict.withinCount).toBe(1);
+    expect(result.verdict.text).toBe(
+      'You spent 950% of your spending money, and no month has gone over yet. December is projected to go over.',
+    );
+  });
+
+  it('projects from finished months, not the one still running', () => {
+    const months = yearOf(2026, (ym, i) => {
+      if (i === 8 || i === 9) return lump(ym, 100_000, 40_000, 10_000);
+      // November has barely begun.
+      return i === 10 ? lump(ym, 0, 0, 0) : notStarted(ym);
+    });
+    const result = yearReview(data({ today: '2026-11-02', months }));
+
+    expect(result.months.find((m) => m.ym === '2026-12')?.moneyInCents).toBe(40_000);
+  });
+
+  it('measures growth between finished months when there is no year before', () => {
+    const months = yearOf(2026, (ym, i) =>
+      i >= 8 && i <= 10 ? lump(ym, 100_000, 0, 0) : notStarted(ym),
+    );
+    const result = yearReview(
+      data({
+        today: '2026-11-02',
+        months,
+        ...investments(2026, [
+          ...Array.from({ length: 8 }, (): Income => [0, 0, 0]),
+          [100, 0, 0],
+          [150, 0, 0],
+        ]),
+      }),
+    );
+
+    expect(result.highlights.investment.growthPct).toBe(50);
+  });
+
+  it('compares only the months the year before has too, and says which', () => {
+    const result = past(
+      Array.from({ length: 12 }, (_, i) => lump(`2026-${pad(i + 1)}`, 100_000, 0, 40_000)),
+      {
+        previousMonths: yearOf(2025, (ym, i) =>
+          i >= 10 ? lump(ym, 90_000, 0, 50_000) : notStarted(ym),
+        ),
+      },
+    );
+
+    expect(result.comparedWith).toBe('November–December 2025');
+    expect(result.totals.kept.cents).toBe(720_000);
+    // Two months against two: $1,200 against $800.
+    expect(result.totals.kept.change).toEqual({ cents: 40_000, pct: 50 });
+    expect(result.verdict.text).toContain('You kept $400 more than in November–December 2025.');
+    expect(result.spending.rows[0]?.change).toEqual({ cents: -20_000, pct: -20 });
+  });
+
+  it('names the whole year when every month has one to compare with, or none', () => {
+    expect(review2026().comparedWith).toBe('2025');
+    expect(past([lump('2026-01', 1, 0, 0)]).comparedWith).toBeNull();
+  });
+
+  it('keeps a line that was spent last year and not this one', () => {
+    const result = past([lump('2026-01', 100, 0, 50)], {
+      previousMonths: yearOf(2025, (ym, i) =>
+        i === 0
+          ? month(ym, { bills: [bill('Water', 900, { categoryId: 'util' })] })
+          : notStarted(ym),
+      ),
+    });
+
+    expect(result.spending.rows.find((r) => r.name === 'Utilities')).toMatchObject({
+      cents: 0,
+      change: { cents: -900, pct: -100 },
+    });
+  });
+
+  it('shows no overall change without an account known at both ends', () => {
+    const result = past([lump('2026-01', 100, 0, 50)], {
+      balances: [{ name: 'Checking', startCents: null, endCents: 5_000 }],
+      cardsOwed: { startCents: null, endCents: 128_400 },
+    });
+
+    expect(result.balances.overall).toBeNull();
+    expect(result.balances.owed).toEqual({
+      startCents: null,
+      endCents: 128_400,
+      lessCents: null,
+    });
+  });
+
+  it('leaves card debt out of the overall change when January’s is not known', () => {
+    const result = past([lump('2026-01', 100, 0, 50)], {
+      balances: [{ name: 'Checking', startCents: 1_000, endCents: 5_000 }],
+      cardsOwed: { startCents: null, endCents: 128_400 },
+    });
+
+    expect(result.balances.overall).toEqual({
+      startCents: 1_000,
+      endCents: 5_000,
+      changeCents: 4_000,
+    });
+  });
+
+  it('spreads the one-time bills over the months counted, and says "1 month"', () => {
+    const result = past([
+      month('2026-01', { bills: [bill('Roof', 120_000, { kind: 'one_time' })] }),
+    ]);
+
+    expect(result.nextYear.oneTime.monthlyCents).toBe(120_000);
+    expect(result.verdict.headline).toBe('You lived within your means 0 of 1 month.');
+  });
+
+  it('gives the toughest month’s one-time bill on its own', () => {
+    expect(review2026().highlights.toughest?.bill).toBe('Roof repair ($1,850 one-time bill)');
   });
 });
