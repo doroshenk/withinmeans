@@ -54,6 +54,7 @@ import {
   addBillInput,
   billsPageInput,
   startMonthInput,
+  monthLockInput,
   removeBillInput,
   setBillPaidInput,
   updateBillInput,
@@ -373,6 +374,16 @@ export const appRouter = t.router({
   startMonth: writeProcedure
     .input(startMonthInput)
     .mutation(({ ctx, input }) => startNextMonth(ctx, input)),
+
+  /** Spec §5.11: reopens one closed month for edits. */
+  unlockMonth: writeProcedure
+    .input(monthLockInput)
+    .mutation(() => Promise.reject(new Error('not implemented'))),
+
+  /** Spec §5.11: closes it again and recalculates what carries forward. */
+  lockMonth: writeProcedure
+    .input(monthLockInput)
+    .mutation(() => Promise.reject(new Error('not implemented'))),
 
   /** Spec §6.2: a one-time bill, paid or still owed. */
   addBill: writeProcedure.input(addBillInput).mutation(({ ctx, input }) => addBill(ctx, input)),

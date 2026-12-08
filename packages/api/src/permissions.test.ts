@@ -44,6 +44,8 @@ const WRITE_PROCEDURES = [
   'updatePaySchedule',
   'unmarkPaycheckReceived',
   'startMonth',
+  'unlockMonth',
+  'lockMonth',
   'addBill',
   'updateBill',
   'setBillPaid',

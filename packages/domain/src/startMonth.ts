@@ -9,6 +9,8 @@ import { BUCKETS, type BucketAmounts, type SplitSet } from './splits';
 export interface StartedMonth {
   ym: YearMonth;
   status: 'open' | 'closed';
+  /** Closed once and opened again with "Unlock". */
+  unlocked: boolean;
 }
 
 /** What "Start {to}" would do: wrap up `from` and open `to`. */
@@ -82,6 +84,9 @@ export function extraPaydayNotes(
 }
 
 const id = z.uuid();
+
+/** One month, for Unlock and Lock. */
+export const monthLockInput = z.object({ ym: z.string().regex(/^d{4}-(0[1-9]|1[0-2])$/) });
 
 export const startMonthInput = z.object({
   from: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
