@@ -22,7 +22,7 @@ import {
   type IncomeType,
   type OptionKind,
 } from '@withinmeans/domain';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { contractCount, positiveCents } from './amounts';
 import { Field } from './Field';
 import { Messages } from './Messages';
@@ -167,17 +167,26 @@ function DailyEntry({ data, client, ticker, type, acting }: EntryProps) {
   const save = async () => {
     const amountCents = positiveCents(text);
     if (amountCents === undefined) return acting.setProblem(NO_AMOUNT);
+    if (amountCents === savedCents) {
+      return acting.setProblem(`That day already shows ${formatMoney(amountCents)}.`);
+    }
     // An empty day gets a payment; a day that has one is replaced, as on the desktop's grid.
-    const change =
-      savedCents === null
-        ? () => client.logDividend.mutate({ ticker, date: chosen, amountCents })
-        : () =>
-            client.saveDividendWeek.mutate({
-              ticker,
-              weekOf,
-              amounts: days.map((d) => (d.date === chosen ? amountCents : d.amountCents)),
-            });
-    if (await acting.act(change, logged(amountCents, ticker))) setTyped(null);
+    const replace = async () => {
+      // Saving a week rewrites all five days, so the other four are read again first: someone
+      // else may have logged one since this screen loaded.
+      const now = await client.incomePage.query({ ym: data.ym });
+      const week = logWeek(now.payments, ticker, weekOf, data.today);
+      const amounts = week.days.map((d) => (d.date === chosen ? amountCents : d.amountCents));
+      await client.saveDividendWeek.mutate({ ticker, weekOf, amounts });
+    };
+    const saved = await (savedCents === null
+      ? acting.act(
+          () => client.logDividend.mutate({ ticker, date: chosen, amountCents }),
+          logged(amountCents, ticker),
+        )
+      : acting.act(replace, `Saved ${ticker}’s ${formatShortDate(chosen)}.`));
+    // Unless something else was typed while this saved.
+    if (saved) setTyped((current) => (current === typed ? null : current));
   };
 
   return (
@@ -257,7 +266,8 @@ function DatedEntry({ data, client, ticker, type, acting }: EntryProps) {
     acting.setProblem(problem ?? null);
     if (problem !== undefined || amountCents === undefined) return;
     const change = () => client.logDividend.mutate({ ticker, date, amountCents });
-    if (await acting.act(change, logged(amountCents, ticker))) setAmount('');
+    if (!(await acting.act(change, logged(amountCents, ticker)))) return;
+    setAmount((current) => (current === amount ? '' : current));
   };
 
   return (
@@ -286,6 +296,14 @@ function LogPremium({ data, client, reload }: FormProps) {
   const typing = other !== null || recent.length === 0;
   const raw = typing ? (other ?? '') : (chosen ?? recent[0] ?? '');
   const ticker = normalizeTicker(raw);
+  const summary = useRef<HTMLParagraphElement>(null);
+  const premiumBox = useRef<HTMLInputElement>(null);
+  const shownTerms = useRef(terms);
+  useEffect(() => {
+    if (shownTerms.current === terms) return;
+    shownTerms.current = terms;
+    (terms ? summary : premiumBox).current?.focus();
+  }, [terms]);
 
   const next = () => {
     const wrong =
@@ -334,7 +352,11 @@ function LogPremium({ data, client, reload }: FormProps) {
       <div className="log-form">
         <Messages problem={problem} notice={notice} />
         <SaveForm label="Save trade" saving={saving} onSave={() => void save()}>
-          <p className="log-summary">{`${ticker} · ${formatMoney(premiumCents)} · opened ${formatShortDate(openDate)}`}</p>
+          <p
+            ref={summary}
+            tabIndex={-1}
+            className="log-summary"
+          >{`${ticker} · ${formatMoney(premiumCents)} · opened ${formatShortDate(openDate)}`}</p>
           <div className="segmented" role="group" aria-label="Put or call">
             {OPTION_KINDS.map((k) => (
               <button key={k} type="button" aria-pressed={k === kind} onClick={() => setKind(k)}>
@@ -378,6 +400,7 @@ function LogPremium({ data, client, reload }: FormProps) {
         {typing && <Field label="Ticker" maxLength={12} value={other ?? ''} onValue={setOther} />}
         <Field label="Opened on" type="date" value={openDate} onValue={setOpenDate} />
         <BigAmount
+          inputRef={premiumBox}
           label={ticker === undefined ? 'Premium collected' : `${ticker} premium collected`}
           value={premium}
           onValue={setPremium}
@@ -448,10 +471,12 @@ function BigAmount({
   label,
   value,
   onValue,
+  inputRef,
 }: {
   label: string;
   value: string;
   onValue: (value: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
 }) {
   const id = useId();
   return (
@@ -460,6 +485,7 @@ function BigAmount({
       <div className="sheet-amount">
         <span aria-hidden="true">$</span>
         <input
+          ref={inputRef}
           id={id}
           type="text"
           inputMode="decimal"

@@ -53,6 +53,7 @@ export function IncomePage({
   const [logScreen, setLogScreen] = useState(false);
   const logButton = useRef<HTMLButtonElement>(null);
   const leftLogScreen = useRef(false);
+  const page = useRef<HTMLElement>(null);
   /** The month asked for; undefined means the household's current one. */
   const asked = useRef(initialYm);
   /** Counts the page's reloads, so that only the latest one's answer is shown. */
@@ -93,7 +94,8 @@ export function IncomePage({
   useEffect(() => {
     if (logScreen || !leftLogScreen.current) return;
     leftLogScreen.current = false;
-    logButton.current?.focus();
+    // The empty page has no such button.
+    (logButton.current ?? page.current)?.focus();
   }, [logScreen]);
 
   if (load.kind !== 'ready') {
@@ -144,7 +146,8 @@ export function IncomePage({
 
   const tabProps = { data, client, changeable, reload: changed };
 
-  if (phone && logScreen && changeable) {
+  // Only opening it depends on the width: a phone turned on its side keeps what was typed.
+  if (logScreen && changeable) {
     return (
       <PhoneLogIncome
         {...tabProps}
@@ -160,7 +163,7 @@ export function IncomePage({
   }
 
   return (
-    <main className="page income-page">
+    <main ref={page} tabIndex={-1} className="page income-page">
       <header className="page-head">
         <div>
           <p className="page-kicker">Investment income</p>
