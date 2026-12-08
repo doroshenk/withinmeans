@@ -6,6 +6,8 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: 'e2e',
+  // These need a local server: playwright.local.config.ts runs them.
+  testIgnore: 'local/**',
   retries: 1,
   timeout: 30_000,
   reporter: [['list']],

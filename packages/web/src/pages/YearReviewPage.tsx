@@ -5,6 +5,7 @@ import type { Route } from '../shell/Shell';
 import { Balances, NextYear, Spending } from './yearReview/Closing';
 import { Covered, Investment } from './yearReview/Investing';
 import { Highlights, KeptChart, Totals, Verdict } from './yearReview/Summary';
+import { DownloadPdf } from './yearReview/DownloadPdf';
 import type { YearReviewClient } from './yearReview/types';
 
 export interface YearReviewPageProps {
@@ -56,18 +57,22 @@ export function YearReviewPage({ client, onNavigate = () => {} }: YearReviewPage
           <h1>{`Your ${review.year} in review`}</h1>
           {review.previewText !== null && <p className="review-preview">{review.previewText}</p>}
         </div>
-        <div className="seg" role="group" aria-label="Year">
-          {[current - 1, current].map((year) => (
-            <button
-              key={year}
-              type="button"
-              aria-pressed={year === review.year}
-              className={year === review.year ? 'seg-on' : undefined}
-              onClick={() => year !== review.year && fetchYear(year)}
-            >
-              {year}
-            </button>
-          ))}
+        <div className="review-actions">
+          <div className="seg" role="group" aria-label="Year">
+            {[current - 1, current].map((year) => (
+              <button
+                key={year}
+                type="button"
+                aria-pressed={year === review.year}
+                className={year === review.year ? 'seg-on' : undefined}
+                onClick={() => year !== review.year && fetchYear(year)}
+              >
+                {year}
+              </button>
+            ))}
+          </div>
+          {/* A new year is a new button: an old failure is not carried over. */}
+          {!review.empty && <DownloadPdf key={review.year} data={data} disabled={load.pending} />}
         </div>
       </header>
       {review.empty ? (

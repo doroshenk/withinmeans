@@ -31,6 +31,21 @@ jobs:
       - run: pnpm test
       - run: pnpm coverage
 
+  # Playwright against a page built on this runner: no AWS, no sign-in (playwright.local.config.ts).
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e:local
+
   cdk-synth:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -81,7 +96,7 @@ jobs:
   # The single check to require in branch protection. A skipped mutation job counts as a pass.
   ci-gate:
     if: ${{ always() }}
-    needs: [checks, cdk-synth, changes, mutation]
+    needs: [checks, browser, cdk-synth, changes, mutation]
     runs-on: ubuntu-latest
     steps:
       - run: |

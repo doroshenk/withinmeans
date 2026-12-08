@@ -1,17 +1,5 @@
-import {
-  BUCKET_LABELS,
-  coverageText,
-  type CoveredAt,
-  type IncomeType,
-  type YearReview,
-} from '@withinmeans/domain';
-import { barSize, changeText, whole } from './format';
-
-const TYPE_LABELS: Record<IncomeType, string> = {
-  options: 'Options premiums',
-  weekly: 'Weekly & daily dividends',
-  monthly: 'Monthly dividends',
-};
+import { BUCKET_LABELS, coverageText, type CoveredAt, type YearReview } from '@withinmeans/domain';
+import { barSize, changeText, COVERED_HELP, TYPE_LABELS, whole } from './format';
 
 /** Spec §5.12 "Investment income": by type, and where it went by each month's splits. */
 export function Investment({ review }: { review: YearReview }) {
@@ -112,9 +100,7 @@ export function Covered({ review }: { review: YearReview }) {
   return (
     <section className="card" aria-label="Bills covered by investment income">
       <h2>Bills covered by investment income</h2>
-      <p className="help">
-        Share of recurring bills paid by investment income moved to checking, smallest bill first
-      </p>
+      <p className="help">{COVERED_HELP}</p>
       <div className="review-boxes">
         <div className="review-box">
           <p>Moved to checking for bills</p>

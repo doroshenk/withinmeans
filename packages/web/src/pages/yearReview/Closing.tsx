@@ -1,13 +1,20 @@
 import {
   nextYearSteps,
   type CategoryLine,
-  type Cents,
   type NextYearStep,
   type YearReview,
 } from '@withinmeans/domain';
 import { useCan } from '../../permissions';
 import type { Route } from '../../shell/Shell';
-import { changeText, whole } from './format';
+import {
+  changeText,
+  moved,
+  NO_BALANCES,
+  NO_DECEMBER_CARDS,
+  NO_JANUARY,
+  owedChange,
+  whole,
+} from './format';
 
 function lineColor({ key, colorIndex }: CategoryLine): string {
   if (colorIndex !== null) return `var(--color-category-${colorIndex + 1})`;
@@ -68,15 +75,6 @@ export function Spending({ review }: { review: YearReview }) {
   );
 }
 
-const moved = (cents: Cents) =>
-  cents === 0 ? 'No change' : `${cents < 0 ? '↓' : '↑'} ${whole(Math.abs(cents))}`;
-
-/** Less owed is the good direction, so it points up. */
-function owedChange(lessCents: Cents): string {
-  if (lessCents === 0) return 'No change';
-  return lessCents < 0 ? `↓ ${whole(-lessCents)} more owed` : `↑ ${whole(lessCents)} less owed`;
-}
-
 /** Spec §5.12 "Balances": January 1 against December 31, or today while the year runs. */
 export function Balances({ review }: { review: YearReview }) {
   const { rows, owed, overall } = review.balances;
@@ -94,7 +92,7 @@ export function Balances({ review }: { review: YearReview }) {
         )}
       </div>
       {rows.length === 0 && owed === null ? (
-        <p className="help">Balances entered on the Accounts page show here.</p>
+        <p className="help">{NO_BALANCES}</p>
       ) : (
         <div className="review-boxes">
           {rows.map((row, i) => (
@@ -102,7 +100,7 @@ export function Balances({ review }: { review: YearReview }) {
             <div key={i} className="review-box">
               <p>{row.name}</p>
               <p className="help">
-                {row.startCents === null ? 'Nothing on January 1' : `${whole(row.startCents)} →`}
+                {row.startCents === null ? NO_JANUARY : `${whole(row.startCents)} →`}
               </p>
               <p className="review-box-value">
                 {row.endCents === null ? '–' : whole(row.endCents)}
@@ -116,9 +114,7 @@ export function Balances({ review }: { review: YearReview }) {
             <div className="review-box review-box-owed">
               <p>Credit cards owed</p>
               <p className="help">
-                {owed.startCents === null
-                  ? 'Not entered for December'
-                  : `${whole(-owed.startCents)} →`}
+                {owed.startCents === null ? NO_DECEMBER_CARDS : `${whole(-owed.startCents)} →`}
               </p>
               <p className="review-box-value">{whole(-owed.endCents)}</p>
               {owed.lessCents !== null && (
