@@ -130,6 +130,12 @@ async function lookAt(date: string, ym: string) {
   await api.weekPage();
   await api.startMonthPage();
   await api.balancesPage();
+  await api.accountsSummary();
+  await api.allocationPage();
+  await api.holdingsPage();
+  await api.optionTrades();
+  await api.dividendPayments();
+  await api.exportData();
   return { bills, paychecks, income };
 }
 
