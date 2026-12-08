@@ -41,7 +41,14 @@ export function Investment({ review }: { review: YearReview }) {
                 <span>
                   <strong>{whole(type.cents)}</strong>
                   {type.change !== null && (
-                    <span className="review-change"> {changeText(type.change)}</span>
+                    <span
+                      className={
+                        type.change.cents < 0 ? 'review-change review-change-bad' : 'review-change'
+                      }
+                    >
+                      {' '}
+                      {changeText(type.change)}
+                    </span>
                   )}
                 </span>
                 <span className="review-track">

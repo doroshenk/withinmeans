@@ -68,7 +68,14 @@ export function Spending({ review }: { review: YearReview }) {
   );
 }
 
-const moved = (cents: Cents) => `${cents < 0 ? '↓' : '↑'} ${whole(Math.abs(cents))}`;
+const moved = (cents: Cents) =>
+  cents === 0 ? 'No change' : `${cents < 0 ? '↓' : '↑'} ${whole(Math.abs(cents))}`;
+
+/** Less owed is the good direction, so it points up. */
+function owedChange(lessCents: Cents): string {
+  if (lessCents === 0) return 'No change';
+  return lessCents < 0 ? `↓ ${whole(-lessCents)} more owed` : `↑ ${whole(lessCents)} less owed`;
+}
 
 /** Spec §5.12 "Balances": January 1 against December 31, or today while the year runs. */
 export function Balances({ review }: { review: YearReview }) {
@@ -109,15 +116,13 @@ export function Balances({ review }: { review: YearReview }) {
             <div className="review-box review-box-owed">
               <p>Credit cards owed</p>
               <p className="help">
-                {owed.startCents === null ? 'Nothing for January' : `${whole(-owed.startCents)} →`}
+                {owed.startCents === null
+                  ? 'Not entered for December'
+                  : `${whole(-owed.startCents)} →`}
               </p>
               <p className="review-box-value">{whole(-owed.endCents)}</p>
               {owed.lessCents !== null && (
-                <p className={changeClass(owed.lessCents < 0)}>
-                  {owed.lessCents < 0
-                    ? `↓ ${whole(-owed.lessCents)} more owed`
-                    : `↑ ${whole(owed.lessCents)} less owed`}
-                </p>
+                <p className={changeClass(owed.lessCents < 0)}>{owedChange(owed.lessCents)}</p>
               )}
             </div>
           )}
@@ -148,7 +153,7 @@ export function NextYear({
   onNavigate: (route: Route) => void;
 }) {
   const can = useCan();
-  const steps = nextYearSteps(review, today);
+  const steps = nextYearSteps(review, today, canStart);
   if (steps.length === 0) return null;
   const title = `Getting ready for ${review.year + 1}`;
   const offered = (key: NextYearStep['key']) =>

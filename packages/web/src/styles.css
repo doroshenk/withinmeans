@@ -4798,6 +4798,11 @@ button.category-swatch {
   background: var(--color-primary-soft);
   opacity: 1;
 }
+.review-bar.review-bar-down.review-bar-projected {
+  border-color: var(--color-expense);
+  background: var(--color-warning-bg-strong);
+}
+
 .review-detail {
   display: flex;
   flex-wrap: wrap;

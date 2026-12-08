@@ -58,7 +58,8 @@ async function balances(ctx: Ctx, year: number, firstYm: string | null) {
     holdings.list(ctx.db, ctx.household),
     shareTrades.list(ctx.db, ctx.household),
     moneyMoves.list(ctx.db, ctx.household),
-    cardStatements.listForMonths(ctx.db, ctx.household, yearMonths(year)),
+    // With last December's, which says what was owed on January 1.
+    cardStatements.listForMonths(ctx.db, ctx.household, [`${year - 1}-12`, ...yearMonths(year)]),
   ]);
   const entries = async (accountId: string): Promise<BalanceEntry[]> => {
     const rows = await balanceSnapshots.listForAccount(ctx.db, ctx.household, accountId);

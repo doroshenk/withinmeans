@@ -70,16 +70,20 @@ function brokerageAt(
   });
 }
 
-/** Spec §5.12: card debt on January 1 is January's statements; at the end, what is left unpaid. */
+/**
+ * Spec §5.12: card debt is what was left unpaid, at both ends: on last December's statements for
+ * January 1, and on each card's latest one for the end.
+ */
 function owedOf(input: YearBalancesInput): YearReviewData['cardsOwed'] {
-  const inYear = input.statements
-    .filter((s) => s.ym.startsWith(`${input.year}-`))
+  const before = `${input.year - 1}-12`;
+  const known = input.statements
+    .filter((s) => s.ym >= before && s.ym <= `${input.year}-12`)
     .sort((a, b) => a.ym.localeCompare(b.ym));
-  if (inYear.length === 0) return null;
-  const january = inYear.filter((s) => s.ym === `${input.year}-01`);
-  const latest = new Map(inYear.map((s) => [s.cardId, s]));
+  if (known.length === 0) return null;
+  const december = known.filter((s) => s.ym === before);
+  const latest = new Map(known.map((s) => [s.cardId, s]));
   return {
-    startCents: january.length === 0 ? null : sumCents(january.map((s) => s.statementCents)),
+    startCents: december.length === 0 ? null : sumCents(december.map(carriedCents)),
     endCents: sumCents([...latest.values()].map(carriedCents)),
   };
 }

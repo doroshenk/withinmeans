@@ -84,7 +84,7 @@ export interface YearReviewData {
   balances: ReviewBalanceInput[];
   /**
    * Unpaid card balances at the start and end of the year; null with no cards. The start is null
-   * when January's was never entered.
+   * when last December's was never entered.
    */
   cardsOwed: { startCents: Cents | null; endCents: Cents } | null;
 }

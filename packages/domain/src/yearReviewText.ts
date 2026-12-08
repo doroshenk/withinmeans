@@ -26,9 +26,12 @@ const keptSentence = (keptCents: Cents) =>
 function investmentCard(review: YearReview): HighlightCard {
   const { growthPct, cents, previousCents, comparedCents, coversPct } =
     review.highlights.investment;
+  // With no year before, the change is from the year's first month to its last.
+  const { first } = review.covered;
+  const since = growthPct === null || first === null ? '' : ` The change is since ${first.name}.`;
   const compared =
     previousCents === null || comparedCents === null
-      ? `${whole(cents)} this year.`
+      ? `${whole(cents)} this year.${since}`
       : `${whole(comparedCents)} vs ${whole(previousCents)} in ${review.comparedWith}.`;
   const covers = coversPct === null ? '' : ` It covers ${coversPct}% of monthly bills.`;
   return {
@@ -117,9 +120,10 @@ function splitsStep(review: YearReview): NextYearStep {
 
 /**
  * Spec §5.12 "Getting ready for next year". Shown while the year runs and through the January
- * after it; after that the next year is already under way.
+ * after it; after that the next year is already under way. In that January the start step goes
+ * once there is nothing left to start (`canStart`).
  */
-export function nextYearSteps(review: YearReview, today: string): NextYearStep[] {
+export function nextYearSteps(review: YearReview, today: string, canStart = true): NextYearStep[] {
   if (!review.preview && monthOfDate(today) !== `${review.year + 1}-01`) return [];
   const { overEstimate, oneTime } = review.nextYear;
   const steps = [splitsStep(review)];
@@ -143,10 +147,12 @@ export function nextYearSteps(review: YearReview, today: string): NextYearStep[]
       text: `One-time bills were ${whole(oneTime.totalCents)} this year. Setting aside about ${whole(oneTime.monthlyCents)} a month ${why}.`,
     });
   }
-  steps.push({
-    key: 'start',
-    title: `Start January ${review.year + 1}`,
-    text: 'Carries over unmoved balances, unpaid card balances and your splits.',
-  });
+  if (review.preview || canStart) {
+    steps.push({
+      key: 'start',
+      title: `Start January ${review.year + 1}`,
+      text: 'Carries over unmoved balances, unpaid card balances and your splits.',
+    });
+  }
   return steps;
 }

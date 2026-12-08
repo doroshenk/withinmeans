@@ -109,7 +109,7 @@ describe('P5-02 highlight cards (spec §5.12)', () => {
       card({ growthPct: null, previousCents: null, comparedCents: null, coversPct: null }),
     ).toMatchObject({ value: '$21,818', text: '$21,818 this year.', tone: 'plain' });
     expect(card({ previousCents: null, comparedCents: null, coversPct: null })?.text).toBe(
-      '$21,818 this year.',
+      '$21,818 this year. The change is since January.',
     );
   });
 
