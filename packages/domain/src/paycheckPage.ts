@@ -1,7 +1,15 @@
 import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
 import { parseDollars } from './accounts';
-import { addMonths, formatMonthDay, monthOf, parseYm, type YearMonth } from './dates';
+import {
+  addMonths,
+  formatMonthDay,
+  formatShortDate,
+  monthOf,
+  parseYm,
+  type YearMonth,
+} from './dates';
+import { monthName } from './firstMonth';
 import { averageCents, formatMoney, subCents, sumCents, type Cents } from './money';
 import { otherIncomeTotalCents } from './otherIncome';
 import {
@@ -202,18 +210,31 @@ export interface ReceivedDateChoice {
 
 /** Spec §6.15: the phone sheet's early and on-time dates, and the one it opens with. */
 export function receivedDateChoices(
-  _expectedDate: string,
-  _today: string,
+  expectedDate: string,
+  today: string,
 ): { choices: [ReceivedDateChoice, ReceivedDateChoice]; selected: string } {
-  throw new Error('not implemented');
+  // "YYYY-MM-DD" strings sort in calendar order.
+  const before = today < expectedDate;
+  const early = before
+    ? today
+    : Temporal.PlainDate.from(expectedDate).subtract({ days: 1 }).toString();
+  return {
+    choices: [
+      { date: early, label: `${formatShortDate(early)} (early)` },
+      { date: expectedDate, label: formatShortDate(expectedDate) },
+    ],
+    // Before payday, money that has landed landed today (§5.13).
+    selected: before ? today : expectedDate,
+  };
 }
 
 /** "Expected $3,225.00 · last one was $3,272.18" under the sheet's amount. */
-export function receivedHintText(_expectedCents: Cents, _lastCents: Cents | null): string {
-  throw new Error('not implemented');
+export function receivedHintText(expectedCents: Cents, lastCents: Cents | null): string {
+  const expected = `Expected ${formatMoney(expectedCents)}`;
+  return lastCents === null ? expected : `${expected} · last one was ${formatMoney(lastCents)}`;
 }
 
 /** "November money in is now $7,413.03" once the paycheck is marked. */
-export function moneyInNowText(_ym: YearMonth, _moneyInCents: Cents): string {
-  throw new Error('not implemented');
+export function moneyInNowText(ym: YearMonth, moneyInCents: Cents): string {
+  return `${monthName(ym)} money in is now ${formatMoney(moneyInCents)}`;
 }

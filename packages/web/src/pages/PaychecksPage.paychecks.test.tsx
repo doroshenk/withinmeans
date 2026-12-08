@@ -22,6 +22,7 @@ const mainJob = (over: Partial<PageSchedule> = {}): PageSchedule => ({
   accountName: 'Everyday checking',
   endedOn: null,
   averageCents: 324_538,
+  lastReceivedCents: null,
   ...over,
 });
 
@@ -118,6 +119,7 @@ function fakeClient(options: Options = {}) {
           today: '2026-11-18',
           ym,
           status: STATUS[ym as keyof typeof STATUS] ?? 'not-started',
+          checkingMovedCents: 0,
           paychecks: monthRows(ym),
           schedules,
           accounts: ACCOUNTS,

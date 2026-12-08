@@ -1,6 +1,7 @@
 import {
   formatMoney,
   formatMonthDay,
+  moneyIn,
   monthLabel,
   monthName,
   otherIncomeForMonth,
@@ -18,6 +19,7 @@ import { useSavedByQuickAdd } from '../shell/quickAdd/context';
 import { OtherIncomeForm } from './income/OtherIncomeForm';
 import { OtherIncomeList } from './income/OtherIncomeList';
 import { EmptyPaychecks } from './paychecks/EmptyPaychecks';
+import { LandedSheet } from './paychecks/LandedSheet';
 import { PaycheckList } from './paychecks/PaycheckList';
 import { ScheduleForm } from './paychecks/ScheduleForm';
 import { ScheduleList } from './paychecks/ScheduleList';
@@ -79,6 +81,8 @@ export function PaychecksPage({
   const [editing, setEditing] = useState<Editing>(null);
   const [addingFirstIncome, setAddingFirstIncome] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** The paycheck whose phone "It landed" sheet is open. */
+  const [landing, setLanding] = useState<string | null>(null);
   const sourceRef = useRef<HTMLInputElement>(null);
   /** The month asked for; undefined means the household's current one. */
   const asked = useRef(initialYm);
@@ -194,6 +198,14 @@ export function PaychecksPage({
     setProblem(null);
     setEditing(next);
   };
+  // A preview's paychecks have no id either, so nothing open must match nothing.
+  const sheetPay =
+    can.write && landing !== null ? page.paychecks.find((p) => p.id === landing) : undefined;
+  const closeSheet = () => {
+    setProblem(null);
+    setLanding(null);
+  };
+
   const edited =
     editing?.kind === 'edit' ? page.schedules.find((s) => s.id === editing.id) : undefined;
 
@@ -311,8 +323,9 @@ export function PaychecksPage({
               key={page.ym}
               data={page}
               saving={saving}
-              problem={problemIn('paychecks')}
+              problem={sheetPay === undefined ? problemIn('paychecks') : null}
               onProblem={report('paychecks')}
+              onLanded={setLanding}
               onReceived={(pay, received) =>
                 act(
                   () => client.markPaycheckReceived.mutate(received),
@@ -340,6 +353,40 @@ export function PaychecksPage({
               }
             />
           </div>
+          {sheetPay !== undefined && (
+            <LandedSheet
+              pay={sheetPay}
+              today={page.today}
+              ym={page.ym}
+              moneyInCents={moneyIn({
+                paychecks: page.paychecks,
+                otherIncome: entries,
+                bills: [],
+                cards: [],
+                checkingMovedCents: page.checkingMovedCents,
+              })}
+              lastCents={
+                page.schedules.find((s) => s.id === sheetPay.scheduleId)?.lastReceivedCents ?? null
+              }
+              saving={saving}
+              problem={problemIn('paychecks')}
+              onProblem={report('paychecks')}
+              onSave={(value) =>
+                // No page notice: the sheet itself says what happened.
+                void act(
+                  () => client.markPaycheckReceived.mutate({ id: landing ?? '', ...value }),
+                  'paychecks',
+                )
+              }
+              onUndo={() =>
+                void act(
+                  () => client.unmarkPaycheckReceived.mutate({ id: landing ?? '' }),
+                  'paychecks',
+                ).then((undone) => undone && setLanding(null))
+              }
+              onClose={closeSheet}
+            />
+          )}
           {scheduleForm}
           <div className={can.write ? 'income-columns' : undefined}>
             {incomeForm}

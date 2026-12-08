@@ -2,6 +2,7 @@ import { accounts, months, paychecks, paySchedules } from '@withinmeans/db';
 import {
   AVERAGE_PAYCHECKS,
   averageReceivedCents,
+  checkingMoved,
   monthlyPayCents,
   monthPaycheckPreview,
   type addPayScheduleInput,
@@ -10,6 +11,7 @@ import {
   monthOfDate,
 } from '@withinmeans/domain';
 import type { z } from 'zod';
+import { monthMoveItems } from './moneyMoves.js';
 import { translated } from './errors.js';
 import { householdToday } from './householdToday.js';
 import type { MemberContext } from './invitePartner.js';
@@ -114,7 +116,14 @@ export interface PaychecksPageView {
   ym: string;
   status: 'open' | 'closed' | 'not-started';
   paychecks: PagePaycheck[];
-  schedules: (PayScheduleView & { accountName: string | null; averageCents: number | null })[];
+  /** Investment income moved to checking this month: part of its money in (§5.6). */
+  checkingMovedCents: number;
+  schedules: (PayScheduleView & {
+    accountName: string | null;
+    averageCents: number | null;
+    /** The most recently received amount; null before the first. */
+    lastReceivedCents: number | null;
+  })[];
   /** The accounts pay can be deposited into. */
   accounts: { id: string; name: string; isPrimary: boolean }[];
 }
@@ -178,11 +187,12 @@ export async function pagePaychecks(
 export async function paychecksPage(ctx: Ctx, ym?: string): Promise<PaychecksPageView> {
   const date = await householdToday(ctx);
   const shown = ym ?? monthOfDate(date);
-  const [month, stored, schedules, allAccounts] = await Promise.all([
+  const [month, stored, schedules, allAccounts, moves] = await Promise.all([
     months.get(ctx.db, ctx.household, shown),
     listPaychecks(ctx, shown),
     listPaySchedules(ctx),
     accounts.list(ctx.db, ctx.household, { includeArchived: true }),
+    monthMoveItems(ctx, shown),
   ]);
   const accountName = accountNamer(allAccounts);
 
@@ -193,12 +203,14 @@ export async function paychecksPage(ctx: Ctx, ym?: string): Promise<PaychecksPag
     ym: shown,
     status: month === undefined ? 'not-started' : month.status,
     paychecks: withAccountNames(rows, schedules, accountName),
+    checkingMovedCents: checkingMoved(moves),
     schedules: await Promise.all(
       schedules.map(async (s) => {
         const latest = await paychecks.listReceived(ctx.db, ctx.household, s.id, AVERAGE_PAYCHECKS);
         return {
           ...s,
           accountName: accountName(s.accountId),
+          lastReceivedCents: latest[0] === undefined ? null : Number(latest[0].received_cents),
           averageCents: averageReceivedCents(
             latest.map((p) => ({
               receivedDate: p.received_date,
