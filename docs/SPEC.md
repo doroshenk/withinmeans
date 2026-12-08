@@ -386,17 +386,21 @@ Design: `YearEnd.dc.html`
 - **Data:** the year's months. The current year is a **preview**; the review is final on January 1.
 - **Future months** are **projected**:
   - Money in: expected paychecks + the average checking moves of the last 3 months.
-  - Money out: recurring estimates + the average one-time bills of the last 3 months.
+  - Money out: recurring estimates + the average one-time bills and card payments of the last 3 months.
+  - Investment income: each type's average of the last 3 months.
+  - A past month that was never started counts for nothing.
+  - "The last 3 months" are finished months; the month still running is used only when there is no other.
+- **Comparing with the year before** uses only the months both years have, and says which ("vs November–December 2026").
   - Projected months show as dashed bars, marked "projected".
 - **Sections:**
-  - **Verdict:** months within means out of 12, the share of money in that was spent, and how much more or less was kept than the previous year.
+  - **Verdict:** months within means (any month that isn't Over) out of 12, the share of money in that was spent, and how much more or less was kept than the previous year.
   - **Totals:** money in, money out, investment income and kept, each compared with the prior year when one exists.
   - **Kept-per-month chart:** positive months teal, negative months orange. Clicking a month shows its details and a note.
   - **Highlights:** best month, toughest or tightest month, investment income growth, biggest category increase.
   - **Investment income:** totals by type and by bucket, using each month's own splits.
   - **Bills covered:** January vs. the latest month, and the trend.
-  - **Spending by category:** each category's total, its share, and the change vs. the prior year.
-  - **Balances:** January 1 vs. December 31 for each account, with card debt shown as "less owed".
+  - **Spending by category:** each category's recurring bills, then one-time bills and card payments as their own lines, with each line's share and change vs. the prior year.
+  - **Balances:** January 1 vs. December 31 for each account, with card debt shown as "less owed". The brokerage's January 1 value is the shares held then (from share trades) at today's prices, plus its cash.
   - **Getting ready for next year:** the amount to checking needed to cover the next bill, bills that ran over their estimate most months, setting money aside for one-time bills, and Start January.
 - **Download PDF:** exports the whole review. A preview is watermarked "Preview".
 
