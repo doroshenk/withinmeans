@@ -114,7 +114,7 @@ export function DashboardPage({ client, name, onNavigate = () => {} }: Dashboard
   const empty = year.empty || month === undefined;
   const thisYear = data.year === current;
   /** The phone Home, which is only ever about this year. */
-  const home = phone && thisYear && !empty;
+  const home = phone && thisYear;
   const showYear = !home || wholeYear;
   const thisWeek = thisYear && week !== undefined && (
     <ThisWeek

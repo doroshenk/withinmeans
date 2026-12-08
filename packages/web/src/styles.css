@@ -4416,6 +4416,10 @@ button.category-swatch {
   }
 
   .dashboard .forecast-line a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 44px;
     color: var(--color-primary);
   }
 }
