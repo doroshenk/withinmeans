@@ -1,5 +1,10 @@
 import { categories, recurringBills } from '@withinmeans/db';
-import { monthOf, today, type RecurringBillItem } from '@withinmeans/domain';
+import {
+  monthOf,
+  today,
+  type RecurringBillItem,
+  type RecurringBillTemplate,
+} from '@withinmeans/domain';
 import { translated } from './errors.js';
 import { takeHomeCents } from './paychecks.js';
 import { myHousehold, type BillsContext } from './setupBills.js';
@@ -13,6 +18,19 @@ export interface RecurringBillsView {
   /** Take-home pay in a typical month; null when no pay schedule is running. */
   takeHomeCents: number | null;
 }
+
+/** A stored recurring bill as the domain reads it to make or project a month. */
+export const recurringTemplate = (
+  r: Awaited<ReturnType<typeof recurringBills.list>>[number],
+): RecurringBillTemplate => ({
+  id: r.id,
+  name: r.name,
+  estimateCents: Number(r.estimate_cents),
+  dueDay: r.due_day,
+  categoryId: r.category_id,
+  startYm: r.start_ym,
+  endYm: r.end_ym,
+});
 
 async function todayOf(ctx: BillsContext) {
   return today(ctx.clock, (await myHousehold(ctx)).timezone);

@@ -27,6 +27,7 @@ import {
 } from './money';
 import { newMoney } from './moneyMoves';
 import type { OptionTradeItem } from './options';
+import type { MonthToStart } from './startMonth';
 import { otherIncomeTotalCents } from './otherIncome';
 import {
   paychecksForMonth,
@@ -83,7 +84,7 @@ export interface YearReviewData {
   balances: ReviewBalanceInput[];
   /**
    * Unpaid card balances at the start and end of the year; null with no cards. The start is null
-   * when January's was never entered.
+   * when last December's was never entered.
    */
   cardsOwed: { startCents: Cents | null; endCents: Cents } | null;
 }
@@ -796,3 +797,6 @@ export function brokerageValueBefore(input: {
   });
   return sumCents([...values, input.cashCents]);
 }
+
+/** What the Year in review page is given: the year's records, and the month it offers to start. */
+export type YearReviewPageData = YearReviewData & { toStart: MonthToStart | null };

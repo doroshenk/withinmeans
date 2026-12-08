@@ -7,28 +7,35 @@ export function YearHeader({
   year,
   current,
   onYear,
+  onReview,
 }: {
   /** The year shown. */
   year: number;
   /** The household's current year: the switcher is always last, this and next year. */
   current: number;
   onYear: (year: number) => void;
+  onReview: () => void;
 }) {
   return (
     <header className="page-head dash-head">
       <h1>{`Your ${year} at a glance`}</h1>
-      <div className="seg" role="group" aria-label="Year">
-        {[current - 1, current, current + 1].map((y) => (
-          <button
-            key={y}
-            type="button"
-            aria-pressed={y === year}
-            className={y === year ? 'seg-on' : undefined}
-            onClick={() => y !== year && onYear(y)}
-          >
-            {y}
-          </button>
-        ))}
+      <div className="dash-actions">
+        <div className="seg" role="group" aria-label="Year">
+          {[current - 1, current, current + 1].map((y) => (
+            <button
+              key={y}
+              type="button"
+              aria-pressed={y === year}
+              className={y === year ? 'seg-on' : undefined}
+              onClick={() => y !== year && onYear(y)}
+            >
+              {y}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="button button-quiet" onClick={onReview}>
+          Year in review
+        </button>
       </div>
     </header>
   );

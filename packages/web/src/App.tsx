@@ -28,6 +28,8 @@ import type { SetupClient } from './pages/SetupWizard';
 import { SignUp, type PendingInvite } from './pages/SignUp';
 import type { StartMonthClient } from './pages/startMonth/types';
 import { StartMonthPage } from './pages/StartMonthPage';
+import type { YearReviewClient } from './pages/yearReview/types';
+import { YearReviewPage } from './pages/YearReviewPage';
 import { MovesProvider } from './shell/movesCard';
 import { QuickAddProvider } from './shell/quickAdd/context';
 import type { Route } from './shell/Shell';
@@ -45,6 +47,7 @@ export interface AppProps {
     BalancesClient &
     ForecastClient &
     StartMonthClient &
+    YearReviewClient &
     Pick<AccountsPageCalls, 'accountsSummary'> & {
       signUp: { mutate: (input: SignUpInput) => Promise<unknown> };
       invitePartner: { mutate: (input: InvitePartnerInput) => Promise<PendingInvite> };
@@ -70,7 +73,8 @@ type View =
   | 'accounts'
   | 'investment-income'
   | 'allocation'
-  | 'start-month';
+  | 'start-month'
+  | 'year-in-review';
 
 /** The pages that exist so far; later tickets add theirs. */
 const PAGES: Partial<Record<Route, View>> = {
@@ -82,6 +86,7 @@ const PAGES: Partial<Record<Route, View>> = {
   'investment-income': 'investment-income',
   allocation: 'allocation',
   'start-month': 'start-month',
+  'year-in-review': 'year-in-review',
 };
 
 /** The secret from an invite link (`/accept?token=…`); undefined on any other page. */
@@ -174,7 +179,8 @@ export function App({ auth, createClient, location = window.location }: AppProps
     view === 'accounts' ||
     view === 'investment-income' ||
     view === 'allocation' ||
-    view === 'start-month'
+    view === 'start-month' ||
+    view === 'year-in-review'
   ) {
     const month = target.ym === undefined ? {} : { initialYm: target.ym };
     return withQuickAdd(
@@ -201,6 +207,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
           />
         )}
         {view === 'allocation' && <AllocationPage client={client} />}
+        {view === 'year-in-review' && <YearReviewPage client={client} onNavigate={navigate} />}
         {view === 'start-month' && (
           <StartMonthPage
             client={client}

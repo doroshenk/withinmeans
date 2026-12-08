@@ -400,7 +400,7 @@ Design: `YearEnd.dc.html`
   - **Investment income:** totals by type and by bucket, using each month's own splits.
   - **Bills covered:** January vs. the latest month, and the trend.
   - **Spending by category:** each category's recurring bills, then one-time bills and card payments as their own lines, with each line's share and change vs. the prior year.
-  - **Balances:** January 1 vs. December 31 for each account, with card debt shown as "less owed". The brokerage's January 1 value is the shares held then (from share trades) at today's prices, plus its cash.
+  - **Balances:** January 1 vs. December 31 for each account, with card debt shown as "less owed". Card debt is what was left unpaid: on the previous December's statements for January 1, and on each card's latest statement for the end (so cards paid in full show $0 at both). The brokerage's January 1 value is the shares held then (from share trades) at today's prices, plus its cash.
   - **Getting ready for next year:** the amount to checking needed to cover the next bill, bills that ran over their estimate most months, setting money aside for one-time bills, and Start January.
 - **Download PDF:** exports the whole review. A preview is watermarked "Preview".
 
