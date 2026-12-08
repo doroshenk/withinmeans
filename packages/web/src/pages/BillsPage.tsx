@@ -331,7 +331,7 @@ export function BillsPage({
           )}
         </div>
       )}
-      {data.status === 'not-started' && !isEmpty && (
+      {data.status === 'not-started' && (!isEmpty || data.paychecks.length > 0) && (
         <p className="help">
           A preview from your recurring bills and paychecks. {month} isn’t started yet.
         </p>
