@@ -331,11 +331,12 @@ export function BillsPage({
           )}
         </div>
       )}
-      {data.status === 'not-started' && (!isEmpty || data.paychecks.length > 0) && (
-        <p className="help">
-          A preview from your recurring bills and paychecks. {month} isn’t started yet.
-        </p>
-      )}
+      {data.status === 'not-started' &&
+        (data.paychecks.length > 0 || data.bills.some((b) => b.id === null)) && (
+          <p className="help">
+            A preview from your recurring bills and paychecks. {month} isn’t started yet.
+          </p>
+        )}
       {hasAmounts && <BillTiles summary={summary} />}
       {changeable && (editing?.kind === 'add' || edited !== undefined) && (
         <OneTimeBillForm
