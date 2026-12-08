@@ -11,7 +11,7 @@ export default mergeConfig(
       outDir: fileURLToPath(new URL('../dist-harness', import.meta.url)),
       emptyOutDir: true,
       rollupOptions: {
-        input: ['year-review.html', 'home.html', 'paychecks.html'].map((page) =>
+        input: ['year-review.html', 'home.html', 'paychecks.html', 'income.html'].map((page) =>
           fileURLToPath(new URL(page, import.meta.url)),
         ),
       },

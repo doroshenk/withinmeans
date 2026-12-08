@@ -6,10 +6,12 @@ import { MonthNavigator } from '../shell/MonthNavigator';
 import { useNoteMovesChanged } from '../shell/movesCard';
 import { useSavedByQuickAdd } from '../shell/quickAdd/context';
 import type { Route } from '../shell/Shell';
+import { PHONE_QUERY, useMediaQuery } from '../shell/useMediaQuery';
 import { DividendTab } from './investing/DividendTab';
 import { EmptyIncome } from './investing/EmptyIncome';
 import { MoneyMovesSection } from './investing/MoneyMovesSection';
 import { OptionsTab } from './investing/OptionsTab';
+import { PhoneLogIncome } from './investing/PhoneLogIncome';
 import { SummaryTiles } from './investing/SummaryTiles';
 import type { IncomeClient } from './investing/types';
 
@@ -46,6 +48,12 @@ export function IncomePage({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [logging, setLogging] = useState(false);
   const [focusSignal, setFocusSignal] = useState(0);
+  const phone = useMediaQuery(PHONE_QUERY);
+  /** The phone's Log income screen, shown in place of the page. */
+  const [logScreen, setLogScreen] = useState(false);
+  const logButton = useRef<HTMLButtonElement>(null);
+  const leftLogScreen = useRef(false);
+  const page = useRef<HTMLElement>(null);
   /** The month asked for; undefined means the household's current one. */
   const asked = useRef(initialYm);
   /** Counts the page's reloads, so that only the latest one's answer is shown. */
@@ -81,6 +89,14 @@ export function IncomePage({
   };
 
   useSavedByQuickAdd(() => void reload().catch(() => setProblem(GENERIC_ERROR)));
+
+  // Back from the Log income screen: focus returns to the button that opens it.
+  useEffect(() => {
+    if (logScreen || !leftLogScreen.current) return;
+    leftLogScreen.current = false;
+    // The empty page has no such button.
+    (logButton.current ?? page.current)?.focus();
+  }, [logScreen]);
 
   if (load.kind !== 'ready') {
     return (
@@ -118,14 +134,36 @@ export function IncomePage({
   };
 
   const logIncome = () => {
-    if (tab === 'options') setLogging(true);
+    if (phone) setLogScreen(true);
+    else if (tab === 'options') setLogging(true);
     else setFocusSignal((n) => n + 1);
+  };
+
+  const logOptions = (on: boolean) => {
+    if (phone && on) setLogScreen(true);
+    else setLogging(on);
   };
 
   const tabProps = { data, client, changeable, reload: changed };
 
+  // Only opening it depends on the width: a phone turned on its side keeps what was typed.
+  if (logScreen && changeable) {
+    return (
+      <PhoneLogIncome
+        {...tabProps}
+        tab={tab}
+        onTab={setTab}
+        onAccounts={() => onNavigate('accounts')}
+        onClose={() => {
+          leftLogScreen.current = true;
+          setLogScreen(false);
+        }}
+      />
+    );
+  }
+
   return (
-    <main className="page income-page">
+    <main ref={page} tabIndex={-1} className="page income-page">
       <header className="page-head">
         <div>
           <p className="page-kicker">Investment income</p>
@@ -137,7 +175,7 @@ export function IncomePage({
           />
         </div>
         {changeable && !isEmpty && (
-          <button type="button" className="button" onClick={logIncome}>
+          <button ref={logButton} type="button" className="button" onClick={logIncome}>
             + Log income
           </button>
         )}
@@ -152,7 +190,7 @@ export function IncomePage({
           changeable={changeable}
           onLog={() => {
             setTab('options');
-            setLogging(true);
+            logOptions(true);
           }}
           onHoldings={() => onNavigate('accounts')}
         />
@@ -182,7 +220,7 @@ export function IncomePage({
                 <OptionsTab
                   {...tabProps}
                   logging={logging}
-                  onLogging={setLogging}
+                  onLogging={logOptions}
                   onAccounts={() => onNavigate('accounts')}
                 />
               ) : (

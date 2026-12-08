@@ -8,6 +8,7 @@ import {
 import { useId, useState, type ReactNode } from 'react';
 import { contractCount, positiveCents } from './amounts';
 import { Field } from './Field';
+import { TRADE_PROBLEMS } from './tradeProblems';
 import type { NewTradeInput } from './types';
 
 /** Spec §6.6 "Log a trade". */
@@ -42,11 +43,11 @@ export function TradeLogForm({
     const count = contractCount(contracts);
     const problem =
       tickerError(ticker) ??
-      (strikeCents === undefined ? 'Enter the strike price.' : undefined) ??
-      (expiration === '' ? 'Pick the expiration date.' : undefined) ??
-      (count === undefined ? 'Enter a whole number of contracts.' : undefined) ??
-      (openDate === '' ? 'Pick the date you opened it.' : undefined) ??
-      (premiumCents === undefined ? 'Enter the premium you collected.' : undefined) ??
+      (strikeCents === undefined ? TRADE_PROBLEMS.strike : undefined) ??
+      (expiration === '' ? TRADE_PROBLEMS.expiration : undefined) ??
+      (count === undefined ? TRADE_PROBLEMS.contracts : undefined) ??
+      (openDate === '' ? TRADE_PROBLEMS.openDate : undefined) ??
+      (premiumCents === undefined ? TRADE_PROBLEMS.premium : undefined) ??
       optionTermsError({ openDate, expiration });
     onProblem(problem ?? null);
     if (problem !== undefined || !strikeCents || !premiumCents || !count) return;
