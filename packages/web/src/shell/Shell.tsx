@@ -13,6 +13,8 @@ export type Route =
   | 'paychecks'
   | 'accounts'
   | 'investment-income'
+  /** Investment income, opened on the phone's Money moves screen. */
+  | 'money-moves'
   | 'allocation'
   | 'year-in-review';
 
