@@ -163,6 +163,18 @@ describe('P6-01 phone Home (spec §6.15)', () => {
     expect(within(card).queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
+  it('keeps This week when no month of the year is started', async () => {
+    open({
+      data: {
+        ...dashboard2026,
+        months: dashboard2026.months.map((m) => ({ ...m, status: 'not-started' as const })),
+      },
+    });
+
+    expect(await verdict()).toHaveTextContent('November isn’t started yet');
+    expect(await thisWeek()).toHaveTextContent('Water & sewer');
+  });
+
   it('keeps the dashboard as it was at desktop width', async () => {
     open({ width: 1440 });
 

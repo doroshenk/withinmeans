@@ -14,6 +14,9 @@ test('P6-01: at 390px, Home shows the verdict and This week actions work', async
   await expect(verdict).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('region', { name: 'Checking forecast' })).toBeInViewport();
 
+  const forecastLink = page.getByRole('link', { name: 'See forecast →' });
+  expect((await forecastLink.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
   // Nothing scrolls sideways.
   expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(
     390,
