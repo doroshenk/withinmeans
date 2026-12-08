@@ -32,7 +32,17 @@ const row = (id: string, expectedDate: string, receivedCents: number | null): Pa
 });
 
 /** November on Wed the 18th: one paycheck in, one still to come, $358.05 moved to checking. */
-function open(options: { width?: number; role?: Role; fail?: boolean } = {}) {
+function open(
+  options: {
+    width?: number;
+    role?: Role;
+    fail?: boolean;
+    /** Undo never answers. */
+    hangUndo?: boolean;
+    /** The page cannot be read again once something is marked. */
+    stale?: boolean;
+  } = {},
+) {
   setWidth(options.width ?? 390);
   let paychecks = [row('p1', '2026-11-06', 327_218), row('p2', '2026-11-20', null)];
   const calls = { mark: vi.fn(), unmark: vi.fn() };
@@ -45,29 +55,31 @@ function open(options: { width?: number; role?: Role; fail?: boolean } = {}) {
     ...paychecksPageStub,
     paychecksPage: {
       query: () =>
-        Promise.resolve({
-          today: '2026-11-18',
-          ym: '2026-11',
-          status: 'open',
-          checkingMovedCents: 35_805,
-          paychecks,
-          schedules: [
-            {
-              id: 's-main',
-              name: 'Main job',
-              frequency: 'biweekly',
-              anchorDate: '2026-11-06',
-              semimonthlyDays: null,
-              usualCents: 322_500,
-              accountId: 'a-checking',
-              accountName: 'Everyday checking',
-              endedOn: null,
-              averageCents: 327_218,
-              lastReceivedCents: 327_218,
-            },
-          ],
-          accounts: [],
-        }),
+        options.stale === true && calls.mark.mock.calls.length > 0
+          ? Promise.reject(new Error('offline'))
+          : Promise.resolve({
+              today: '2026-11-18',
+              ym: '2026-11',
+              status: 'open',
+              checkingMovedCents: 35_805,
+              paychecks,
+              schedules: [
+                {
+                  id: 's-main',
+                  name: 'Main job',
+                  frequency: 'biweekly',
+                  anchorDate: '2026-11-06',
+                  semimonthlyDays: null,
+                  usualCents: 322_500,
+                  accountId: 'a-checking',
+                  accountName: 'Everyday checking',
+                  endedOn: null,
+                  averageCents: 327_218,
+                  lastReceivedCents: 327_218,
+                },
+              ],
+              accounts: [],
+            }),
     },
     markPaycheckReceived: {
       mutate: async (input) => {
@@ -80,6 +92,7 @@ function open(options: { width?: number; role?: Role; fail?: boolean } = {}) {
     unmarkPaycheckReceived: {
       mutate: async (input) => {
         calls.unmark(input);
+        if (options.hangUndo === true) await new Promise(() => {});
         await done();
         set(input.id, null, null);
         return {};
@@ -202,6 +215,45 @@ describe('P6-02 phone "It landed" sheet (spec §6.15)', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(calls.mark).not.toHaveBeenCalled();
+  });
+
+  it('holds Done while Undo is being saved', async () => {
+    const { user } = open({ hangUndo: true });
+    await user.click(await landed());
+    await user.click(within(sheet()).getByRole('button', { name: 'Mark received' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+
+    expect(within(sheet()).getByRole('button', { name: 'Done' })).toBeDisabled();
+  });
+
+  it('moves the focus to the date when another date is asked for', async () => {
+    const { user } = open();
+    await user.click(await landed());
+    await user.click(within(sheet()).getByRole('button', { name: 'Another date' }));
+
+    expect(within(sheet()).getByLabelText('Date received')).toHaveFocus();
+  });
+
+  it.each(['Done', 'Undo'])('leaves the focus on the paycheck after %s', async (name) => {
+    const { user } = open();
+    await user.click(await landed());
+    await user.click(within(sheet()).getByRole('button', { name: 'Mark received' }));
+    await user.click(await within(sheet()).findByRole('button', { name }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(document.activeElement).toHaveTextContent('Fri, Nov 20 · Main job');
+    expect(document.activeElement?.tagName).toBe('LI');
+  });
+
+  it('closes and says so when it saved but the page could not be read again', async () => {
+    const { user } = open({ stale: true });
+    await user.click(await landed());
+    await user.click(within(sheet()).getByRole('button', { name: 'Mark received' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Saved, but this page couldn’t refresh.',
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('is not offered to a view-only member', async () => {

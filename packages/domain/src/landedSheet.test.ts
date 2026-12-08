@@ -31,18 +31,23 @@ describe('P6-02 the "It landed" sheet (spec §6.15)', () => {
     expect(receivedHintText(322_500, null)).toBe('Expected $3,225.00');
   });
 
-  it('T8: says the new money in for the month', () => {
-    const cents = moneyIn({
-      paychecks: [
-        { expectedCents: 322_500, receivedCents: 327_218 },
-        { expectedCents: 322_500, receivedCents: 324_860 },
-      ],
-      otherIncome: [{ amountCents: 53_420 }],
-      bills: [],
-      cards: [],
-      checkingMovedCents: 35_805,
-    });
+  it('T8: says November’s money in, and the new one once the 20th lands', () => {
+    const november = (nov20Cents: number | null) =>
+      moneyInNowText(
+        '2026-11',
+        moneyIn({
+          paychecks: [
+            { expectedCents: 322_500, receivedCents: 327_218 },
+            { expectedCents: 322_500, receivedCents: nov20Cents },
+          ],
+          otherIncome: [{ amountCents: 53_420 }],
+          bills: [],
+          cards: [],
+          checkingMovedCents: 35_805,
+        }),
+      );
 
-    expect(moneyInNowText('2026-11', cents)).toBe('November money in is now $7,413.03');
+    expect(november(null)).toBe('November money in is now $7,389.43');
+    expect(november(324_860)).toBe('November money in is now $7,413.03');
   });
 });
