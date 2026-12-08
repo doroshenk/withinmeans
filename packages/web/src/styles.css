@@ -4625,3 +4625,16 @@ button.category-swatch {
     padding: 0 8px;
   }
 }
+
+/* A closed or unlocked month (P4-07): what that means, with its button. */
+.month-lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.month-lock .help {
+  margin: 0;
+}

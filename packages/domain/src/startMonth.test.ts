@@ -4,6 +4,7 @@ import { moneyMoves } from './moneyMoves';
 import { investmentIncome } from './investmentIncome';
 import {
   extraPaydayNotes,
+  monthLockInput,
   monthToStart,
   movedBillDate,
   movedPaycheckDate,
@@ -312,5 +313,13 @@ describe('P4-06 what Start sends', () => {
       bills: [{ id: 'b-water', choice: 'paid' }],
       paychecks: [{ id: 'p-20', choice: 'drop' }],
     });
+  });
+});
+
+describe('P4-07 the Unlock and Lock input', () => {
+  it('takes a "YYYY-MM" month', () => {
+    expect(monthLockInput.safeParse({ ym: '2026-11' }).success).toBe(true);
+    expect(monthLockInput.safeParse({ ym: '2026-13' }).success).toBe(false);
+    expect(monthLockInput.safeParse({}).success).toBe(false);
   });
 });

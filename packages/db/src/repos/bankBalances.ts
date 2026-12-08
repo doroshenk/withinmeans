@@ -251,6 +251,7 @@ async function logGap(
     .select('id')
     .where('id', '=', log.categoryId)
     .where('household_id', '=', ctx.householdId)
+    .where('archived_at', 'is', null)
     .forUpdate()
     .executeTakeFirst();
   if (category === undefined) throw new NotFound('Category not found');

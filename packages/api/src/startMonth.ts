@@ -1,6 +1,8 @@
 import {
   bills,
+  isUnlocked,
   months,
+  type Month,
   recurringBills,
   splitSettingItem,
   splitSettings,
@@ -37,11 +39,17 @@ export interface StartMonthView {
 /** The month a page offers to start: none to a view-only member, who cannot (T21). */
 export function offeredStart(
   ctx: Ctx,
-  stored: readonly { ym: string; status: 'open' | 'closed' }[],
+  stored: readonly Month[],
   today: string,
 ): MonthToStart | null {
-  return ctx.household.role === 'view' ? null : monthToStart(stored, today);
+  return ctx.household.role === 'view' ? null : toStart(stored, today);
 }
+
+const toStart = (stored: readonly Month[], today: string): MonthToStart | null =>
+  monthToStart(
+    stored.map((m) => ({ ym: m.ym, status: m.status, unlocked: isUnlocked(m) })),
+    today,
+  );
 
 /** The bills `to` holds, or will be set up with. */
 async function nextBills(ctx: Ctx, to: string, started: boolean) {
@@ -141,11 +149,21 @@ export async function startMonthPage(ctx: Ctx): Promise<StartMonthView> {
     householdToday(ctx),
     months.list(ctx.db, ctx.household),
   ]);
-  const start = monthToStart(stored, today);
+  const start = toStart(stored, today);
   if (start === null) return { today, start: null };
   const started = stored.some((m) => m.ym === start.to);
   return { today, start: await startData(ctx, start, started) };
 }
+
+/** Spec §5.11: reopens one closed month for edits. */
+export const unlockMonth = (ctx: Ctx, input: { ym: string }) =>
+  translated(() => months.unlock(ctx.db, ctx.household, input.ym));
+
+/** Spec §5.11: closes it again and recalculates what carries forward. */
+export const lockMonth = (ctx: Ctx, input: { ym: string }) =>
+  translated(() =>
+    months.lock(ctx.db, ctx.household, input.ym, new Date(ctx.clock.now().epochMilliseconds)),
+  );
 
 export const startNextMonth = (ctx: Ctx, input: StartMonthInput) =>
   translated(async () =>

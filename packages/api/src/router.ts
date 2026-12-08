@@ -77,7 +77,7 @@ import {
   seedDefaultCategories,
 } from './categories.js';
 import { addBill, billsPage, removeBill, setBillPaid, updateBill } from './bills.js';
-import { startMonthPage, startNextMonth } from './startMonth.js';
+import { lockMonth, startMonthPage, startNextMonth, unlockMonth } from './startMonth.js';
 import type { Context } from './context.js';
 import {
   addHolding,
@@ -378,12 +378,12 @@ export const appRouter = t.router({
   /** Spec §5.11: reopens one closed month for edits. */
   unlockMonth: writeProcedure
     .input(monthLockInput)
-    .mutation(() => Promise.reject(new Error('not implemented'))),
+    .mutation(({ ctx, input }) => unlockMonth(ctx, input)),
 
   /** Spec §5.11: closes it again and recalculates what carries forward. */
   lockMonth: writeProcedure
     .input(monthLockInput)
-    .mutation(() => Promise.reject(new Error('not implemented'))),
+    .mutation(({ ctx, input }) => lockMonth(ctx, input)),
 
   /** Spec §6.2: a one-time bill, paid or still owed. */
   addBill: writeProcedure.input(addBillInput).mutation(({ ctx, input }) => addBill(ctx, input)),

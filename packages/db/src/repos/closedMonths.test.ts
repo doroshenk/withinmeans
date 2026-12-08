@@ -166,6 +166,13 @@ describe('P4-07 nothing new lands in an unlocked month', () => {
 
 describe('P4-07 closed months keep their splits and categories', () => {
   beforeEach(async () => {
+    // Paid, so that Start leaves November's bill where it is.
+    await t.db
+      .updateTable('bills')
+      .set({ paid_at: AT })
+      .where('household_id', '=', A.householdId)
+      .where('ym', '=', '2026-11')
+      .execute();
     await start('2026-11', '2026-11-30');
   });
 
@@ -179,12 +186,6 @@ describe('P4-07 closed months keep their splits and categories', () => {
   });
 
   it('deleting a category moves open bills and leaves closed months showing the old one', async () => {
-    await t.db
-      .updateTable('bills')
-      .set({ paid_at: AT })
-      .where('household_id', '=', A.householdId)
-      .where('ym', '=', '2026-11')
-      .execute();
     const used = await t.db
       .selectFrom('bills')
       .select('ym')

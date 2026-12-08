@@ -40,20 +40,26 @@ function checked(change: BillChange): BillChange {
   return { ...change, name };
 }
 
-/** Another household's category looks missing. Locked, so deleting it at the same time conflicts. */
+/**
+ * Another household's category looks missing, and so does a deleted one, except on a bill already
+ * in it. Locked, so deleting it at the same time conflicts.
+ */
 async function assertCategory(
   trx: Transaction<DB>,
   ctx: HouseholdContext,
   categoryId: string,
+  alreadyIn?: string,
 ): Promise<void> {
   const found = await trx
     .selectFrom('categories')
-    .select('id')
+    .select(['id', 'archived_at'])
     .where('id', '=', categoryId)
     .where('household_id', '=', ctx.householdId)
     .forUpdate()
     .executeTakeFirst();
-  if (found === undefined) throw new NotFound('Category not found');
+  if (found === undefined || (found.archived_at !== null && categoryId !== alreadyIn)) {
+    throw new NotFound('Category not found');
+  }
 }
 
 /** The household's bill, locked, in a month that can still change. */
@@ -158,7 +164,7 @@ export const bills = {
           ? monthOfDate(dueDate) === bill.ym
           : dueDate.startsWith(`${bill.ym}-`);
       if (!stays) throw new InvalidInput('the date must stay in the bill’s month');
-      await assertCategory(trx, ctx, categoryId);
+      await assertCategory(trx, ctx, categoryId, bill.category_id);
       const paid = bill.paid_at !== null;
       const oneTime = bill.kind === 'one_time';
       // Only a recurring bill can come to $0 in a month.

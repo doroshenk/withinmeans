@@ -7,6 +7,7 @@ import {
   type HouseholdContext,
 } from '../context.js';
 import type { CategoriesTable, Database } from '../db.js';
+import { lockHouseholdMonths } from './monthBills.js';
 import { cleanName, inTransaction, mustHaveChanged, orConflict } from './shared.js';
 
 export type Category = Selectable<CategoriesTable>;
@@ -207,8 +208,10 @@ export const categories = {
 
   /**
    * Deletes a category; its recurring bills and month Bills move to `moveToId` (spec §4), or
-   * without one to the first remaining category (spec §3 step 4, T18). Never the last one. Ended bills move too, for their history, but
-   * `movedCount` counts only recurring bills that have not ended, plus one-time bills.
+   * without one to the first remaining category (spec §3 step 4, T18). Never the last one. Ended
+   * bills move too, for their history, but `movedCount` counts only recurring bills that have not
+   * ended, plus one-time bills. Bills in closed months stay (§5.11): the category is then kept,
+   * archived, for them to show, and its name is free again.
    */
   async remove(
     db: Database,
@@ -219,11 +222,14 @@ export const categories = {
     assertCanWrite(ctx);
     if (moveToId === id) throw new InvalidInput('Choose a different category for its bills');
     return inTransaction(db, async (trx) => {
+      // So that a month can't be closed while its bills are being moved.
+      await lockHouseholdMonths(trx, ctx);
       const mine = await trx
         .selectFrom('categories')
-        .select('id')
+        .select('name_key')
         .where('id', '=', id)
         .where('household_id', '=', ctx.householdId)
+        .where('archived_at', 'is', null)
         .executeTakeFirst();
       if (mine === undefined) throw new NotFound('Category not found');
       let others = trx
@@ -253,25 +259,46 @@ export const categories = {
         .where('household_id', '=', ctx.householdId)
         .where('category_id', '=', id)
         .execute();
+      const closed = (
+        await trx
+          .selectFrom('months')
+          .select('ym')
+          .where('household_id', '=', ctx.householdId)
+          .where('status', '=', 'closed')
+          .execute()
+      ).map((m) => m.ym);
+      const movable = () => {
+        const bills = trx
+          .updateTable('bills')
+          .set({ category_id: target.id })
+          .where('household_id', '=', ctx.householdId)
+          .where('category_id', '=', id);
+        return closed.length === 0 ? bills : bills.where('ym', 'not in', closed);
+      };
       // One-time bills first, to count them; then the rows made from recurring bills.
-      const oneTime = await trx
-        .updateTable('bills')
-        .set({ category_id: target.id })
+      const oneTime = await movable().where('recurring_bill_id', 'is', null).executeTakeFirst();
+      await movable().execute();
+      const kept = await trx
+        .selectFrom('bills')
+        .select('id')
         .where('household_id', '=', ctx.householdId)
         .where('category_id', '=', id)
-        .where('recurring_bill_id', 'is', null)
+        .limit(1)
         .executeTakeFirst();
-      await trx
-        .updateTable('bills')
-        .set({ category_id: target.id })
-        .where('household_id', '=', ctx.householdId)
-        .where('category_id', '=', id)
-        .execute();
-      await trx
-        .deleteFrom('categories')
-        .where('id', '=', id)
-        .where('household_id', '=', ctx.householdId)
-        .execute();
+      if (kept === undefined) {
+        await trx
+          .deleteFrom('categories')
+          .where('id', '=', id)
+          .where('household_id', '=', ctx.householdId)
+          .execute();
+      } else {
+        await trx
+          .updateTable('categories')
+          .set({ archived_at: new Date(), name_key: `${mine.name_key} ${id}` })
+          .where('id', '=', id)
+          .where('household_id', '=', ctx.householdId)
+          .execute();
+      }
       return {
         movedCount: active.length + Number(oneTime.numUpdatedRows),
         movedToId: target.id,

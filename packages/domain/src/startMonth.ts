@@ -22,12 +22,13 @@ export interface MonthToStart {
 /**
  * Spec §5.11: the oldest open month whose next month has begun, so months are wrapped up one at a
  * time and in order. A next month already opened still counts (the month before it has not been
- * wrapped up); one already closed does not (that is an old month unlocked for edits).
+ * wrapped up); one already closed does not. An unlocked month is never wrapped up again: it is
+ * locked.
  */
 export function monthToStart(months: readonly StartedMonth[], today: string): MonthToStart | null {
   const closed = new Set(months.filter((m) => m.status === 'closed').map((m) => m.ym));
   const [from] = months
-    .filter((m) => m.status === 'open')
+    .filter((m) => m.status === 'open' && !m.unlocked)
     .map((m) => m.ym)
     .filter((ym) => {
       const to = addMonths(ym, 1);
@@ -86,7 +87,7 @@ export function extraPaydayNotes(
 const id = z.uuid();
 
 /** One month, for Unlock and Lock. */
-export const monthLockInput = z.object({ ym: z.string().regex(/^d{4}-(0[1-9]|1[0-2])$/) });
+export const monthLockInput = z.object({ ym: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
 
 export const startMonthInput = z.object({
   from: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),

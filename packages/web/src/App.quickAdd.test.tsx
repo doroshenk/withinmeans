@@ -32,6 +32,7 @@ const billsPage: BillsPageClient['billsPage'] = {
       today: '2026-11-18',
       ym,
       status: 'open',
+      unlocked: false,
       toStart: null,
       bills: [],
       categories: [{ id: 'c', name: 'Home', colorIndex: 2 }],

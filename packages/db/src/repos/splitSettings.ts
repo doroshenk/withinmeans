@@ -74,6 +74,16 @@ export const splitSettings = {
       () =>
         inTransaction(db, async (trx) => {
           await assertMonthNotClosed(trx, ctx, input.effectiveYm);
+          // Everything from that month on is replaced, so no later month may be closed either.
+          const closed = await trx
+            .selectFrom('months')
+            .select('ym')
+            .where('household_id', '=', ctx.householdId)
+            .where('ym', '>', input.effectiveYm)
+            .where('status', '=', 'closed')
+            .limit(1)
+            .executeTakeFirst();
+          if (closed !== undefined) throw new Conflict('A later month is closed');
           await trx
             .deleteFrom('split_settings')
             .where('household_id', '=', ctx.householdId)
