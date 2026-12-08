@@ -268,3 +268,28 @@ describe('P6-04 where Money moves opens from', () => {
     expect(openButton()).not.toBeInTheDocument();
   });
 });
+
+describe('P6-04 review findings', () => {
+  it('says what went wrong on the card it happened on', async () => {
+    const { user } = await movesScreen({ fail: true });
+    await user.click(done('Reinvest · monthly payers'));
+
+    const alert = await within(row('Reinvest · monthly payers')).findByRole('alert');
+    expect(alert).toBeInTheDocument();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
+  it('does not jump to Money moves later, when it was asked for with nothing to move', async () => {
+    const { client, user } = open({
+      initialMoves: true,
+      data: { ...novemberIncome, status: 'not-started' },
+    });
+    await loaded();
+    client.incomePage.query.mockResolvedValue(novemberIncome);
+
+    await user.click(button('Previous month'));
+
+    expect(await screen.findByRole('button', { name: /^This week’s money moves/ })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Money moves' })).not.toBeInTheDocument();
+  });
+});
