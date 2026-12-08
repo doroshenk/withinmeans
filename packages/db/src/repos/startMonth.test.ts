@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { PostgresQueryCompiler, type KyselyPlugin } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Conflict, Forbidden, NotFound } from '../context.js';
 import { clearAll, seedHousehold, type Seeded } from '../testing/fixtures.js';
@@ -6,6 +7,8 @@ import { createTestDb, type TestDb } from '../testing/harness.js';
 import { carryIns } from './carryIns.js';
 import { months } from './months.js';
 import { openMonth } from './openMonth.js';
+import { paychecks } from './paychecks.js';
+import { paySchedules } from './paySchedules.js';
 import { startMonth } from './startMonth.js';
 
 let t: TestDb;
@@ -16,7 +19,7 @@ let B: Seeded;
 const TODAY = '2026-11-30';
 const AT = new Date('2026-11-30T12:00:00Z');
 
-const ids = { water: '', tires: '', paid: '', lawn: '', payday: '' };
+const ids = { water: '', tires: '', paid: '', lawn: '', payday: '', schedule: '' };
 
 beforeAll(async () => {
   t = await createTestDb();
@@ -47,6 +50,7 @@ beforeEach(async () => {
   const h = A.householdId;
   const recurringId = randomUUID();
   const scheduleId = randomUUID();
+  ids.schedule = scheduleId;
   await t.db
     .insertInto('recurring_bills')
     .values({
@@ -324,5 +328,106 @@ describe('P4-06 startMonth', () => {
     await openMonth(t.db, A.ctx(), '2026-12', AT);
 
     expect(await carried('2026-12')).toEqual(CARRY_OUT);
+  });
+});
+
+describe('P4-06 review findings', () => {
+  const job = { name: 'Main job', frequency: 'biweekly' as const, usualCents: 330_000 };
+  const around = async () =>
+    (await paychecksIn('2026-11-30', '2026-12-27')).map((p) => p.expected_date);
+
+  it('locks rows only by their key, which is all Aurora DSQL allows', async () => {
+    const seen: string[] = [];
+    const spy: KyselyPlugin = {
+      transformQuery: ({ node, queryId }) => {
+        seen.push(new PostgresQueryCompiler().compileQuery(node, queryId).sql);
+        return node;
+      },
+      transformResult: ({ result }) => Promise.resolve(result),
+    };
+
+    await startMonth(t.db.withPlugin(spy), A.ctx(), {
+      from: '2026-11',
+      bills: [],
+      paychecks: [],
+      today: TODAY,
+      at: AT,
+    });
+
+    const locks = seen.filter((sql) => sql.endsWith('for update'));
+    const byKey = (sql: string) => {
+      const where = sql.split(' where ')[1] ?? '';
+      return (
+        !/ in |[<>]| is /.test(where) &&
+        (/"id" = /.test(where) || /"household_id" = \$\d+ and "ym" = /.test(where))
+      );
+    };
+    expect(locks.length).toBeGreaterThan(0);
+    expect(locks.filter((sql) => !byKey(sql))).toEqual([]);
+  });
+
+  it('keeps a moved paycheck when its schedule is edited the same day', async () => {
+    await start();
+
+    await paySchedules.update(
+      t.db,
+      A.ctx(),
+      ids.schedule,
+      { ...job, anchorDate: '2026-11-06' },
+      TODAY,
+    );
+
+    expect(await around()).toEqual(['2026-11-30', '2026-12-04', '2026-12-18']);
+  });
+
+  it('keeps moved paychecks when the schedule is stopped, even after "Undo" received', async () => {
+    await t.db
+      .updateTable('paychecks')
+      .set({ received_cents: null, received_date: null })
+      .where('household_id', '=', A.householdId)
+      .execute();
+    await start();
+
+    await paySchedules.stop(t.db, A.ctx(), ids.schedule, TODAY);
+    const later = (await paychecksIn('2026-12-01', '2026-12-01'))[0]?.id ?? '';
+    await paychecks.markReceived(t.db, A.ctx(), later, {
+      receivedCents: 100,
+      receivedDate: '2026-12-01',
+    });
+    await paychecks.unmarkReceived(t.db, A.ctx(), later, TODAY);
+
+    expect(await around()).toEqual(['2026-11-30', '2026-12-01']);
+  });
+
+  it('a moved paycheck marked received does not pay for a new month’s payday', async () => {
+    await start();
+    await paychecks.markReceived(t.db, A.ctx(), ids.payday, {
+      receivedCents: 322_500,
+      receivedDate: '2026-11-30',
+    });
+
+    await paySchedules.update(
+      t.db,
+      A.ctx(),
+      ids.schedule,
+      { ...job, anchorDate: '2026-11-05' },
+      TODAY,
+    );
+
+    expect(await around()).toEqual(['2026-11-30', '2026-12-03', '2026-12-17']);
+  });
+
+  it('does not move a bill that came to $0, which has nothing owed', async () => {
+    await t.db.updateTable('bills').set({ actual_cents: 0 }).where('id', '=', ids.water).execute();
+
+    await start();
+
+    const november = await billsOf('2026-11');
+    expect(november.find((b) => b.id === ids.water)?.paid_at).toEqual(AT);
+    expect((await billsOf('2026-12')).map((b) => b.due_date)).toEqual([
+      '2026-12-01',
+      '2026-12-01',
+      '2026-12-18',
+    ]);
   });
 });

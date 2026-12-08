@@ -140,4 +140,30 @@ describe('P4-06 getting to the Start flow', () => {
       await screen.findByRole('heading', { level: 1, name: 'Start December 2026' }),
     ).toBeInTheDocument();
   });
+
+  it('keeps the choices made while a link is followed and come back from', async () => {
+    const data = await billsPageStub.billsPage.query({});
+    const toStart = { from: '2026-11', to: '2026-12' };
+    const user = start({
+      billsPage: { query: () => Promise.resolve({ ...data, toStart }) },
+      startMonthPage: {
+        query: () => Promise.resolve({ today: '2026-11-30', start: startDecember }),
+      },
+    });
+    const paid = () =>
+      within(screen.getByRole('group', { name: 'Water & sewer' })).getByRole('button', {
+        name: 'Paid',
+      });
+    await screen.findByRole('heading', { name: 'Hello Sam' });
+    await user.click(within(nav()).getByRole('link', { name: 'Bills & cash flow' }));
+    await user.click(await screen.findByRole('button', { name: 'Start December' }));
+    await screen.findByRole('group', { name: 'Water & sewer' });
+    await user.click(paid());
+
+    await user.click(screen.getByRole('button', { name: 'Enter balance' }));
+    await user.click(await screen.findByRole('button', { name: 'Start December' }));
+
+    await screen.findByRole('group', { name: 'Water & sewer' });
+    expect(paid()).toHaveAttribute('aria-pressed', 'true');
+  });
 });

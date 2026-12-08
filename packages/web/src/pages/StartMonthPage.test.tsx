@@ -169,7 +169,7 @@ describe('P4-06 Start a new month: carry-overs, preview and start', () => {
     });
     expect(await screen.findByRole('status')).toHaveTextContent('December has started');
     await press(user, 'Go to December’s bills');
-    expect(onNavigate).toHaveBeenCalledWith('bills');
+    expect(onNavigate).toHaveBeenCalledWith('bills', '2026-12');
   });
 
   it('stays on the last step and says so when it fails', async () => {

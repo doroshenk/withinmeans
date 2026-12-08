@@ -237,6 +237,29 @@ describe('P4-06 the preview of the new month (spec §5.11 step 3)', () => {
     expect(preview.paychecksCents).toBe(967_500);
   });
 
+  it('dates two moved paychecks of one job apart, as they are saved', () => {
+    const earlier = {
+      id: 'p-06',
+      scheduleName: 'Main job',
+      expectedDate: '2026-11-06',
+      expectedCents: 322_500,
+    };
+    const data = { ...startDecember, paychecks: [earlier, ...startDecember.paychecks] };
+
+    const moved = startPreview(data, {}).paychecks.filter((p) => p.moved);
+
+    expect(moved.map((p) => p.date)).toEqual(['2026-11-30', '2026-12-01']);
+  });
+
+  it('does not move a bill that came to $0', () => {
+    const data = {
+      ...startDecember,
+      bills: startDecember.bills.map((b) => ({ ...b, amountCents: 0 })),
+    };
+
+    expect(startPreview(data, {}).bills.filter((b) => b.moved)).toEqual([]);
+  });
+
   it('leaves out a paycheck marked received', () => {
     const preview = startPreview(startDecember, {
       'p-20': { choice: 'received', receivedCents: 324_860, receivedDate: '2026-11-20' },
