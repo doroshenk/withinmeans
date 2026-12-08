@@ -163,6 +163,23 @@ const byDate = (a: PreviewLine, b: PreviewLine) =>
 const moves = (choices: WrapUpChoices, itemId: string) =>
   (choices[itemId]?.choice ?? 'move') === 'move';
 
+/** The paychecks that move, each on a date its job has no other, as they will be saved. */
+function movedPaychecks(data: StartMonthData, choices: WrapUpChoices): PreviewLine[] {
+  const taken = data.nextPaychecks.map((p) => ({ name: p.scheduleName, date: p.expectedDate }));
+  return [...data.paychecks]
+    .sort((a, b) => a.expectedDate.localeCompare(b.expectedDate))
+    .filter((p) => moves(choices, p.id))
+    .map((p) => {
+      const name = p.scheduleName;
+      const date = movedPaycheckDate(
+        data.to,
+        taken.filter((t) => t.name === name).map((t) => t.date),
+      );
+      taken.push({ name, date });
+      return { name, date, cents: p.expectedCents, moved: true };
+    });
+}
+
 /** Spec §5.11 step 3: what the new month will hold, with what the choices bring into it. */
 export function startPreview(
   data: StartMonthData,
@@ -170,7 +187,8 @@ export function startPreview(
 ): { bills: PreviewLine[]; billsCents: Cents; paychecks: PreviewLine[]; paychecksCents: Cents } {
   const bills = [
     ...data.bills
-      .filter((b) => moves(choices, b.id))
+      // One that came to $0 stays behind: nothing is owed.
+      .filter((b) => moves(choices, b.id) && b.amountCents !== 0)
       .map((b) => ({
         name: b.name,
         date: movedBillDate(data.to),
@@ -185,19 +203,7 @@ export function startPreview(
     })),
   ].sort(byDate);
   const paychecks = [
-    ...data.paychecks
-      .filter((p) => moves(choices, p.id))
-      .map((p) => ({
-        name: p.scheduleName,
-        date: movedPaycheckDate(
-          data.to,
-          data.nextPaychecks
-            .filter((n) => n.scheduleName === p.scheduleName)
-            .map((n) => n.expectedDate),
-        ),
-        cents: p.expectedCents,
-        moved: true,
-      })),
+    ...movedPaychecks(data, choices),
     ...data.nextPaychecks.map((p) => ({
       name: p.scheduleName,
       date: p.expectedDate,

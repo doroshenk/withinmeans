@@ -8,7 +8,7 @@ import type { Selectable, Transaction } from 'kysely';
 import { assertCanWrite, InvalidInput, NotFound, type HouseholdContext } from '../context.js';
 import type { Database, DB, PaySchedulesTable } from '../db.js';
 import { lockHouseholdMonths } from './monthBills.js';
-import { insertMonthPaychecks, replaceExpectedPaychecks } from './paychecks.js';
+import { insertMonthPaychecks, notMoved, replaceExpectedPaychecks } from './paychecks.js';
 import {
   assertCents,
   assertDate,
@@ -161,14 +161,14 @@ export const paySchedules = {
       if (updated.ended_on !== null) return;
       const received = await trx
         .selectFrom('paychecks')
-        .select('expected_date')
+        .selectAll()
         .where('household_id', '=', ctx.householdId)
         .where('schedule_id', '=', id)
         .where('received_cents', 'is not', null)
         .execute();
       const from = firstRegeneratedPayday(
         today,
-        received.map((p) => p.expected_date),
+        received.filter(notMoved).map((p) => p.expected_date),
       );
       for (const ym of await openYms(trx, ctx)) {
         await replaceExpectedPaychecks(trx, ctx, ym, updated, from);
@@ -227,13 +227,15 @@ export const paySchedules = {
       const open = new Set(await openYms(trx, ctx));
       const future = await trx
         .selectFrom('paychecks')
-        .select(['id', 'expected_date'])
+        .selectAll()
         .where('household_id', '=', ctx.householdId)
         .where('schedule_id', '=', id)
         .where('expected_date', '>', today)
         .where('received_cents', 'is', null)
         .execute();
-      const doomed = future.filter((p) => open.has(monthOfDate(p.expected_date))).map((p) => p.id);
+      const doomed = future
+        .filter((p) => notMoved(p) && open.has(monthOfDate(p.expected_date)))
+        .map((p) => p.id);
       if (doomed.length === 0) return;
       await trx
         .deleteFrom('paychecks')

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
   AcceptInviteInput,
   InvitePartnerInput,
   QuickAddSection,
   SignUpInput,
+  WrapUpChoices,
 } from '@withinmeans/domain';
 import type { AuthClient } from './auth/types';
 import { Accept, type InviteDetails } from './pages/Accept';
@@ -108,6 +109,9 @@ export function App({ auth, createClient, location = window.location }: AppProps
     visit: number;
   }>({ ym: undefined, visit: 0 });
 
+  /** What has been chosen in the Start flow, kept until Start or sign-out. */
+  const startChoices = useRef<WrapUpChoices>({});
+
   const navigate = useCallback((route: Route) => {
     // A page opened at a "View" month is remade, so it goes back to this month.
     // Investment income is always remade: the sidebar's "Go to this week" means this month.
@@ -124,6 +128,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
   }, []);
   const signOut = () => {
     auth.signOut();
+    startChoices.current = {};
     setView('sign-in');
   };
   const sessionEmail = useCallback(() => auth.getEmail?.() ?? Promise.resolve(undefined), [auth]);
@@ -199,6 +204,8 @@ export function App({ auth, createClient, location = window.location }: AppProps
         {view === 'start-month' && (
           <StartMonthPage
             client={client}
+            initialChoices={startChoices.current}
+            onChoices={(choices) => (startChoices.current = choices)}
             onNavigate={(route, ym) => (ym === undefined ? navigate(route) : viewEntry(route, ym))}
           />
         )}

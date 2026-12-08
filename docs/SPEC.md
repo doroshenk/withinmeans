@@ -360,7 +360,7 @@ Design: `StartMonth.dc.html`
 
 **The "Start {next month}" flow** (4 steps):
 
-1. **Wrap up {this month}:** list unpaid bills and unmarked paychecks. For each, choose mark paid, move to next month, or drop. **An item left without a choice moves to next month.** A moved bill becomes a one-time bill due on the 1st; a moved paycheck is expected on the new month's first day.
+1. **Wrap up {this month}:** list unpaid bills and unmarked paychecks. For each, choose mark paid, move to next month, or drop. **An item left without a choice moves to next month.** A moved bill becomes a one-time bill due on the 1st; a moved paycheck is expected on the new month's first day (or the next day free for that job), and editing or stopping its schedule leaves it alone. A bill that came to $0 stays, marked paid.
 2. **What carries over:** each bucket's carry-out (written to CarryIn) and unpaid card balances.
 3. **Preview {next month}:** recurring bills generated at their estimates, expected paychecks (with a "3 paydays" note), and splits (current or newly saved).
 4. **Start:** closes this month and opens the next.

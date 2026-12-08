@@ -17,6 +17,9 @@ import { WrapUp } from './startMonth/WrapUp';
 
 export interface StartMonthPageProps {
   client: StartMonthClient;
+  /** Choices made on an earlier visit, so following a link doesn't lose them. */
+  initialChoices?: WrapUpChoices;
+  onChoices?: (choices: WrapUpChoices) => void;
   /** With a month, the page opens on it. */
   onNavigate?: (route: Route, ym?: string) => void;
 }
@@ -25,13 +28,22 @@ type Load =
   { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; start: StartMonthData | null };
 
 /** Spec §5.11, §6.8: wrap up, what carries over, preview and start. Nothing is saved until Start. */
-export function StartMonthPage({ client, onNavigate = () => {} }: StartMonthPageProps) {
+export function StartMonthPage({
+  client,
+  initialChoices = {},
+  onChoices = () => {},
+  onNavigate = () => {},
+}: StartMonthPageProps) {
   const can = useCan();
   const noteMovesChanged = useNoteMovesChanged();
   const id = useId();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [step, setStep] = useState(0);
-  const [choices, setChoices] = useState<WrapUpChoices>({});
+  const [choices, setChoices] = useState<WrapUpChoices>(initialChoices);
+  const choose = (next: WrapUpChoices) => {
+    setChoices(next);
+    onChoices(next);
+  };
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
@@ -80,6 +92,7 @@ export function StartMonthPage({ client, onNavigate = () => {} }: StartMonthPage
     try {
       await client.startMonth.mutate(wrapUpInput(data, choices));
       setStarted(true);
+      onChoices({});
       noteMovesChanged();
     } catch (error) {
       setProblem(apiErrorMessage(error));
@@ -102,7 +115,7 @@ export function StartMonthPage({ client, onNavigate = () => {} }: StartMonthPage
       ) : started ? (
         <section className="card">
           <p role="status">{`${to} has started. ${from} is closed.`}</p>
-          <button type="button" className="button" onClick={() => onNavigate('bills')}>
+          <button type="button" className="button" onClick={() => onNavigate('bills', data.to)}>
             {`Go to ${to}’s bills`}
           </button>
         </section>
@@ -129,7 +142,7 @@ export function StartMonthPage({ client, onNavigate = () => {} }: StartMonthPage
           </ol>
           {/* Kept on the other steps, so an open paycheck form is not lost. */}
           <div hidden={step !== 0}>
-            <WrapUp data={data} choices={choices} onChoices={setChoices} onNavigate={onNavigate} />
+            <WrapUp data={data} choices={choices} onChoices={choose} onNavigate={onNavigate} />
           </div>
           {step === 1 && <CarryOver data={data} />}
           {step === 2 && (

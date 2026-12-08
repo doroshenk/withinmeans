@@ -154,6 +154,12 @@ screen opens the wizard again; choose a step in its list.
 Until starting a month lands (`v0.4.0`), nothing is carried from one month into the next: each
 month's carry-in is $0 on the site.
 
+## Releasing v0.4.0 (dashboard, accounts and months)
+
+**Open {month}** is gone: from `v0.4.0` use **Start {month}**, offered on the Dashboard and Bills from
+the Monday the new month begins. A month opened early with the old button is still wrapped up this
+way, and gets its carry-over then. This includes migration `0019`, which only adds a column.
+
 ## The side-by-side month
 
 Run the site and your Google Sheet together for one full calendar month, starting with the first

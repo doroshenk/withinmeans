@@ -39,17 +39,30 @@ async function wrapUpBills(
   chosen: Choices['bills'],
   at: Date,
 ): Promise<void> {
-  const waiting = await trx
+  const listed = await trx
     .selectFrom('bills')
-    .select(['id', 'estimate_cents', 'actual_cents'])
+    .select('id')
     .where('household_id', '=', ctx.householdId)
     .where('ym', '=', from)
     .where('paid_at', 'is', null)
-    .forUpdate()
     .execute();
+  const waiting = [];
+  for (const { id } of listed) {
+    // Aurora DSQL locks rows only by their key, so one at a time, and read again once locked.
+    const bill = await trx
+      .selectFrom('bills')
+      .select(['id', 'estimate_cents', 'actual_cents', 'paid_at'])
+      .where('household_id', '=', ctx.householdId)
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
+    if (bill?.paid_at === null) waiting.push(bill);
+  }
   assertWaiting(chosen, waiting);
   for (const bill of waiting) {
-    const choice = chosen.find((c) => c.id === bill.id)?.choice ?? 'move';
+    const amount = bill.actual_cents ?? bill.estimate_cents;
+    // A bill that came to $0 has nothing owed to move.
+    const choice = chosen.find((c) => c.id === bill.id)?.choice ?? (amount === 0 ? 'paid' : 'move');
     if (choice === 'drop') {
       await trx
         .deleteFrom('bills')
@@ -58,11 +71,11 @@ async function wrapUpBills(
         .execute();
       continue;
     }
-    const amount = bill.actual_cents ?? bill.estimate_cents;
     await trx
       .updateTable('bills')
       .set(
-        choice === 'paid'
+        // Moving a $0 bill would make a one-time bill that can't be edited.
+        choice === 'paid' || amount === 0
           ? { actual_cents: amount, paid_at: at }
           : // Moved, it is a bill of its own: the new month has its own recurring one.
             {
@@ -88,16 +101,27 @@ async function wrapUpPaychecks(
   chosen: Choices['paychecks'],
   at: Date,
 ): Promise<void> {
-  const waiting = await trx
+  const listed = await trx
     .selectFrom('paychecks')
-    .select(['id', 'schedule_id'])
+    .select('id')
     .where('household_id', '=', ctx.householdId)
     .where('expected_date', '>=', monthStart(from))
     .where('expected_date', '<=', monthEnd(from))
     .where('received_cents', 'is', null)
     .orderBy('expected_date')
-    .forUpdate()
     .execute();
+  const waiting = [];
+  for (const { id } of listed) {
+    // Locked one at a time by key, like the bills.
+    const pay = await trx
+      .selectFrom('paychecks')
+      .selectAll()
+      .where('household_id', '=', ctx.householdId)
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
+    if (pay?.received_cents === null) waiting.push(pay);
+  }
   assertWaiting(chosen, waiting);
   for (const pay of waiting) {
     const made = chosen.find((c) => c.id === pay.id);
@@ -125,6 +149,8 @@ async function wrapUpPaychecks(
         .where('schedule_id', '=', pay.schedule_id)
         .execute();
       values = {
+        // Moved again, it still remembers its first payday.
+        moved_from: pay.moved_from ?? pay.expected_date,
         expected_date: movedPaycheckDate(
           to,
           taken.map((p) => p.expected_date),
@@ -160,13 +186,23 @@ export async function startMonth(
   return inTransaction(db, async (trx) => {
     await lockHouseholdMonths(trx, ctx);
     // Locked, so that nothing changes in the month while it is wrapped up.
-    const started = await trx
+    const listed = await trx
       .selectFrom('months')
       .select(['ym', 'status'])
       .where('household_id', '=', ctx.householdId)
-      .forUpdate()
       .execute();
-    const start = monthToStart(started, input.today);
+    const offered = monthToStart(listed, input.today);
+    // Aurora DSQL locks rows only by their key: the month to close, then read again.
+    const locked =
+      offered &&
+      (await trx
+        .selectFrom('months')
+        .select('status')
+        .where('household_id', '=', ctx.householdId)
+        .where('ym', '=', offered.from)
+        .forUpdate()
+        .executeTakeFirst());
+    const start = locked?.status === 'open' ? offered : null;
     if (start === null || start.from !== input.from) {
       // A bill named from another household looks the same as one that is not there.
       assertWaiting([...input.bills, ...input.paychecks], []);
