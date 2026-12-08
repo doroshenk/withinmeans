@@ -389,6 +389,8 @@ Design: `YearEnd.dc.html`
   - Money out: recurring estimates + the average one-time bills and card payments of the last 3 months.
   - Investment income: each type's average of the last 3 months.
   - A past month that was never started counts for nothing.
+  - "The last 3 months" are finished months; the month still running is used only when there is no other.
+- **Comparing with the year before** uses only the months both years have, and says which ("vs November–December 2026").
   - Projected months show as dashed bars, marked "projected".
 - **Sections:**
   - **Verdict:** months within means (any month that isn't Over) out of 12, the share of money in that was spent, and how much more or less was kept than the previous year.

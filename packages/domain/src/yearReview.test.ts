@@ -266,6 +266,7 @@ describe('P5-01 highlights', () => {
       name: 'March',
       keptCents: -92_300,
       note: 'Roof repair ($1,850 one-time bill) — the only month you spent more than came in.',
+      bill: 'Roof repair ($1,850 one-time bill)',
     });
     expect([highlights.investment.growthPct, highlights.investment.previousCents]).toEqual([
       61, 1_357_000,

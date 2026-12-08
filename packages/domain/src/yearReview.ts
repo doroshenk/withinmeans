@@ -81,8 +81,11 @@ export interface YearReviewData {
   recurring: RecurringBillTemplate[];
   schedules: PayScheduleTemplate[];
   balances: ReviewBalanceInput[];
-  /** Unpaid card balances at the start and end of the year; null with no cards. */
-  cardsOwed: { startCents: Cents; endCents: Cents } | null;
+  /**
+   * Unpaid card balances at the start and end of the year; null with no cards. The start is null
+   * when January's was never entered.
+   */
+  cardsOwed: { startCents: Cents | null; endCents: Cents } | null;
 }
 
 /** A difference from the year before. */
@@ -138,6 +141,11 @@ export interface YearReview {
   previewText: string | null;
   /** True when no month of the year has started. */
   empty: boolean;
+  /**
+   * What the changes are against: "2025", or only the months both years have
+   * ("November–December 2025"). Null with nothing to compare with.
+   */
+  comparedWith: string | null;
   /** The months that count: started ones, then projected ones. */
   months: ReviewMonthRow[];
   verdict: {
@@ -168,11 +176,15 @@ export interface YearReview {
       name: string;
       keptCents: Cents;
       note: string | null;
+      /** The month's largest one-time bill, in words. */
+      bill: string | null;
     } | null;
     investment: {
       growthPct: number | null;
       cents: Cents;
+      /** The year before's, and this year's, over the months compared. */
       previousCents: Cents | null;
+      comparedCents: Cents | null;
       coversPct: number | null;
     };
     category: { name: string; increaseCents: Cents } | null;
@@ -191,9 +203,12 @@ export interface YearReview {
   spending: { totalCents: Cents; rows: CategoryLine[] };
   balances: {
     rows: (ReviewBalanceInput & { changeCents: Cents | null })[];
-    owed: { startCents: Cents; endCents: Cents; lessCents: Cents } | null;
-    /** Over the accounts with both balances, less what is owed. */
-    overall: { startCents: Cents; endCents: Cents; changeCents: Cents };
+    owed: { startCents: Cents | null; endCents: Cents; lessCents: Cents | null } | null;
+    /**
+     * Over the accounts with both balances, less what is owed where that is known at both ends.
+     * Null with no such account.
+     */
+    overall: { startCents: Cents; endCents: Cents; changeCents: Cents } | null;
   };
   nextYear: {
     nextBill: { name: string; neededCents: Cents } | null;
@@ -211,6 +226,8 @@ interface Counted {
   /** Investment income moved to checking. */
   movedCents: Cents;
   income: Record<IncomeType, Cents>;
+  /** What the month's money moves are split from (§5.3), week by week; never negative. */
+  movable: Record<IncomeType, Cents>[];
 }
 
 const PROJECTED_NOTE = 'Projected from your expected paychecks, recurring bills and last 3 months.';
@@ -229,13 +246,15 @@ function pct(part: Cents, base: Cents): number | null {
 
 function storedMonth(data: YearReviewData, month: ReviewMonthInput): Counted {
   const { ym, bills, paychecks, otherIncome, cards, checkingMovedCents } = month;
+  const income = investmentIncome(ym, { trades: data.trades, dividends: data.payments });
   return {
     ym,
     projected: false,
     bills,
     cashflow: { bills, paychecks, otherIncome, cards, checkingMovedCents },
     movedCents: checkingMovedCents,
-    income: investmentIncome(ym, { trades: data.trades, dividends: data.payments }).totals,
+    income: income.totals,
+    movable: Object.values(income.weeks).map((week) => week.movable),
   };
 }
 
@@ -296,6 +315,13 @@ function projectedMonth(data: YearReviewData, ym: YearMonth, recent: Counted[]):
       weekly: average((m) => m.income.weekly),
       monthly: average((m) => m.income.monthly),
     },
+    movable: [
+      {
+        options: average((m) => sumCents(m.movable.map((week) => week.options))),
+        weekly: average((m) => sumCents(m.movable.map((week) => week.weekly))),
+        monthly: average((m) => sumCents(m.movable.map((week) => week.monthly))),
+      },
+    ],
   };
 }
 
@@ -310,16 +336,19 @@ function countedMonths(data: YearReviewData): Counted[] {
   const thisMonth = monthOfDate(data.today);
   return data.months.flatMap((month) => {
     if (isStarted(month)) return [storedMonth(data, month)];
-    const recent = history.filter((m) => m.ym < month.ym).slice(-PROJECTION_MONTHS);
+    const before = history.filter((m) => m.ym < month.ym);
+    // A month still running is only partly there, so it is averaged only when it is all there is.
+    const finished = before.filter((m) => m.ym < thisMonth);
+    const recent = (finished.length > 0 ? finished : before).slice(-PROJECTION_MONTHS);
     if (month.ym < thisMonth || recent.length === 0) return [];
     return [projectedMonth(data, month.ym, recent)];
   });
 }
 
-/** Spec §5.4: where a month's investment income goes, by the splits saved for it. */
-function bucketsOf(data: YearReviewData, month: Counted): BucketAmounts | null {
+/** Spec §5.4: where a month's investment income goes, week by week, by the splits saved for it. */
+function bucketsOf(data: YearReviewData, month: Counted): BucketAmounts[] {
   const splits = splitSetFor(data.settings, month.ym);
-  return splits === undefined ? null : newMoney(month.income, splits);
+  return splits === undefined ? [] : month.movable.map((week) => newMoney(week, splits));
 }
 
 const incomeCents = (month: Counted) => sumCents(INCOME_TYPES.map((type) => month.income[type]));
@@ -339,11 +368,6 @@ const changeFrom = (cents: Cents, before: Cents): Change => {
   const changeCents = subCents(cents, before);
   return { cents: changeCents, pct: pct(changeCents, before) };
 };
-
-const compared = (cents: Cents, before: Cents | null): Compared => ({
-  cents,
-  change: before === null ? null : changeFrom(cents, before),
-});
 
 /** "Roof repair ($1,850 one-time bill)": the month's largest one-time bill. */
 function biggestOneTime(bills: readonly ReviewBill[]): string | null {
@@ -391,15 +415,18 @@ function verdictText(input: {
   months: Counted[];
   spent: number | null;
   keptChange: Change | null;
-  previousYear: number;
+  comparedWith: string | null;
   buckets: BucketAmounts;
 }): string {
-  const { months, spent, keptChange, previousYear, buckets } = input;
+  const { months, spent, keptChange, comparedWith, buckets } = input;
   const sentences: string[] = [];
-  const over = months.filter((m) => status(m.cashflow) === 'over');
+  const isOver = (m: Counted) => status(m.cashflow) === 'over';
+  const over = months.filter((m) => !m.projected && isOver(m));
+  const toGoOver = months.filter((m) => m.projected && isOver(m)).map((m) => monthName(m.ym));
   const [first] = over;
   if (spent !== null) {
-    let tail = ', and no month went over';
+    let tail =
+      toGoOver.length > 0 ? ', and no month has gone over yet' : ', and no month went over';
     if (over.length === 1 && first !== undefined) {
       const bill = biggestOneTime(first.bills);
       tail = `, and the one month over was ${monthName(first.ym)}${bill === null ? '' : ` — ${bill}`}`;
@@ -408,9 +435,11 @@ function verdictText(input: {
     }
     sentences.push(`You spent ${spent}% of your spending money${tail}.`);
   }
+  if (toGoOver.length === 1) sentences.push(`${toGoOver.join('')} is projected to go over.`);
+  if (toGoOver.length > 1) sentences.push(`${listed(toGoOver)} are projected to go over.`);
   if (keptChange !== null) {
     const how = keptChange.cents < 0 ? 'less' : 'more';
-    sentences.push(`You kept ${whole(size(keptChange.cents))} ${how} than in ${previousYear}.`);
+    sentences.push(`You kept ${whole(size(keptChange.cents))} ${how} than in ${comparedWith}.`);
   }
   const reinvested = sumCents([buckets.reinvest_weekly, buckets.reinvest_monthly]);
   if (buckets.savings > 0 || reinvested > 0) {
@@ -437,6 +466,22 @@ function previewTextOf(year: number, months: Counted[]): string {
   return `Preview · ${parts.join(', ')} · final on January 1, ${year + 1}`;
 }
 
+const monthNumber = (month: Counted) => month.ym.slice(5);
+
+/**
+ * The months both years have, so that a year begun partway is not compared with a whole one. The
+ * label says which when it is not every month counted.
+ */
+function likeForLike(year: number, months: Counted[], previous: Counted[]) {
+  const earlier = new Set(previous.map(monthNumber));
+  const now = months.filter((m) => earlier.has(monthNumber(m)));
+  const both = new Set(now.map(monthNumber));
+  const before = previous.filter((m) => both.has(monthNumber(m)));
+  if (now.length === 0) return { now, before, label: null };
+  const label = now.length === months.length ? String(year - 1) : `${span(before)} ${year - 1}`;
+  return { now, before, label };
+}
+
 /** Recurring bills by category, one-time bills together, and the card payments. */
 function spendingByLine(months: Counted[]): Map<string, Cents> {
   const lines = new Map<string, Cents>();
@@ -454,10 +499,13 @@ function spendingByLine(months: Counted[]): Map<string, Cents> {
 function spendingOf(
   data: YearReviewData,
   months: Counted[],
-  previous: Counted[],
+  compare: { now: Counted[]; before: Counted[] },
 ): YearReview['spending'] {
   const now = spendingByLine(months);
-  const before = spendingByLine(previous);
+  const matched = spendingByLine(compare.now);
+  const before = spendingByLine(compare.before);
+  // A line spent last year and not this one still shows, at nothing.
+  for (const key of before.keys()) if (!now.has(key)) now.set(key, 0);
   const totalCents = sumCents([...now.values()]);
   const largest = Math.max(0, ...now.values());
   const nameOf = (key: string) => {
@@ -472,7 +520,8 @@ function spendingOf(
     cents,
     sharePct: pct(cents, totalCents),
     barPct: pct(cents, largest) ?? 0,
-    change: previous.length === 0 ? null : changeFrom(cents, before.get(key) ?? 0),
+    change:
+      compare.now.length === 0 ? null : changeFrom(matched.get(key) ?? 0, before.get(key) ?? 0),
   }));
   rows.sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
   return { totalCents, rows };
@@ -528,12 +577,25 @@ function balancesOf(data: YearReviewData): YearReview['balances'] {
       ? []
       : [{ startCents: b.startCents, endCents: b.endCents }],
   );
-  const startCents = subCents(sumCents(known.map((k) => k.startCents)), owed?.startCents ?? 0);
-  const endCents = subCents(sumCents(known.map((k) => k.endCents)), owed?.endCents ?? 0);
+  const debt =
+    owed === null || owed.startCents === null
+      ? null
+      : { startCents: owed.startCents, endCents: owed.endCents };
+  const startCents = subCents(sumCents(known.map((k) => k.startCents)), debt?.startCents ?? 0);
+  const endCents = subCents(sumCents(known.map((k) => k.endCents)), debt?.endCents ?? 0);
   return {
     rows,
-    owed: owed === null ? null : { ...owed, lessCents: subCents(owed.startCents, owed.endCents) },
-    overall: { startCents, endCents, changeCents: subCents(endCents, startCents) },
+    owed:
+      owed === null
+        ? null
+        : {
+            ...owed,
+            lessCents: owed.startCents === null ? null : subCents(owed.startCents, owed.endCents),
+          },
+    overall:
+      known.length === 0
+        ? null
+        : { startCents, endCents, changeCents: subCents(endCents, startCents) },
   };
 }
 
@@ -543,7 +605,13 @@ export function yearReview(data: YearReviewData): YearReview {
   const actual = months.filter((m) => !m.projected);
   const previous = data.previousMonths.filter(isStarted).map((m) => storedMonth(data, m));
   const totals = totalsOf(months);
-  const before = previous.length === 0 ? null : totalsOf(previous);
+  const compare = likeForLike(data.year, months, previous);
+  const before = compare.label === null ? null : totalsOf(compare.before);
+  const matched = totalsOf(compare.now);
+  const against = (pick: (t: ReturnType<typeof totalsOf>) => Cents): Compared => ({
+    cents: pick(totals),
+    change: before === null ? null : changeFrom(pick(matched), pick(before)),
+  });
 
   const best = bestOf(actual);
   const bestYm = best?.ym ?? null;
@@ -561,7 +629,7 @@ export function yearReview(data: YearReviewData): YearReview {
     note: noteOf(m, overCount, bestYm),
   }));
 
-  const bucketMonths = months.flatMap((m) => bucketsOf(data, m) ?? []);
+  const bucketMonths = months.flatMap((m) => bucketsOf(data, m));
   const bucket = (name: Bucket) => sumCents(bucketMonths.map((added) => added[name]));
   const buckets: BucketAmounts = {
     savings: bucket('savings'),
@@ -571,21 +639,23 @@ export function yearReview(data: YearReviewData): YearReview {
   };
   const allBuckets = sumCents(BUCKETS.map((name) => buckets[name]));
 
-  const keptTotal = compared(totals.keptCents, before?.keptCents ?? null);
+  const keptTotal = against((t) => t.keptCents);
   const spent = pct(totals.moneyOutCents, totals.moneyInCents);
   const withinCount = rows.filter((r) => r.status !== 'over').length;
-  const spending = spendingOf(data, months, previous);
+  const spending = spendingOf(data, months, compare);
 
   const first = actual[0];
   const latest = actual[actual.length - 1];
   const latestCovered = latest === undefined ? null : coveredOf(latest);
-  // With a year before, against it; otherwise from the first month to the latest.
+  // With a year before, against it; otherwise between the first and last finished months.
+  const finished = actual.filter((m) => m.ym < monthOfDate(data.today));
+  const [from, to] = [finished[0], finished[finished.length - 1]];
   const growthPct =
     before !== null
-      ? pct(subCents(totals.investmentCents, before.investmentCents), before.investmentCents)
-      : first === undefined || latest === undefined
+      ? pct(subCents(matched.investmentCents, before.investmentCents), before.investmentCents)
+      : from === undefined || to === undefined
         ? null
-        : pct(subCents(incomeCents(latest), incomeCents(first)), incomeCents(first));
+        : pct(subCents(incomeCents(to), incomeCents(from)), incomeCents(from));
 
   const movedCents = sumCents(months.map((m) => m.movedCents));
   const allOneTime = sumCents(months.map((m) => oneTimeCents(m.bills)));
@@ -601,25 +671,26 @@ export function yearReview(data: YearReviewData): YearReview {
     preview,
     previewText: preview ? previewTextOf(data.year, months) : null,
     empty: actual.length === 0,
+    comparedWith: compare.label,
     months: rows,
     verdict: {
       withinCount,
       monthCount: rows.length,
-      headline: `You lived within your means ${withinCount} of ${rows.length} months.`,
+      headline: `You lived within your means ${withinCount} of ${rows.length} ${rows.length === 1 ? 'month' : 'months'}.`,
       text: verdictText({
-        months: actual,
+        months,
         spent,
         keptChange: keptTotal.change,
-        previousYear: data.year - 1,
+        comparedWith: compare.label,
         buckets,
       }),
       keptCents: totals.keptCents,
       keptPct: pct(totals.keptCents, totals.moneyInCents),
     },
     totals: {
-      moneyIn: compared(totals.moneyInCents, before?.moneyInCents ?? null),
-      moneyOut: compared(totals.moneyOutCents, before?.moneyOutCents ?? null),
-      investment: compared(totals.investmentCents, before?.investmentCents ?? null),
+      moneyIn: against((t) => t.moneyInCents),
+      moneyOut: against((t) => t.moneyOutCents),
+      investment: against((t) => t.investmentCents),
       kept: keptTotal,
       paychecksAndOtherCents: sumCents(
         months.flatMap((m) => [
@@ -646,11 +717,13 @@ export function yearReview(data: YearReviewData): YearReview {
               name: monthName(toughest.ym),
               keptCents: kept(toughest.cashflow),
               note: noteOf(toughest, overCount, bestYm),
+              bill: biggestOneTime(toughest.bills),
             },
       investment: {
         growthPct,
         cents: totals.investmentCents,
         previousCents: before?.investmentCents ?? null,
+        comparedCents: before === null ? null : matched.investmentCents,
         coversPct: latestCovered?.pct ?? null,
       },
       category: biggestIncrease(spending.rows),
@@ -658,14 +731,11 @@ export function yearReview(data: YearReviewData): YearReview {
     investment: {
       totalCents: totals.investmentCents,
       byType: INCOME_TYPES.map((type) => {
-        const cents = sumCents(months.map((m) => m.income[type]));
+        const sum = (of: Counted[]) => sumCents(of.map((m) => m.income[type]));
         return {
           type,
-          cents,
-          change:
-            previous.length === 0
-              ? null
-              : changeFrom(cents, sumCents(previous.map((m) => m.income[type]))),
+          cents: sum(months),
+          change: before === null ? null : changeFrom(sum(compare.now), sum(compare.before)),
         };
       }),
       byBucket: BUCKETS.map((name) => ({
@@ -693,8 +763,8 @@ export function yearReview(data: YearReviewData): YearReview {
       overEstimate: overEstimate(actual),
       oneTime: {
         totalCents: allOneTime,
-        // Spread over a whole year, whatever part of it counted.
-        monthlyCents: proportionOf(allOneTime, 1, 12),
+        // Over the months counted: a year begun partway is not spread over twelve.
+        monthlyCents: monthly(allOneTime),
       },
     },
   };
