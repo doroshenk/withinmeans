@@ -35,7 +35,6 @@ export function PhoneMoneyMoves({
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
-  const act = useAct(reload);
   const card = moveWeekCards(data).find((c) => c.week === week.week);
   if (card === undefined) return null;
 
@@ -66,7 +65,6 @@ export function PhoneMoneyMoves({
           {`${week.doneCount} of 4 done · ${formatMoney(card.moves.totals.movedCents)} moved`}
         </p>
       </section>
-      <Messages problem={act.problem} notice={act.notice} />
       <ul className="move-cards">
         {BUCKETS.map((bucket) => (
           <MoveCard
@@ -76,7 +74,7 @@ export function PhoneMoneyMoves({
             holdings={data.holdings}
             client={client}
             changeable={changeable}
-            act={act}
+            reload={reload}
           />
         ))}
       </ul>
@@ -90,15 +88,17 @@ function MoveCard({
   holdings,
   client,
   changeable,
-  act,
+  reload,
 }: {
   at: MoveKeyInput;
   row: BucketMove;
   holdings: HoldingItem[];
   client: IncomeClient;
   changeable: boolean;
-  act: Act;
+  reload: () => Promise<void>;
 }) {
+  // Each card has its own, so what goes wrong is said where the thumb is.
+  const act = useAct(reload);
   const { bucket } = at;
   const label = BUCKET_LABELS[bucket];
   const where = `${label}, week ${at.week}`;
@@ -165,6 +165,7 @@ function MoveCard({
           </p>
         )}
         {changeable && something && <DifferentAmount at={at} row={row} client={client} act={act} />}
+        <Messages problem={act.problem} notice={act.notice} />
       </div>
     </li>
   );

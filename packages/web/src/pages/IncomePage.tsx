@@ -162,6 +162,8 @@ export function IncomePage({
 
   /** This week's moves; only the current month has any. */
   const week = movesCard(data);
+  // Asked for with nothing to show: forgotten, so a later change doesn't jump to it.
+  if (movesScreen && week.kind !== 'ready') setMovesScreen(false);
 
   if (movesScreen && week.kind === 'ready') {
     return (
