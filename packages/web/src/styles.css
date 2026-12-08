@@ -4658,6 +4658,20 @@ button.category-swatch {
   gap: 12px;
 }
 
+.review-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-download svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .review h3 {
   margin: 0 0 8px;
   font-size: 15px;

@@ -28,3 +28,8 @@ VITE_USER_POOL_CLIENT_ID=xxxxxxxxxxxxxxxxxxxxxxxxxx
 - Sign-up in the browser is a stub on purpose: Cognito `SignUp` would reveal which emails have
   accounts. P1-05 routes it through the API.
 - The API verifies the Cognito **access** token, so that is what `trpc.ts` sends.
+- The Year in review PDF is built in the browser (ADR 0012). `pages/yearReview/pdfContent.ts` says
+  what is in it and `pdfDocument.tsx` lays it out. The fonts are the `.woff` files, which have no
+  `→`.
+- `harness/` is a page that shows the Year in review on fixed data, with no sign-in. Only
+  `pnpm e2e:local` builds it (into `dist-harness/`); it is not part of the site.

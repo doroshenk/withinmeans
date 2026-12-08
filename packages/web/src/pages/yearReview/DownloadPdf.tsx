@@ -21,10 +21,13 @@ export function DownloadPdf({ data, disabled }: { data: YearReviewPageData; disa
     <>
       <button
         type="button"
-        className="button button-quiet"
+        className="button button-quiet review-download"
         disabled={disabled || state === 'building'}
         onClick={() => void download()}
       >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />
+        </svg>
         {state === 'building' ? 'Preparing PDF…' : 'Download PDF'}
       </button>
       {state === 'failed' && <p role="alert">{GENERIC_ERROR}</p>}

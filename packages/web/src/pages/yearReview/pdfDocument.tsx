@@ -35,7 +35,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   heading: { fontFamily: SERIF, fontWeight: 600, fontSize: 13, marginBottom: 6 },
-  text: { marginBottom: 6, lineHeight: 1.4 },
+  // A line height is worked out from the size set beside it, not the page's.
+  text: { marginBottom: 6, fontSize: 9, lineHeight: 1.4 },
   help: { color: tokens.muted },
   figures: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 },
   figure: {
@@ -207,10 +208,14 @@ function Block({ block }: { block: PdfBlock }) {
   }
 }
 
+/** More rows than this and a section may run over onto the next page. */
+const ROWS_ON_ONE_PAGE = 10;
+
 function Section({ section }: { section: PdfSection }) {
+  const rows = section.blocks.reduce((n, b) => n + (b.kind === 'table' ? b.rows.length : 0), 0);
   return (
-    <View style={styles.section}>
-      {/* A heading is not left alone at the foot of a page. */}
+    // A short section moves to the next page whole.
+    <View style={styles.section} wrap={rows > ROWS_ON_ONE_PAGE}>
       <Text style={styles.heading} minPresenceAhead={80}>
         {section.title}
       </Text>
