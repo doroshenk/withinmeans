@@ -10,7 +10,11 @@ export default mergeConfig(
     build: {
       outDir: fileURLToPath(new URL('../dist-harness', import.meta.url)),
       emptyOutDir: true,
-      rollupOptions: { input: fileURLToPath(new URL('year-review.html', import.meta.url)) },
+      rollupOptions: {
+        input: ['year-review.html', 'home.html'].map((page) =>
+          fileURLToPath(new URL(page, import.meta.url)),
+        ),
+      },
     },
     preview: { port: 5180, strictPort: true },
   }),

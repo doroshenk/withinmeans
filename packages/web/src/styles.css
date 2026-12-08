@@ -4397,6 +4397,149 @@ button.category-swatch {
   }
 }
 
+/* The phone Home (design/Phone.png). */
+.home-head p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.hello .home-head h1 {
+  margin: 0;
+  font-size: 30px;
+}
+
+/* The shell already pads the page on a phone. */
+@media (max-width: 767px) {
+  .shell-main .hello {
+    padding: 0;
+  }
+
+  .dashboard .forecast-line a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 44px;
+    color: var(--color-primary);
+  }
+}
+
+.home-verdict {
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.home-verdict p,
+.home-verdict h2 {
+  margin: 0;
+}
+
+.home-verdict-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-primary-soft);
+}
+
+.home-verdict h2 {
+  margin-top: 10px;
+  font-family: var(--font-body);
+  font-size: 21px;
+  line-height: 1.3;
+}
+
+.home-bar {
+  height: 10px;
+  margin-top: 14px;
+  border-radius: 5px;
+  background: rgb(255 253 248 / 22%);
+  overflow: hidden;
+}
+
+.home-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #f2b155;
+}
+
+.home-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.home-figures dt {
+  font-size: 13px;
+  color: var(--color-primary-soft);
+}
+
+.home-figures dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rows sit on the page, edge to edge with the cards above (`.week` is boxed elsewhere). */
+.week.week-phone {
+  padding: 0;
+  background: none;
+}
+
+.week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.week-head h2 {
+  margin: 0;
+}
+
+.week-phone .week-row {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  background: var(--color-surface);
+}
+
+.week-phone .week-overdue {
+  background: var(--color-warning-bg);
+}
+
+.week-phone .week-badge {
+  width: 40px;
+  height: 40px;
+}
+
+.week-side {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.week-side .button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.week-phone .week-badge-bill,
+.week-phone .week-badge-card {
+  background: rgb(201 97 14 / 12%);
+}
+
+.week-phone .week-badge-paycheck {
+  background: var(--color-primary-soft);
+}
+
+.week-phone .week-badge-moves {
+  background: var(--color-warning-bg-strong);
+}
+
 /* A card's usual statement day (Bills). */
 .card-statement-day {
   display: flex;

@@ -328,3 +328,37 @@ export function dashboardMonth(data: DashboardData, ym: YearMonth): DashboardMon
     plannedCheckingCents: live ? plannedCheckingCents(income, splitSetFor(data.settings, ym)) : 0,
   };
 }
+
+/** Spec §6.15: the phone Home's card on one month. */
+export interface PhoneVerdict {
+  /** "November so far" */
+  label: string;
+  headline: string;
+  /** How full the spent bar is, 0 to 100; null for a month not started, which shows no figures. */
+  barPct: number | null;
+}
+
+const PHONE_STATUS_WORDS: Record<CashflowStatus, string> = {
+  within: 'On track',
+  tight: 'Tight',
+  over: 'Over',
+};
+
+export function phoneVerdict(month: DashboardMonthView): PhoneVerdict {
+  const { name, spentPct } = month;
+  if (month.status === 'not-started') {
+    return { label: name, headline: `${name} isn’t started yet`, barPct: null };
+  }
+  const label = `${name} so far`;
+  if (spentPct === null) {
+    return month.moneyOutCents > 0
+      ? { label, headline: 'Over — money is going out and none has come in', barPct: 100 }
+      : { label, headline: 'Nothing has come in yet', barPct: 0 };
+  }
+  const words = PHONE_STATUS_WORDS[statusOfPct(spentPct)];
+  return {
+    label,
+    headline: `${words} — ${spentPct}% of your spending money is spent`,
+    barPct: Math.min(spentPct, 100),
+  };
+}

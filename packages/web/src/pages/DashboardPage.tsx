@@ -8,8 +8,11 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GENERIC_ERROR } from '../auth/errors';
 import type { Route } from '../shell/Shell';
+import { PHONE_QUERY, useMediaQuery } from '../shell/useMediaQuery';
 import { MoneyChart, TypeChart, WhereItWent } from './dashboard/Charts';
+import { ForecastLine } from './dashboard/ForecastLine';
 import { MonthView } from './dashboard/MonthView';
+import { MonthVerdictCard, PhoneGreeting } from './dashboard/PhoneHome';
 import { CoveredCard, MonthTable } from './dashboard/Tables';
 import { ThisWeek } from './dashboard/ThisWeek';
 import type { DashboardClient, WeekData } from './dashboard/types';
@@ -18,6 +21,8 @@ import { StartBanner } from './startMonth/StartBanner';
 
 export interface DashboardPageProps {
   client: DashboardClient;
+  /** The member's name, for the phone Home's greeting. */
+  name?: string | undefined;
   /** A link asked for another page. */
   onNavigate?: (route: Route) => void;
 }
@@ -27,8 +32,10 @@ type Load =
   | { kind: 'error' }
   | { kind: 'ready'; data: DashboardData; pending: boolean };
 
-/** Spec §6.1: the year at a glance. */
-export function DashboardPage({ client, onNavigate = () => {} }: DashboardPageProps) {
+/** Spec §6.1: the year at a glance; on a phone, the §6.15 Home with the year behind a button. */
+export function DashboardPage({ client, name, onNavigate = () => {} }: DashboardPageProps) {
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [wholeYear, setWholeYear] = useState(false);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [selected, setSelected] = useState<string | null>(null);
   /** Undefined while loading; null when it could not be loaded. */
@@ -102,43 +109,73 @@ export function DashboardPage({ client, onNavigate = () => {} }: DashboardPagePr
   if (load.kind === 'error' || data === undefined || year === undefined) {
     return <p role="alert">{GENERIC_ERROR}</p>;
   }
+  const todayYm = monthOfDate(data.today);
+  const current = Number(todayYm.slice(0, 4));
+  const empty = year.empty || month === undefined;
+  const thisYear = data.year === current;
+  /** The phone Home, which is only ever about this year. */
+  const home = phone && thisYear;
+  const showYear = !home || wholeYear;
+  const thisWeek = thisYear && week !== undefined && (
+    <ThisWeek
+      week={week}
+      forecast={forecast}
+      client={client}
+      onNavigate={onNavigate}
+      reload={reload}
+      phone={phone}
+    />
+  );
   return (
     <div className="dashboard" aria-busy={load.kind === 'ready' && load.pending}>
       <StartBanner toStart={data.toStart} onStart={() => onNavigate('start-month')} />
-      <YearHeader
-        year={data.year}
-        current={Number(monthOfDate(data.today).slice(0, 4))}
-        onYear={fetchYear}
-        onReview={() => onNavigate('year-in-review')}
-      />
-      {year.empty || month === undefined ? (
-        <section className="card" aria-label="Nothing started">
-          <h2>{`${data.year} hasn’t started yet.`}</h2>
-          <p className="help">
-            Months appear here once you start them. Switch back to a year with months to see it.
-          </p>
-        </section>
-      ) : (
+      {phone && <PhoneGreeting today={data.today} name={name} />}
+      {home && (
         <>
-          <VerdictBanner year={year} />
-          {week !== undefined && data.year === Number(monthOfDate(data.today).slice(0, 4)) && (
-            <ThisWeek
-              week={week}
-              forecast={forecast}
-              client={client}
-              onNavigate={onNavigate}
-              reload={reload}
-            />
+          <MonthVerdictCard month={dashboardMonth(data, todayYm)} />
+          {forecast != null && <ForecastLine data={forecast} onNavigate={onNavigate} />}
+          {thisWeek}
+          <button
+            type="button"
+            className="button button-quiet"
+            aria-expanded={wholeYear}
+            onClick={() => setWholeYear((shown) => !shown)}
+          >
+            {wholeYear ? 'Hide the whole year' : 'See the whole year'}
+          </button>
+        </>
+      )}
+      {showYear && (
+        <>
+          <YearHeader
+            year={data.year}
+            current={current}
+            onYear={fetchYear}
+            onReview={() => onNavigate('year-in-review')}
+            sub={phone}
+          />
+          {empty ? (
+            <section className="card" aria-label="Nothing started">
+              <h2>{`${data.year} hasn’t started yet.`}</h2>
+              <p className="help">
+                Months appear here once you start them. Switch back to a year with months to see it.
+              </p>
+            </section>
+          ) : (
+            <>
+              <VerdictBanner year={year} />
+              {!phone && thisWeek}
+              <YearTiles year={year} />
+              <MonthView year={year} month={month} onSelect={setSelected} />
+              <MoneyChart year={year} selected={selected} onSelect={setSelected} />
+              <CoveredCard month={month} covered={month.covered} year={year} />
+              <div className="dash-pair">
+                <TypeChart year={year} />
+                <WhereItWent year={year} />
+              </div>
+              <MonthTable year={year} />
+            </>
           )}
-          <YearTiles year={year} />
-          <MonthView year={year} month={month} onSelect={setSelected} />
-          <MoneyChart year={year} selected={selected} onSelect={setSelected} />
-          <CoveredCard month={month} covered={month.covered} year={year} />
-          <div className="dash-pair">
-            <TypeChart year={year} />
-            <WhereItWent year={year} />
-          </div>
-          <MonthTable year={year} />
         </>
       )}
     </div>

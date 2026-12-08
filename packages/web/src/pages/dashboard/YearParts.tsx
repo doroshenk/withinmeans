@@ -8,6 +8,7 @@ export function YearHeader({
   current,
   onYear,
   onReview,
+  sub = false,
 }: {
   /** The year shown. */
   year: number;
@@ -15,10 +16,13 @@ export function YearHeader({
   current: number;
   onYear: (year: number) => void;
   onReview: () => void;
+  /** Under another page heading (the phone Home), so not the page's own. */
+  sub?: boolean;
 }) {
+  const Title = sub ? 'h2' : 'h1';
   return (
     <header className="page-head dash-head">
-      <h1>{`Your ${year} at a glance`}</h1>
+      <Title>{`Your ${year} at a glance`}</Title>
       <div className="dash-actions">
         <div className="seg" role="group" aria-label="Year">
           {[current - 1, current, current + 1].map((y) => (

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dashboardStub } from './dashboardStub';
 import { Hello, type ExportResult, type MeResult } from './Hello';
 
@@ -149,5 +149,22 @@ describe('Hello', () => {
     await userEvent.click(button);
     expect(saveFile).toHaveBeenCalledOnce();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('P6-01 greeting on a phone', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('leaves the greeting to the phone Home', async () => {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: true,
+      media,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    render(<Hello client={clientReturning(member('owner'))} />);
+
+    expect(await screen.findByRole('heading', { name: 'Hi, Sam' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Hello Sam' })).not.toBeInTheDocument();
   });
 });

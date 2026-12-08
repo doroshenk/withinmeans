@@ -326,10 +326,19 @@ export function dueWhenText(item: DueItem, today: string): string {
   return `${formatShortDate(item.date).slice(0, 3)} ${Number(item.date.slice(8))}`;
 }
 
+const needingYou = (items: readonly DueItem[]): number => items.filter((i) => i.needsYou).length;
+
 /** "Wed, Nov 18 – Wed, Nov 25 · 6 things need you" */
 export function weekSummaryText(items: readonly DueItem[], today: string): string {
   const dates = `${formatShortDate(today)} – ${formatShortDate(addDays(today, DAYS_AHEAD))}`;
-  const count = items.filter((i) => i.needsYou).length;
+  const count = needingYou(items);
   if (count === 0) return dates;
   return `${dates} · ${count} ${count === 1 ? 'thing needs' : 'things need'} you`;
+}
+
+/** "6 need you": the phone Home's count beside This week; "" when nothing does. */
+export function needYouText(items: readonly DueItem[]): string {
+  const count = needingYou(items);
+  if (count === 0) return '';
+  return `${count} ${count === 1 ? 'needs' : 'need'} you`;
 }
