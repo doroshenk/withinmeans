@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Conflict, NotFound } from '../context.js';
 import { clearAll, seedHousehold, type Seeded } from '../testing/fixtures.js';
 import { createTestDb, type TestDb } from '../testing/harness.js';
+import { bills } from './bills.js';
 import { carryIns } from './carryIns.js';
 import { categories } from './categories.js';
 import { dividendPayments } from './dividendPayments.js';
@@ -212,6 +213,26 @@ describe('P4-07 closed months keep their splits and categories', () => {
       (c) => c.id === A.categoryId,
     );
     expect(kept?.name).toBe(old?.name);
+    // Nothing new can be put in it.
+    await expect(
+      bills.create(t.db, A.ctx(), {
+        name: 'Tires',
+        amountCents: 100,
+        dueDate: '2026-12-03',
+        categoryId: A.categoryId,
+        paid: false,
+      }),
+    ).rejects.toBeInstanceOf(NotFound);
+    await expect(
+      recurringBills.create(t.db, A.ctx(), {
+        name: 'Alarm',
+        estimateCents: 100,
+        dueDay: 3,
+        categoryId: A.categoryId,
+        autopay: false,
+        startYm: '2026-12',
+      }),
+    ).rejects.toBeInstanceOf(NotFound);
     // Its name is free again, and it cannot be deleted twice.
     await categories.create(t.db, A.ctx(), { name: old?.name ?? '', colorIndex: 0 });
     await expect(categories.remove(t.db, A.ctx(), A.categoryId, other.id)).rejects.toBeInstanceOf(
