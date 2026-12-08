@@ -196,12 +196,18 @@ describe('P2-09 monthPaycheckPreview: a month not started yet', () => {
     expect(monthPaycheckPreview([mainJob()], '2026-11', TODAY)).toHaveLength(2);
   });
 
-  it('shows nothing for a past month, or for a stopped schedule', () => {
+  it('shows nothing for a past month', () => {
     expect(monthPaycheckPreview([mainJob()], '2026-10', TODAY)).toEqual([]);
-    expect(monthPaycheckPreview([mainJob({ endedOn: '2026-12-10' })], '2026-12', TODAY)).toEqual(
-      [],
-    );
     expect(() => monthPaycheckPreview([], '2026-13', TODAY)).toThrow(RangeError);
+  });
+
+  it('P4-08: shows a stopped job’s paydays up to the day it stopped, as Start would make them', () => {
+    const stopped = [mainJob({ endedOn: '2026-12-10' })];
+
+    expect(monthPaycheckPreview(stopped, '2026-12', TODAY).map((p) => p.expectedDate)).toEqual([
+      '2026-12-04',
+    ]);
+    expect(monthPaycheckPreview(stopped, '2027-01', TODAY)).toEqual([]);
   });
 });
 
