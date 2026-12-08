@@ -31,5 +31,5 @@ VITE_USER_POOL_CLIENT_ID=xxxxxxxxxxxxxxxxxxxxxxxxxx
 - The Year in review PDF is built in the browser (ADR 0012). `pages/yearReview/pdfContent.ts` says
   what is in it and `pdfDocument.tsx` lays it out. The fonts are the `.woff` files, which have no
   `→`.
-- `harness/` is a page that shows the Year in review on fixed data, with no sign-in. Only
-  `pnpm e2e:local` builds it (into `dist-harness/`); it is not part of the site.
+- `harness/` holds pages that show the Year in review and Home on fixed data, with no sign-in. Only
+  `pnpm e2e:local` builds them (into `dist-harness/`); they are not part of the site.
