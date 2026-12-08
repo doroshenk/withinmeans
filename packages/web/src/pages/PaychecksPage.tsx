@@ -84,6 +84,8 @@ export function PaychecksPage({
   /** The paycheck whose phone "It landed" sheet is open. */
   const [landing, setLanding] = useState<string | null>(null);
   const sourceRef = useRef<HTMLInputElement>(null);
+  /** The paycheck the sheet was last open on. */
+  const sheetWasOn = useRef<string | null>(null);
   /** The month asked for; undefined means the household's current one. */
   const asked = useRef(initialYm);
   /** Counts the page's reloads, so that only the latest one's answer is shown. */
@@ -117,6 +119,15 @@ export function PaychecksPage({
     if (addingFirstIncome) sourceRef.current?.focus();
   }, [addingFirstIncome]);
 
+  // The button that opened the sheet is gone once its paycheck is marked: go to the paycheck.
+  useEffect(() => {
+    if (landing !== null) {
+      sheetWasOn.current = landing;
+    } else if (sheetWasOn.current !== null && document.activeElement === document.body) {
+      document.querySelector<HTMLElement>(`[data-pay="${sheetWasOn.current}"]`)?.focus();
+    }
+  }, [landing]);
+
   const report = (section: Section) => (text: string | null) =>
     setProblem(text === null ? null : { section, text });
   const problemIn = (section: Section) => (problem?.section === section ? problem.text : null);
@@ -146,6 +157,8 @@ export function PaychecksPage({
     done?: string,
     /** Where to say the reload failed, when the change's own section may be gone by then. */
     reloadSection: Section = section,
+    /** What else to do when the change is saved but the page could not be read again. */
+    onStale?: () => void,
   ): Promise<boolean> => {
     if (saving) return false;
     setSaving(true);
@@ -160,7 +173,10 @@ export function PaychecksPage({
     }
     if (done !== undefined) setNotice(done);
     // The change is saved. If this reload fails, keep what is shown.
-    await reload(() => report(reloadSection)(RELOAD_ERROR));
+    await reload(() => {
+      report(reloadSection)(RELOAD_ERROR);
+      onStale?.();
+    });
     setSaving(false);
     return true;
   };
@@ -376,6 +392,10 @@ export function PaychecksPage({
                 void act(
                   () => client.markPaycheckReceived.mutate({ id: landing ?? '', ...value }),
                   'paychecks',
+                  undefined,
+                  'paychecks',
+                  // The sheet would still ask for what is saved: close it, and say so on the page.
+                  () => setLanding(null),
                 )
               }
               onUndo={() =>

@@ -131,6 +131,7 @@ function LandedForm({ pay, today, lastCents, saving, onProblem, onSave }: Landed
           <input
             id={`${id}-date`}
             type="date"
+            autoFocus
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
@@ -170,7 +171,7 @@ function Landed({
           <strong>{moneyInNowText(ym, moneyInCents)}</strong>
         </p>
       </div>
-      <button type="button" className="button" autoFocus onClick={onClose}>
+      <button type="button" className="button" autoFocus disabled={saving} onClick={onClose}>
         Done
       </button>
       <button type="button" className="button button-quiet" disabled={saving} onClick={onUndo}>

@@ -98,6 +98,9 @@ export function PaycheckList({
               <li
                 key={`${pay.scheduleId} ${pay.expectedDate}`}
                 className={received ? 'pay-row pay-received' : 'pay-row'}
+                // Where the focus goes when the phone's sheet closes.
+                data-pay={pay.id ?? undefined}
+                tabIndex={-1}
               >
                 <span className="pay-mark" aria-hidden="true">
                   {received ? '✓' : ''}
