@@ -1,4 +1,9 @@
-import { firstRegeneratedPayday, PAY_FREQUENCIES, type PayFrequency } from '@withinmeans/domain';
+import {
+  firstRegeneratedPayday,
+  PAY_FREQUENCIES,
+  type PayFrequency,
+  monthOfDate,
+} from '@withinmeans/domain';
 import type { Selectable, Transaction } from 'kysely';
 import { assertCanWrite, InvalidInput, NotFound, type HouseholdContext } from '../context.js';
 import type { Database, DB, PaySchedulesTable } from '../db.js';
@@ -190,8 +195,8 @@ export const paySchedules = {
         .execute();
       const open = new Set(await openYms(trx, ctx));
       const history = expected.some((p) => {
-        const ym = p.expected_date.slice(0, 7);
-        return p.received_cents !== null || !open.has(ym) || ym < today.slice(0, 7);
+        const ym = monthOfDate(p.expected_date);
+        return p.received_cents !== null || !open.has(ym) || ym < monthOfDate(today);
       });
       if (history) throw new InvalidInput('This paycheck has history, so it can only be stopped.');
       await trx
@@ -228,7 +233,7 @@ export const paySchedules = {
         .where('expected_date', '>', today)
         .where('received_cents', 'is', null)
         .execute();
-      const doomed = future.filter((p) => open.has(p.expected_date.slice(0, 7))).map((p) => p.id);
+      const doomed = future.filter((p) => open.has(monthOfDate(p.expected_date))).map((p) => p.id);
       if (doomed.length === 0) return;
       await trx
         .deleteFrom('paychecks')

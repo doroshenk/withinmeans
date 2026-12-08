@@ -8,6 +8,7 @@ import {
   type OtherIncomeItem,
   type OtherIncomeType,
   type RecentSource,
+  monthOfDate,
 } from '@withinmeans/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GENERIC_ERROR, apiErrorMessage } from '../auth/errors';
@@ -250,7 +251,7 @@ export function PaychecksPage({
         act(
           () => client.addOtherIncome.mutate(input),
           'income-form',
-          `Added ${formatMoney(input.amountCents)} to ${monthLabel(input.date.slice(0, 7))}.`,
+          `Added ${formatMoney(input.amountCents)} to ${monthLabel(monthOfDate(input.date))}.`,
         )
       }
     />

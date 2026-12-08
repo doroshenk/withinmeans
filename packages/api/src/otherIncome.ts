@@ -4,6 +4,7 @@ import {
   type addOtherIncomeInput,
   type OtherIncomeItem,
   type RecentSource,
+  monthOfDate,
 } from '@withinmeans/domain';
 import type { z } from 'zod';
 import { translated } from './errors.js';
@@ -31,7 +32,7 @@ export interface OtherIncomePageView {
 /** Spec §6.4: a month's one-time income, this month when none is given. */
 export async function listOtherIncome(ctx: Ctx, ym?: string): Promise<OtherIncomePageView> {
   const date = await householdToday(ctx);
-  const month = ym ?? date.slice(0, 7);
+  const month = ym ?? monthOfDate(date);
   const [rows, latest, allAccounts] = await Promise.all([
     otherIncome.listForMonth(ctx.db, ctx.household, month),
     otherIncome.listRecent(ctx.db, ctx.household),

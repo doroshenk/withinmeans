@@ -16,6 +16,7 @@ import {
   sumCents,
   type AccountSummary,
   type updateBalanceInput,
+  monthOfDate,
 } from '@withinmeans/domain';
 import type { z } from 'zod';
 import { translated } from './errors.js';
@@ -51,13 +52,15 @@ export async function balancesPage(ctx: Ctx): Promise<BalancesPageView> {
 /** Spec §6.5: the tiles at the top of the Accounts page. */
 export async function accountsSummary(ctx: Ctx): Promise<AccountsSummaryView> {
   const date = await householdToday(ctx);
-  const ym = date.slice(0, 7);
+  const ym = monthOfDate(date);
+  // Card statements keep to calendar months; money moves follow the week's month.
+  const cardYm = date.slice(0, 7);
   const [accounts, owned, cash, cards, statements, moves] = await Promise.all([
     bankBalances.read(ctx.db, ctx.household, date),
     holdings.list(ctx.db, ctx.household),
     brokerage.get(ctx.db, ctx.household),
     creditCards.list(ctx.db, ctx.household),
-    cardStatements.listForMonths(ctx.db, ctx.household, [ym]),
+    cardStatements.listForMonths(ctx.db, ctx.household, [cardYm]),
     moneyMoves.list(ctx.db, ctx.household),
   ]);
   const { holdingsCents } = brokerageSummary(

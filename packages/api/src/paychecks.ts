@@ -7,6 +7,7 @@ import {
   type addPayScheduleInput,
   type PayFrequency,
   type updatePayScheduleInput,
+  monthOfDate,
 } from '@withinmeans/domain';
 import type { z } from 'zod';
 import { translated } from './errors.js';
@@ -176,7 +177,7 @@ export async function pagePaychecks(
 /** Spec §6.4: a month's paychecks (a preview if it isn't started), schedules and accounts. */
 export async function paychecksPage(ctx: Ctx, ym?: string): Promise<PaychecksPageView> {
   const date = await householdToday(ctx);
-  const shown = ym ?? date.slice(0, 7);
+  const shown = ym ?? monthOfDate(date);
   const [month, stored, schedules, allAccounts] = await Promise.all([
     months.get(ctx.db, ctx.household, shown),
     listPaychecks(ctx, shown),

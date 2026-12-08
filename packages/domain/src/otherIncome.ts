@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { parseDollars } from './accounts';
-import { parseYm, type YearMonth } from './dates';
+import { parseYm, type YearMonth, monthOfDate } from './dates';
 import { sumCents, type Cents } from './money';
 
 export const OTHER_INCOME_TYPES = [
@@ -55,7 +55,7 @@ export function otherIncomeForMonth<T extends { date: string }>(
   ym: YearMonth,
 ): T[] {
   parseYm(ym);
-  return items.filter((item) => item.date.startsWith(`${ym}-`)).sort(newestFirst);
+  return items.filter((item) => monthOfDate(item.date) === ym).sort(newestFirst);
 }
 
 export function otherIncomeTotalCents(items: readonly { amountCents: Cents }[]): Cents {

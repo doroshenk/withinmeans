@@ -1,6 +1,5 @@
 import {
   applyMoveSuggestionInput,
-  daysInMonth,
   defaultMoveCents,
   investmentIncome,
   moneyMoves as movesOfMonth,
@@ -14,6 +13,9 @@ import {
   type MonthMoves,
   type ReinvestBucket,
   type Week,
+  monthStart,
+  monthEnd,
+  weeksIn,
 } from '@withinmeans/domain';
 import type { Selectable, Transaction } from 'kysely';
 import {
@@ -50,8 +52,8 @@ export interface SuggestionMove extends MoveKey {
 }
 
 function assertKey(key: MoveKey): void {
-  if (!moveKeyInput.safeParse(key).success) {
-    throw new InvalidInput('pick a month, a week from 1 to 4 and a bucket');
+  if (!moveKeyInput.safeParse(key).success || !weeksIn(key.ym).includes(key.week)) {
+    throw new InvalidInput('pick a month, one of its weeks and a bucket');
   }
 }
 
@@ -101,8 +103,8 @@ async function readMonth(
     .selectFrom('dividend_payments')
     .select(['date', 'amount_cents', 'income_type'])
     .where('household_id', '=', h)
-    .where('date', '>=', `${ym}-01`)
-    .where('date', '<=', `${ym}-${daysInMonth(ym)}`)
+    .where('date', '>=', monthStart(ym))
+    .where('date', '<=', monthEnd(ym))
     .execute();
   const carried = await trx
     .selectFrom('carry_ins')
@@ -220,8 +222,9 @@ export const moneyMoves = {
     input: SuggestionMove,
   ): Promise<MoneyMove> {
     assertCanWrite(ctx);
-    if (!applyMoveSuggestionInput.safeParse(input).success) {
-      throw new InvalidInput('pick a month, a week from 1 to 4 and a reinvest bucket');
+    const valid = applyMoveSuggestionInput.safeParse(input).success;
+    if (!valid || !weeksIn(input.ym).includes(input.week)) {
+      throw new InvalidInput('pick a month, one of its weeks and a reinvest bucket');
     }
     const { week, bucket } = input;
     return record(db, ctx, input, input.at, async (trx, month) => {

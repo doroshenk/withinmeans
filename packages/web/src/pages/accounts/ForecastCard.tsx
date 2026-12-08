@@ -12,6 +12,7 @@ import {
   nextPayday,
   parseDollars,
   type ForecastData,
+  monthOfDate,
 } from '@withinmeans/domain';
 import { useId, useState } from 'react';
 import { Messages } from '../investing/Messages';
@@ -86,7 +87,7 @@ export function ForecastCard(props: ForecastCardProps) {
   const [late, setLate] = useState(false);
   const forecast = checkingForecast(data, { late });
   const payday = nextPayday(data);
-  const month = monthName(data.today.slice(0, 7));
+  const month = monthName(monthOfDate(data.today));
 
   if (forecast === null || data.balanceCents === null) {
     return (

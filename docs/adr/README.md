@@ -19,3 +19,4 @@
 | [0015](0015-responsive-from-day-one.md) | Every screen responsive from day one |
 | [0016](0016-real-data-from-v0-2.md) | Real use from v0.2.0, alongside the Google Sheet |
 | [0017](0017-public-repo-and-pr-agents.md) | Public repo, branch protection, and the PR agents |
+| [0018](0018-months-follow-weeks.md) | Months are whole Monday–Sunday weeks from December 2026 |

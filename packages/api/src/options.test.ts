@@ -111,7 +111,13 @@ describe('P3-02 options API', () => {
         rolledFromId: null,
       },
     ]);
-    expect(optionsIncomeByWeek(trades, '2026-11')).toEqual({ 1: 0, 2: 24_600, 3: -9_600, 4: 0 });
+    expect(optionsIncomeByWeek(trades, '2026-11')).toEqual({
+      1: 0,
+      2: 24_600,
+      3: -9_600,
+      4: 0,
+      5: 0,
+    });
   });
 
   it('rolls a trade into a linked new one, then removing that undoes the roll', async () => {
@@ -135,7 +141,13 @@ describe('P3-02 options API', () => {
       rolledFromId: id,
       status: 'open',
     });
-    expect(optionsIncomeByWeek(trades, '2026-11')).toEqual({ 1: 0, 2: 24_600, 3: 20_400, 4: 0 });
+    expect(optionsIncomeByWeek(trades, '2026-11')).toEqual({
+      1: 0,
+      2: 24_600,
+      3: 20_400,
+      4: 0,
+      5: 0,
+    });
 
     await owner.removeOptionTrade({ id: next.id });
     expect((await owner.optionTrades()).trades).toMatchObject([{ id, status: 'open' }]);

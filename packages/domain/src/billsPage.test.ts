@@ -58,9 +58,9 @@ describe('P2-06 weeks (spec §5.1, §6.2)', () => {
   });
 
   it.each([
-    ['2026-11', ['Nov 1 – 7', 'Nov 8 – 14', 'Nov 15 – 21', 'Nov 22 – 30']],
+    ['2026-11', ['Nov 1 – 7', 'Nov 8 – 14', 'Nov 15 – 21', 'Nov 22 – 29']],
     ['2027-02', ['Feb 1 – 7', 'Feb 8 – 14', 'Feb 15 – 21', 'Feb 22 – 28']],
-    ['2026-12', ['Dec 1 – 7', 'Dec 8 – 14', 'Dec 15 – 21', 'Dec 22 – 31']],
+    ['2026-12', ['Nov 30 – Dec 6', 'Dec 7 – 13', 'Dec 14 – 20', 'Dec 21 – 27']],
   ])('names the days of each week of %s', (ym, ranges) => {
     expect(billWeeks([], ym, TODAY).map((w) => w.range)).toEqual(ranges);
   });

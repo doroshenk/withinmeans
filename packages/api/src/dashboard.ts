@@ -5,6 +5,7 @@ import {
   checkingMoved,
   type DashboardData,
   type DashboardMonth,
+  monthOfDate,
 } from '@withinmeans/domain';
 import { monthCards } from './creditCards.js';
 import { dividendsView } from './dividends.js';
@@ -71,7 +72,7 @@ export async function dashboardPage(ctx: Ctx, year?: number): Promise<DashboardD
     splitSettings.list(ctx.db, ctx.household),
     months.list(ctx.db, ctx.household),
   ]);
-  const shown = year ?? Number(today.slice(0, 4));
+  const shown = year ?? Number(monthOfDate(today).slice(0, 4));
   const status = new Map(stored.map((m) => [m.ym, m.status]));
   const list = await Promise.all(
     Array.from({ length: 12 }, (_, i) => {

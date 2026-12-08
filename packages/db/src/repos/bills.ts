@@ -1,4 +1,4 @@
-import { daysInMonth, MAX_BILL_CENTS } from '@withinmeans/domain';
+import { daysInMonth, MAX_BILL_CENTS, monthOfDate } from '@withinmeans/domain';
 import type { Selectable, Transaction } from 'kysely';
 import { assertCanWrite, InvalidInput, NotFound, type HouseholdContext } from '../context.js';
 import type { BillsTable, Database, DB } from '../db.js';
@@ -119,7 +119,7 @@ export const bills = {
     assertCanWrite(ctx);
     const { name, amountCents, dueDate, categoryId } = checked(input);
     if (amountCents === 0) throw new InvalidInput('the amount must be more than zero');
-    const ym = dueDate.slice(0, 7);
+    const ym = monthOfDate(dueDate);
     return inTransaction(db, async (trx) => {
       await assertCategory(trx, ctx, categoryId);
       await assertMonthNotClosed(trx, ctx, ym);
@@ -152,9 +152,12 @@ export const bills = {
     const { name, amountCents, dueDate, categoryId } = checked(change);
     await inTransaction(db, async (trx) => {
       const bill = await changeable(trx, ctx, id);
-      if (!dueDate.startsWith(`${bill.ym}-`)) {
-        throw new InvalidInput('the date must stay in the bill’s month');
-      }
+      // A one-time bill follows its week's month; a recurring one keeps to the calendar month.
+      const stays =
+        bill.kind === 'one_time'
+          ? monthOfDate(dueDate) === bill.ym
+          : dueDate.startsWith(`${bill.ym}-`);
+      if (!stays) throw new InvalidInput('the date must stay in the bill’s month');
       await assertCategory(trx, ctx, categoryId);
       const paid = bill.paid_at !== null;
       const oneTime = bill.kind === 'one_time';

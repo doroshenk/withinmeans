@@ -9,6 +9,7 @@ import {
   type saveSplitsInput,
   type saveStartingSplitsInput,
   type SplitSettingItem,
+  monthOf,
 } from '@withinmeans/domain';
 import type { z } from 'zod';
 import { dividendsView } from './dividends.js';
@@ -31,7 +32,7 @@ export interface AllocationView {
 async function householdMonths(ctx: Ctx): Promise<{ currentYm: string; startYm: string }> {
   const household = await households.getMine(ctx.db, ctx.household);
   if (household === undefined) throw new Error('Household not found');
-  const currentYm = today(ctx.clock, household.timezone).toString().slice(0, 7);
+  const currentYm = monthOf(today(ctx.clock, household.timezone));
   return { currentYm, startYm: startingSplitsYm(household.first_month, currentYm) };
 }
 

@@ -12,7 +12,7 @@ export interface MoneyMoveItem {
   movedCents: Cents;
 }
 
-const WEEKS = [1, 2, 3, 4] as const;
+const WEEKS = [1, 2, 3, 4, 5] as const;
 
 export interface MoveAmounts {
   carryInCents: Cents;
@@ -37,7 +37,7 @@ export interface MonthMoves {
   weeks: Record<Week, WeekMoves>;
   carryIn: BucketAmounts;
   carryInCents: Cents;
-  /** Week 4's carry-out: what goes into the next month. */
+  /** The last week's carry-out: what goes into the next month. */
   carryOut: BucketAmounts;
   carryOutCents: Cents;
   movedCents: Cents;
@@ -106,7 +106,7 @@ function weekMoves(
 export function moneyMoves(sources: {
   income: MonthIncome;
   splits: SplitSet;
-  /** The month's carry-in, from last month's week-4 carry-out. */
+  /** The month's carry-in, from last month's last week's carry-out. */
   carryIn: BucketAmounts;
   /** The month's checked-off moves, at most one for each week and bucket. */
   moves: readonly MoneyMoveItem[];
@@ -123,13 +123,14 @@ export function moneyMoves(sources: {
     return result;
   };
   // In order: each week starts from what the one before it left.
-  const weeks = { 1: next(1), 2: next(2), 3: next(3), 4: next(4) };
+  // In a four-week month the fifth is empty, and only passes the money on.
+  const weeks = { 1: next(1), 2: next(2), 3: next(3), 4: next(4), 5: next(5) };
   return {
     weeks,
     carryIn,
     carryInCents: weeks[1].totals.carryInCents,
     carryOut: carried,
-    carryOutCents: weeks[4].totals.carryOutCents,
+    carryOutCents: weeks[5].totals.carryOutCents,
     movedCents: sumCents(Object.values(weeks).map((w) => w.totals.movedCents)),
   };
 }

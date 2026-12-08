@@ -2,7 +2,16 @@ import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
 import { parseDollars } from './accounts';
 import { kept, moneyIn, moneyOut, type MonthCashflow } from './cashflow';
-import { addMonths, monthOf, parseYm, week, weekRangeText } from './dates';
+import {
+  addMonths,
+  monthOf,
+  parseYm,
+  week,
+  weekRangeText,
+  weeksIn,
+  weekOfMonth,
+  monthOfDate,
+} from './dates';
 import type { Week, YearMonth } from './dates';
 import { monthLabel } from './firstMonth';
 import { billsForMonth, type MonthBill, type RecurringBillTemplate } from './monthBills';
@@ -87,15 +96,13 @@ export function billAmountCents(bill: Pick<BillLine, 'estimateCents' | 'actualCe
 
 const totalOf = (bills: readonly BillLine[]): Cents => sumCents(bills.map(billAmountCents));
 
-const WEEKS: readonly Week[] = [1, 2, 3, 4];
-
 function weekState(count: number, paidCount: number): BillWeekState {
   if (count === 0) return 'none';
   if (paidCount === count) return 'paid';
   return paidCount > 0 ? 'partly' : 'to-pay';
 }
 
-/** Spec §5.1 and §6.2: a month's bills in weeks 1–4, each by due date and name. */
+/** Spec §5.1 and §6.2: a month's bills week by week, each by due date and name. */
 export function billWeeks<T extends BillLine>(
   bills: readonly T[],
   ym: YearMonth,
@@ -104,9 +111,10 @@ export function billWeeks<T extends BillLine>(
   parseYm(ym);
   const date = Temporal.PlainDate.from(today);
   const thisMonth = monthOf(date);
-  return WEEKS.map((n) => {
+  return weeksIn(ym).map((n) => {
     const inWeek = bills
-      .filter((b) => week(Temporal.PlainDate.from(b.dueDate)) === n)
+      // A recurring bill can fall due just after its month's last week.
+      .filter((b) => weekOfMonth(ym, b.dueDate) === n)
       // "YYYY-MM-DD" strings sort in calendar order.
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name));
     const paid = inWeek.filter((b) => b.paid);
@@ -262,7 +270,10 @@ export function billEditDraftError(
 ): string | undefined {
   const error = draftError(draft, kind === 'recurring');
   if (error !== undefined) return error;
-  return draft.date.startsWith(`${ym}-`) ? undefined : `Pick a date in ${monthLabel(ym)}.`;
+  // A one-time bill follows its week's month; a recurring one keeps to the calendar month.
+  const stays =
+    kind === 'one_time' ? monthOfDate(draft.date) === ym : draft.date.startsWith(`${ym}-`);
+  return stays ? undefined : `Pick a date in ${monthLabel(ym)}.`;
 }
 
 const ym = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);

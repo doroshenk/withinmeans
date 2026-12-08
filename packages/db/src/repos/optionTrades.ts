@@ -7,6 +7,7 @@ import {
   optionTermsError,
   type OptionAction,
   type OptionTradeItem,
+  monthOfDate,
 } from '@withinmeans/domain';
 import type { Selectable, Transaction } from 'kysely';
 import {
@@ -142,7 +143,7 @@ async function closeOut(
   );
   if (refused !== undefined) throw new InvalidInput(refused);
   const date = outcome.date(trade);
-  await assertMonthNotClosed(trx, ctx, date.slice(0, 7));
+  await assertMonthNotClosed(trx, ctx, monthOfDate(date));
   return trx
     .updateTable('option_trades')
     .set({ status: outcome.status, close_date: date, close_cost_cents: outcome.costCents ?? null })
@@ -175,7 +176,7 @@ export const optionTrades = {
     assertCanWrite(ctx);
     const values = newTrade(ctx, input);
     return inTransaction(db, async (trx) => {
-      await assertMonthNotClosed(trx, ctx, values.open_date.slice(0, 7));
+      await assertMonthNotClosed(trx, ctx, monthOfDate(values.open_date));
       return trx
         .insertInto('option_trades')
         .values(values)
@@ -267,9 +268,9 @@ export const optionTrades = {
       if (replacement !== undefined) {
         throw new Conflict('Remove the trade it was rolled into first.');
       }
-      await assertMonthNotClosed(trx, ctx, trade.open_date.slice(0, 7));
+      await assertMonthNotClosed(trx, ctx, monthOfDate(trade.open_date));
       if (trade.close_date !== null) {
-        await assertMonthNotClosed(trx, ctx, trade.close_date.slice(0, 7));
+        await assertMonthNotClosed(trx, ctx, monthOfDate(trade.close_date));
       }
       if (trade.rolled_from_id !== null) {
         // Its roll was dated the day this trade opened, so that month was checked just above.

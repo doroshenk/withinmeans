@@ -1,5 +1,5 @@
 import { carryIns, months, splitSettingItem, splitSettings } from '@withinmeans/db';
-import { BUCKETS, type BucketAmounts, type IncomeData } from '@withinmeans/domain';
+import { BUCKETS, type BucketAmounts, type IncomeData, monthOfDate } from '@withinmeans/domain';
 import { dividendsView } from './dividends.js';
 import { holdingsPage } from './holdings.js';
 import type { MemberContext } from './invitePartner.js';
@@ -19,7 +19,7 @@ export async function incomePage(ctx: Ctx, ym?: string): Promise<IncomeData> {
     holdingsPage(ctx),
     splitSettings.list(ctx.db, ctx.household),
   ]);
-  const shown = ym ?? today.slice(0, 7);
+  const shown = ym ?? monthOfDate(today);
   const [month, carried, moves] = await Promise.all([
     months.get(ctx.db, ctx.household, shown),
     carryIns.list(ctx.db, ctx.household, shown),

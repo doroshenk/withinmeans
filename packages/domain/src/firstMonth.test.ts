@@ -20,12 +20,12 @@ describe('P1-09 first month (spec §3 step 1)', () => {
   });
 
   it('next month rolls over the year end', () => {
-    expect(firstMonthFor('next', Temporal.PlainDate.from('2026-12-31'))).toBe('2027-01');
+    expect(firstMonthFor('next', Temporal.PlainDate.from('2026-12-27'))).toBe('2027-01');
   });
 
   it('this month on the last and the first day of a month stays in that month', () => {
-    expect(firstMonthFor('this', Temporal.PlainDate.from('2026-11-30'))).toBe('2026-11');
-    expect(firstMonthFor('this', Temporal.PlainDate.from('2026-12-01'))).toBe('2026-12');
+    expect(firstMonthFor('this', Temporal.PlainDate.from('2026-11-29'))).toBe('2026-11');
+    expect(firstMonthFor('this', Temporal.PlainDate.from('2026-11-30'))).toBe('2026-12');
   });
 
   it('lists both options for the screen', () => {

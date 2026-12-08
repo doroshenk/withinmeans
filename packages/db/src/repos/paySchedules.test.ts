@@ -305,11 +305,11 @@ describe('P2-03 stopping and restarting a schedule (spec §5.9)', () => {
 
   it("leaves other schedules' paychecks", async () => {
     const job = await twoMonths();
-    await add({ name: 'Side', frequency: 'monthly', anchorDate: '2026-11-28' });
+    await add({ name: 'Side', frequency: 'monthly', anchorDate: '2026-11-25' });
 
     await paySchedules.stop(t.db, A.ctx(), job.id, TODAY);
 
-    expect(await dates()).toEqual(['2026-11-06', '2026-11-28', '2026-12-28']);
+    expect(await dates()).toEqual(['2026-11-06', '2026-11-25', '2026-12-25']);
   });
 
   it('a month opened after stopping gets no paychecks from the stopped schedule', async () => {

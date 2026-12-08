@@ -5,6 +5,7 @@ import {
   sumCents,
   weekdaysOf,
   type DividendIncomeType,
+  monthOfDate,
 } from '@withinmeans/domain';
 import type { Selectable, Transaction } from 'kysely';
 import { assertCanWrite, InvalidInput, NotFound, type HouseholdContext } from '../context.js';
@@ -98,7 +99,7 @@ export const dividendPayments = {
     assertArrived(input.date, input.today);
     return inTransaction(db, async (trx) => {
       const { incomeType } = await payer(trx, ctx, ticker);
-      await assertMonthNotClosed(trx, ctx, input.date.slice(0, 7));
+      await assertMonthNotClosed(trx, ctx, monthOfDate(input.date));
       return trx
         .insertInto('dividend_payments')
         .values({
@@ -146,7 +147,7 @@ export const dividendPayments = {
         const there = logged.filter((p) => p.date === date);
         const total = there.length > 0 ? sumCents(there.map((p) => Number(p.amount_cents))) : null;
         if (total === cents) continue;
-        await assertMonthNotClosed(trx, ctx, date.slice(0, 7));
+        await assertMonthNotClosed(trx, ctx, monthOfDate(date));
         if (there.length > 0) {
           await trx
             .deleteFrom('dividend_payments')
@@ -184,7 +185,7 @@ export const dividendPayments = {
         .where('id', '=', id)
         .executeTakeFirst();
       if (payment === undefined) throw new NotFound('Payment not found');
-      await assertMonthNotClosed(trx, ctx, payment.date.slice(0, 7));
+      await assertMonthNotClosed(trx, ctx, monthOfDate(payment.date));
       await trx
         .deleteFrom('dividend_payments')
         .where('household_id', '=', ctx.householdId)

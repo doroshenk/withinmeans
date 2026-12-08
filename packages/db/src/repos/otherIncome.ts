@@ -1,8 +1,10 @@
 import {
-  addMonths,
   MAX_OTHER_INCOME_CENTS,
   OTHER_INCOME_TYPES,
   type OtherIncomeType,
+  monthOfDate,
+  monthStart,
+  monthEnd,
 } from '@withinmeans/domain';
 import type { Selectable } from 'kysely';
 import { assertCanWrite, InvalidInput, NotFound, type HouseholdContext } from '../context.js';
@@ -47,8 +49,8 @@ export const otherIncome = {
   async listForMonth(db: Database, ctx: HouseholdContext, ym: string): Promise<OtherIncome[]> {
     assertYm(ym);
     return newestFirst(db, ctx)
-      .where('date', '>=', `${ym}-01`)
-      .where('date', '<', `${addMonths(ym, 1)}-01`)
+      .where('date', '>=', monthStart(ym))
+      .where('date', '<=', monthEnd(ym))
       .execute();
   },
 
@@ -67,7 +69,7 @@ export const otherIncome = {
     const source = cleanName(input.source);
     const note = input.note?.trim();
     return inTransaction(db, async (trx) => {
-      await assertMonthNotClosed(trx, ctx, input.date.slice(0, 7));
+      await assertMonthNotClosed(trx, ctx, monthOfDate(input.date));
       return trx
         .insertInto('other_income')
         .values({
@@ -94,7 +96,7 @@ export const otherIncome = {
         .where('household_id', '=', ctx.householdId)
         .executeTakeFirst();
       if (entry === undefined) throw new NotFound('Income not found');
-      await assertMonthNotClosed(trx, ctx, entry.date.slice(0, 7));
+      await assertMonthNotClosed(trx, ctx, monthOfDate(entry.date));
       await trx
         .deleteFrom('other_income')
         .where('id', '=', id)

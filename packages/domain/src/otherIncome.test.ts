@@ -45,7 +45,9 @@ describe('P2-04 other income by month', () => {
     const items = [
       item({ id: 'oct', date: '2026-10-31', amountCents: 100 }),
       item({ id: 'first', date: '2026-11-01', amountCents: 200 }),
-      item({ id: 'last', date: '2026-11-30', amountCents: 400 }),
+      item({ id: 'last', date: '2026-11-29', amountCents: 400 }),
+      // Nov 30 is in December's first week.
+      item({ id: 'monday', date: '2026-11-30', amountCents: 50 }),
       item({ id: 'dec', date: '2026-12-01', amountCents: 800 }),
       item({ id: 'last-year', date: '2025-11-15', amountCents: 1_600 }),
     ];
@@ -53,7 +55,7 @@ describe('P2-04 other income by month', () => {
     expect(otherIncomeForMonth(items, '2026-11').map((i) => i.id)).toEqual(['last', 'first']);
     expect(otherIncomeTotalCents(otherIncomeForMonth(items, '2026-11'))).toBe(600);
     expect(otherIncomeTotalCents(otherIncomeForMonth(items, '2026-10'))).toBe(100);
-    expect(otherIncomeTotalCents(otherIncomeForMonth(items, '2026-12'))).toBe(800);
+    expect(otherIncomeTotalCents(otherIncomeForMonth(items, '2026-12'))).toBe(850);
   });
 
   it("T2 (partial): November's one-time income is $534.20 from 3 entries, newest first", () => {

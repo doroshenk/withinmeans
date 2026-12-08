@@ -6,6 +6,7 @@ import {
   forecastEnd,
   plannedCheckingMove,
   type ForecastData,
+  monthOfDate,
 } from '@withinmeans/domain';
 import { previewBills } from './bills.js';
 import { monthCards } from './creditCards.js';
@@ -114,25 +115,30 @@ async function checkingDeposits(
 }
 
 /**
- * The card statements still to be paid: this month's and next month's, and last month's while the
- * card has no newer one (a newer balance includes what was carried).
+ * The card statements still to be paid, by calendar month: this month's and each one the forecast
+ * reaches, and last month's while the card has no newer one (a newer balance includes what was
+ * carried).
  */
-export async function cardsToPay(ctx: Ctx, today: string, window: Window) {
-  const lastYm = addMonths(window[0], -1);
-  const [last, current, next] = await Promise.all([
+export async function cardsToPay(ctx: Ctx, today: string) {
+  const thisYm = today.slice(0, 7);
+  const lastYm = addMonths(thisYm, -1);
+  const end = forecastEnd(today);
+  const yms: string[] = [];
+  for (let ym = thisYm; ym <= end.slice(0, 7); ym = addMonths(ym, 1)) yms.push(ym);
+  const [last, ahead] = await Promise.all([
     monthCards(ctx, lastYm),
-    monthCards(ctx, window[0]),
-    monthCards(ctx, window[1]),
+    Promise.all(yms.map(async (ym) => ({ ym, rows: await monthCards(ctx, ym) }))),
   ]);
   const entered = new Set(
-    [...current, ...next].flatMap((row) => (row.statement === null ? [] : [row.cardId])),
+    ahead.flatMap(({ rows }) =>
+      rows.flatMap((row) => (row.statement === null ? [] : [row.cardId])),
+    ),
   );
-  const months = [
-    { ym: lastYm, rows: last.filter((row) => !entered.has(row.cardId)) },
-    { ym: window[0], rows: current },
-    { ym: window[1], rows: next },
-  ];
-  const end = forecastEnd(today);
+  const months = [{ ym: lastYm, rows: last.filter((row) => !entered.has(row.cardId)) }, ...ahead];
+  const without = (wanted: (ym: string) => boolean) =>
+    ahead
+      .filter(({ ym }) => wanted(ym))
+      .flatMap(({ rows }) => rows.filter((row) => row.statement === null));
   return {
     cards: months.flatMap(({ ym, rows }) =>
       rows.flatMap((row) =>
@@ -150,8 +156,8 @@ export async function cardsToPay(ctx: Ctx, today: string, window: Window) {
             ],
       ),
     ),
-    missingCards: current.filter((row) => row.statement === null).map((row) => row.nickname),
-    nextCardsMissing: next.some((row) => row.statement === null && row.dueDate <= end),
+    missingCards: without((ym) => ym === thisYm).map((row) => row.nickname),
+    nextCardsMissing: without((ym) => ym > thisYm).some((row) => row.dueDate <= end),
   };
 }
 
@@ -161,7 +167,7 @@ export async function cardsToPay(ctx: Ctx, today: string, window: Window) {
  */
 export async function forecastPage(ctx: Ctx): Promise<ForecastData> {
   const today = await householdToday(ctx);
-  const ym = today.slice(0, 7);
+  const ym = monthOfDate(today);
   const window: Window = [ym, addMonths(ym, 1)];
   const [household, accounts, stored] = await Promise.all([
     households.getMine(ctx.db, ctx.household),
@@ -188,7 +194,7 @@ export async function forecastPage(ctx: Ctx): Promise<ForecastData> {
   const [unpaid, deposits, cards, income] = await Promise.all([
     unpaidBills(ctx, statuses, window, today),
     checkingDeposits(ctx, statuses, window, today, checking.id),
-    cardsToPay(ctx, today, window),
+    cardsToPay(ctx, today),
     incomePage(ctx, ym),
   ]);
   return {

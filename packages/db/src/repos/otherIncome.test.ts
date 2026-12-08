@@ -46,7 +46,9 @@ describe('P2-04 other income repository', () => {
     for (const [date, source] of [
       ['2026-10-31', 'oct'],
       ['2026-11-01', 'first'],
-      ['2026-11-30', 'last'],
+      ['2026-11-29', 'last'],
+      // Nov 30 is in December's first week.
+      ['2026-11-30', 'monday'],
       ['2026-12-01', 'dec'],
     ] as const) {
       await otherIncome.create(t.db, A.ctx(), input({ date, source }));
@@ -55,7 +57,7 @@ describe('P2-04 other income repository', () => {
     expect(await sources('2026-11')).toEqual(['last', 'first']);
     expect(await sources('2026-10')).toEqual(['oct']);
     // December is not open: the entry still belongs to it.
-    expect(await sources('2026-12')).toEqual(['dec']);
+    expect(await sources('2026-12')).toEqual(['dec', 'monday']);
   });
 
   it('stores what was entered, depositing into primary checking by default', async () => {

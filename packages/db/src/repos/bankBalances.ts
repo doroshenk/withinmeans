@@ -6,6 +6,7 @@ import {
   MAX_BILL_CENTS,
   MAX_OTHER_INCOME_CENTS,
   reconcile,
+  monthOfDate,
 } from '@withinmeans/domain';
 import { sql, type Transaction } from 'kysely';
 import {
@@ -226,7 +227,7 @@ async function logGap(
   if (Math.abs(gapCents) > limitCents) {
     throw new InvalidInput('the difference is too large to log: check the balance');
   }
-  const ym = today.slice(0, 7);
+  const ym = monthOfDate(today);
   const name = gapEntryName(account.name);
   if (choice === 'income') {
     await assertMonthNotClosed(trx, ctx, ym);

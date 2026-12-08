@@ -1,9 +1,11 @@
 import {
-  addMonths,
   paychecksForMonth,
   uncoveredPaydays,
   type ExpectedPaycheck,
   type PayScheduleTemplate,
+  monthOfDate,
+  monthStart,
+  monthEnd,
 } from '@withinmeans/domain';
 import { sql, type Selectable, type Transaction } from 'kysely';
 import { assertCanWrite, InvalidInput, NotFound, type HouseholdContext } from '../context.js';
@@ -97,7 +99,7 @@ export async function replaceExpectedPaychecks(
     .execute();
   const inRange = rows.filter(
     (p) =>
-      p.received_cents === null && p.expected_date >= from && p.expected_date.startsWith(`${ym}-`),
+      p.received_cents === null && p.expected_date >= from && monthOfDate(p.expected_date) === ym,
   );
   const gone = inRange.filter((p) => !dates.includes(p.expected_date)).map((p) => p.id);
   const kept = inRange.filter((p) => dates.includes(p.expected_date)).map((p) => p.id);
@@ -144,8 +146,8 @@ export const paychecks = {
       .selectFrom('paychecks')
       .selectAll()
       .where('household_id', '=', ctx.householdId)
-      .where('expected_date', '>=', `${ym}-01`)
-      .where('expected_date', '<', `${addMonths(ym, 1)}-01`)
+      .where('expected_date', '>=', monthStart(ym))
+      .where('expected_date', '<=', monthEnd(ym))
       .orderBy('expected_date')
       .orderBy('id')
       .execute();
@@ -174,7 +176,7 @@ export const paychecks = {
           .where('household_id', '=', ctx.householdId)
           .executeTakeFirst();
         if (paycheck === undefined) throw new NotFound('Paycheck not found');
-        await assertMonthNotClosed(trx, ctx, paycheck.expected_date.slice(0, 7));
+        await assertMonthNotClosed(trx, ctx, monthOfDate(paycheck.expected_date));
         const schedule = await trx
           .selectFrom('pay_schedules')
           .selectAll()
@@ -248,7 +250,7 @@ export const paychecks = {
           .where('household_id', '=', ctx.householdId)
           .executeTakeFirst();
         if (paycheck === undefined) throw new NotFound('Paycheck not found');
-        await assertMonthNotClosed(trx, ctx, paycheck.expected_date.slice(0, 7));
+        await assertMonthNotClosed(trx, ctx, monthOfDate(paycheck.expected_date));
         await trx
           .updateTable('paychecks')
           .set({

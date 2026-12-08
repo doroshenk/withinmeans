@@ -288,10 +288,10 @@ describe('P3-08: what can be recorded for a week', () => {
 describe('P3-08: money move input', () => {
   const key = { ym: '2026-11', week: 3, bucket: 'checking' };
 
-  it('names a month, a week from 1 to 4 and a bucket', () => {
+  it('names a month, a week from 1 to 5 and a bucket', () => {
     expect(moveKeyInput.safeParse(key).success).toBe(true);
     const wrongMonths = ['2026-13', '2026-111', '12026-11'].map((ym) => ({ ym }));
-    for (const wrong of [...wrongMonths, { week: 0 }, { week: 5 }, { bucket: 'cash' }]) {
+    for (const wrong of [...wrongMonths, { week: 0 }, { week: 6 }, { bucket: 'cash' }]) {
       expect(moveKeyInput.safeParse({ ...key, ...wrong }).success).toBe(false);
     }
   });
