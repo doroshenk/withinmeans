@@ -91,6 +91,14 @@ export const months = {
       let next = addMonths(ym, 1);
       for (const later of started) {
         if (later.ym !== next) break;
+        // Its row too: a money move there reads the carry-in this rewrites, so they take turns.
+        await trx
+          .selectFrom('months')
+          .select('ym')
+          .where('household_id', '=', ctx.householdId)
+          .where('ym', '=', later.ym)
+          .forUpdate()
+          .execute();
         await writeCarryIns(trx, ctx, later.ym);
         // A month never closed has carried nothing on yet: "Start" does that.
         if (later.closed_at === null) break;

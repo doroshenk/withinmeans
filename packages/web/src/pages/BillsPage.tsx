@@ -312,6 +312,13 @@ export function BillsPage({
           <p className="help">
             {month} is unlocked for changes. Lock it again to update what carries over.
           </p>
+          {summary.billCount > summary.paidCount && (
+            <p className="help">
+              {summary.billCount - summary.paidCount === 1
+                ? '1 bill is unpaid. Once locked, it drops out of This week and the forecast.'
+                : `${summary.billCount - summary.paidCount} bills are unpaid. Once locked, they drop out of This week and the forecast.`}
+            </p>
+          )}
           {can.write && (
             <button
               type="button"

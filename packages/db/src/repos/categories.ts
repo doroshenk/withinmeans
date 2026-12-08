@@ -74,6 +74,7 @@ export const categories = {
           .set({ name: clean, name_key: keyOf(clean) })
           .where('id', '=', id)
           .where('household_id', '=', ctx.householdId)
+          .where('archived_at', 'is', null)
           .executeTakeFirst(),
       `A category named "${clean}" already exists`,
     );
@@ -92,6 +93,7 @@ export const categories = {
       .set({ color_index: colorIndex })
       .where('id', '=', id)
       .where('household_id', '=', ctx.householdId)
+      .where('archived_at', 'is', null)
       .executeTakeFirst();
     mustHaveChanged(result.numUpdatedRows, 'Category');
   },
@@ -210,8 +212,8 @@ export const categories = {
    * Deletes a category; its recurring bills and month Bills move to `moveToId` (spec §4), or
    * without one to the first remaining category (spec §3 step 4, T18). Never the last one. Ended
    * bills move too, for their history, but `movedCount` counts only recurring bills that have not
-   * ended, plus one-time bills. Bills in closed months stay (§5.11): the category is then kept,
-   * archived, for them to show, and its name is free again.
+   * ended, plus one-time bills. Bills in closed months, unlocked ones too, stay (§5.11): the
+   * category is then kept, archived, for them to show, and its name is free again.
    */
   async remove(
     db: Database,
@@ -264,7 +266,8 @@ export const categories = {
           .selectFrom('months')
           .select('ym')
           .where('household_id', '=', ctx.householdId)
-          .where('status', '=', 'closed')
+          // Closed now or once: an unlocked month is history too.
+          .where('closed_at', 'is not', null)
           .execute()
       ).map((m) => m.ym);
       const movable = () => {

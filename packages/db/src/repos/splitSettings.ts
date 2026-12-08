@@ -109,6 +109,7 @@ export const splitSettings = {
             .limit(1)
             .executeTakeFirst();
           if (there !== undefined) throw new Conflict('Your splits are already set.');
+          await assertMonthNotClosed(trx, ctx, input.effectiveYm);
           await insert(trx, ctx, input);
         }),
       CHANGED_MEANWHILE,

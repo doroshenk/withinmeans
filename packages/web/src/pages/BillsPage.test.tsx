@@ -853,3 +853,12 @@ describe('P4-07 locking with bills unpaid', () => {
     expect(screen.queryByText(/unpaid/)).not.toBeInTheDocument();
   });
 });
+
+describe('P4-07 locking with one bill unpaid', () => {
+  it('says it in the singular', async () => {
+    const bills = BILLS.map((b) => ({ ...b, paid: b.id !== 'b2' }));
+    await open(fakeClient({ data: november({ unlocked: true, bills }) }).client);
+
+    expect(screen.getByText(/1 bill is unpaid\. Once locked, it drops out/)).toBeInTheDocument();
+  });
+});
