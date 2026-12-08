@@ -172,6 +172,8 @@ export interface PaychecksTable {
   received_cents: number | null;
   /** When it was first marked received; null until then (and for ones marked before P4-03). */
   received_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  /** The payday it was first expected on, if "Start month" moved it into the next month. */
+  moved_from: ColumnType<string | null, string | null | undefined, string | null>;
   created_at: Generated<Date>;
 }
 

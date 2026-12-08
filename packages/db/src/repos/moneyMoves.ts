@@ -1,4 +1,5 @@
 import {
+  addMonths,
   applyMoveSuggestionInput,
   defaultMoveCents,
   investmentIncome,
@@ -6,6 +7,8 @@ import {
   moveKeyInput,
   moveRefusal,
   reinvestSuggestion,
+  BUCKETS,
+  SPLIT_PRESETS,
   splitSetFor,
   suggestionText,
   type Bucket,
@@ -83,6 +86,8 @@ async function readMonth(
   trx: Transaction<DB>,
   ctx: HouseholdContext,
   ym: string,
+  /** 'carry': with no splits nothing can be moved, so the carry-in only passes through. */
+  noSplits: 'refuse' | 'carry' = 'refuse',
 ): Promise<MonthMoves> {
   const h = ctx.householdId;
   // One at a time: a transaction has a single connection.
@@ -92,7 +97,7 @@ async function readMonth(
     .where('household_id', '=', h)
     .execute();
   const splits = splitSetFor(settings.map(splitSettingItem), ym);
-  if (splits === undefined) throw new Conflict('Set your splits first.');
+  if (splits === undefined && noSplits === 'refuse') throw new Conflict('Set your splits first.');
   // All of them: a trade counts in the month it was opened and the month it was bought back.
   const trades = await trx
     .selectFrom('option_trades')
@@ -128,14 +133,18 @@ async function readMonth(
   };
   return movesOfMonth({
     income: investmentIncome(ym, {
-      trades: trades.map(optionTradeItem),
-      dividends: dividends.map((p) => ({
-        date: p.date,
-        amountCents: Number(p.amount_cents),
-        incomeType: p.income_type,
-      })),
+      trades: splits === undefined ? [] : trades.map(optionTradeItem),
+      dividends:
+        splits === undefined
+          ? []
+          : dividends.map((p) => ({
+              date: p.date,
+              amountCents: Number(p.amount_cents),
+              incomeType: p.income_type,
+            })),
     }),
-    splits,
+    // Any set will do when there is no income to split.
+    splits: splits ?? (SPLIT_PRESETS[0] as (typeof SPLIT_PRESETS)[number]).splits,
     carryIn,
     moves: moves.map((m) => ({
       week: m.week as Week,
@@ -143,6 +152,45 @@ async function readMonth(
       movedCents: Number(m.moved_cents),
     })),
   });
+}
+
+/**
+ * Spec §5.4, §5.11: writes what the month before `ym` carries out of its last week as `ym`'s
+ * carry-ins, replacing any there. A household's first month has none. Runs inside the caller's
+ * transaction.
+ */
+export async function writeCarryIns(
+  trx: Transaction<DB>,
+  ctx: HouseholdContext,
+  ym: string,
+): Promise<void> {
+  assertCanWrite(ctx);
+  const from = addMonths(ym, -1);
+  const before = await trx
+    .selectFrom('months')
+    .select('ym')
+    .where('household_id', '=', ctx.householdId)
+    .where('ym', '=', from)
+    .forUpdate()
+    .executeTakeFirst();
+  if (before === undefined) return;
+  const { carryOut } = await readMonth(trx, ctx, from, 'carry');
+  await trx
+    .deleteFrom('carry_ins')
+    .where('household_id', '=', ctx.householdId)
+    .where('ym', '=', ym)
+    .execute();
+  await trx
+    .insertInto('carry_ins')
+    .values(
+      BUCKETS.map((bucket) => ({
+        household_id: ctx.householdId,
+        ym,
+        bucket,
+        amount_cents: carryOut[bucket],
+      })),
+    )
+    .execute();
 }
 
 /**

@@ -12,6 +12,7 @@ import { holdingsStub } from './pages/holdingsStub';
 import { incomeStub } from './pages/incomeStub';
 import { dashboardStub } from './pages/dashboardStub';
 import { splitsStub } from './pages/splitsStub';
+import { startMonthStub } from './pages/startMonthStub';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -70,6 +71,7 @@ function setup(token: string | undefined, location?: { pathname: string; search:
     ...splitsStub,
     ...incomeStub,
     ...dashboardStub,
+    ...startMonthStub,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
   }));

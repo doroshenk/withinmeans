@@ -17,6 +17,7 @@ import { holdingsStub } from './pages/holdingsStub';
 import { incomeStub } from './pages/incomeStub';
 import { dashboardStub } from './pages/dashboardStub';
 import { splitsStub } from './pages/splitsStub';
+import { startMonthStub } from './pages/startMonthStub';
 
 function start(me: () => Promise<MeResult>) {
   const auth: AuthClient = {
@@ -48,6 +49,7 @@ function start(me: () => Promise<MeResult>) {
     ...splitsStub,
     ...incomeStub,
     ...dashboardStub,
+    ...startMonthStub,
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
   };

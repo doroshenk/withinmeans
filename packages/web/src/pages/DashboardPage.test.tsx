@@ -318,3 +318,36 @@ describe('P4-02 the year switcher stays on the household’s years', () => {
     expect(years()).toEqual(['2025', '2026', '2027']);
   });
 });
+
+describe('P4-06 the Start banner', () => {
+  const ended = { ...dashboard2026, toStart: { from: '2026-11', to: '2026-12' } };
+
+  it('says the month has ended and goes to the Start flow', async () => {
+    const onNavigate = vi.fn();
+    render(
+      <RoleProvider role="owner">
+        <DashboardPage
+          onNavigate={onNavigate}
+          client={{
+            ...forecastStub,
+            ...weekStub,
+            dashboardPage: { query: () => Promise.resolve(ended) },
+          }}
+        />
+      </RoleProvider>,
+    );
+    await loaded();
+
+    expect(screen.getByText('November has ended.')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Start December' }));
+
+    expect(onNavigate).toHaveBeenCalledWith('start-month');
+  });
+
+  it('T21: shows a view-only member no banner button', async () => {
+    open('view', ended);
+    await loaded();
+
+    expect(screen.queryByRole('button', { name: 'Start December' })).not.toBeInTheDocument();
+  });
+});

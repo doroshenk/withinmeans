@@ -136,3 +136,8 @@ export function weekRangeText(ym: YearMonth, n: Week): string {
 export function shiftWeeks(date: string, weeks: number): string {
   return Temporal.PlainDate.from(date).add({ weeks }).toString();
 }
+
+/** The date `days` after `date`. */
+export function shiftDays(date: string, days: number): string {
+  return Temporal.PlainDate.from(date).add({ days }).toString();
+}

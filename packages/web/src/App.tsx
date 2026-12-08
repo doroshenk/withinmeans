@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
   AcceptInviteInput,
   InvitePartnerInput,
   QuickAddSection,
   SignUpInput,
+  WrapUpChoices,
 } from '@withinmeans/domain';
 import type { AuthClient } from './auth/types';
 import { Accept, type InviteDetails } from './pages/Accept';
@@ -25,6 +26,8 @@ import { SignIn } from './pages/SignIn';
 import { SetupPage } from './pages/SetupPage';
 import type { SetupClient } from './pages/SetupWizard';
 import { SignUp, type PendingInvite } from './pages/SignUp';
+import type { StartMonthClient } from './pages/startMonth/types';
+import { StartMonthPage } from './pages/StartMonthPage';
 import { MovesProvider } from './shell/movesCard';
 import { QuickAddProvider } from './shell/quickAdd/context';
 import type { Route } from './shell/Shell';
@@ -41,6 +44,7 @@ export interface AppProps {
     IncomeClient &
     BalancesClient &
     ForecastClient &
+    StartMonthClient &
     Pick<AccountsPageCalls, 'accountsSummary'> & {
       signUp: { mutate: (input: SignUpInput) => Promise<unknown> };
       invitePartner: { mutate: (input: InvitePartnerInput) => Promise<PendingInvite> };
@@ -65,7 +69,8 @@ type View =
   | 'paychecks'
   | 'accounts'
   | 'investment-income'
-  | 'allocation';
+  | 'allocation'
+  | 'start-month';
 
 /** The pages that exist so far; later tickets add theirs. */
 const PAGES: Partial<Record<Route, View>> = {
@@ -76,6 +81,7 @@ const PAGES: Partial<Record<Route, View>> = {
   accounts: 'accounts',
   'investment-income': 'investment-income',
   allocation: 'allocation',
+  'start-month': 'start-month',
 };
 
 /** The secret from an invite link (`/accept?token=…`); undefined on any other page. */
@@ -103,6 +109,9 @@ export function App({ auth, createClient, location = window.location }: AppProps
     visit: number;
   }>({ ym: undefined, visit: 0 });
 
+  /** What has been chosen in the Start flow, kept until Start or sign-out. */
+  const startChoices = useRef<WrapUpChoices>({});
+
   const navigate = useCallback((route: Route) => {
     // A page opened at a "View" month is remade, so it goes back to this month.
     // Investment income is always remade: the sidebar's "Go to this week" means this month.
@@ -119,6 +128,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
   }, []);
   const signOut = () => {
     auth.signOut();
+    startChoices.current = {};
     setView('sign-in');
   };
   const sessionEmail = useCallback(() => auth.getEmail?.() ?? Promise.resolve(undefined), [auth]);
@@ -163,7 +173,8 @@ export function App({ auth, createClient, location = window.location }: AppProps
     view === 'paychecks' ||
     view === 'accounts' ||
     view === 'investment-income' ||
-    view === 'allocation'
+    view === 'allocation' ||
+    view === 'start-month'
   ) {
     const month = target.ym === undefined ? {} : { initialYm: target.ym };
     return withQuickAdd(
@@ -190,6 +201,14 @@ export function App({ auth, createClient, location = window.location }: AppProps
           />
         )}
         {view === 'allocation' && <AllocationPage client={client} />}
+        {view === 'start-month' && (
+          <StartMonthPage
+            client={client}
+            initialChoices={startChoices.current}
+            onChoices={(choices) => (startChoices.current = choices)}
+            onNavigate={(route, ym) => (ym === undefined ? navigate(route) : viewEntry(route, ym))}
+          />
+        )}
       </MemberScreen>,
     );
   }

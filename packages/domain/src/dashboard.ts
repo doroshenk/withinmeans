@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MonthToStart } from './startMonth';
 import {
   billsCovered,
   billsCoveredTrend,
@@ -59,6 +60,8 @@ export interface DashboardData {
   /** "YYYY-MM-DD" in the household's time zone. */
   today: string;
   year: number;
+  /** The month ready to be wrapped up, for the banner; null when there is none to offer. */
+  toStart: MonthToStart | null;
   /** The year's twelve months, January first. */
   months: DashboardMonth[];
   /** Every trade and payment: investment income is worked out per month. */

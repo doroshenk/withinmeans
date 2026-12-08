@@ -22,6 +22,7 @@ import { moneyMoves } from './moneyMoves.js';
 import { months } from './months.js';
 import { optionTrades } from './optionTrades.js';
 import { openMonth } from './openMonth.js';
+import { startMonth } from './startMonth.js';
 import { otherIncome } from './otherIncome.js';
 import { paychecks } from './paychecks.js';
 import { paySchedules } from './paySchedules.js';
@@ -366,6 +367,20 @@ const cases: Case[] = [
     name: 'months.openMonth',
     write: true,
     run: (db, ctx) => openMonth(db, ctx, '2026-12', new Date('2026-12-01T12:00:00Z')),
+  },
+  {
+    name: 'months.startMonth',
+    write: true,
+    // The bill it is told to drop is the one named.
+    namesId: true,
+    run: (db, ctx, t) =>
+      startMonth(db, ctx, {
+        from: '2026-11',
+        bills: [{ id: t.billId, choice: 'drop' }],
+        paychecks: [],
+        today: '2026-11-30',
+        at: new Date('2026-11-30T12:00:00Z'),
+      }),
   },
 
   {
@@ -860,7 +875,7 @@ describe('P1-01 isolation: coverage of the table', () => {
     const repos = {
       memberships,
       invites,
-      months: { ...months, openMonth },
+      months: { ...months, openMonth, startMonth },
       bills,
       creditCards,
       cardStatements,

@@ -17,6 +17,7 @@ import { holdingsStub } from './pages/holdingsStub';
 import { incomeStub } from './pages/incomeStub';
 import { dashboardStub } from './pages/dashboardStub';
 import { splitsStub } from './pages/splitsStub';
+import { startMonthStub } from './pages/startMonthStub';
 
 const HEADING = 'This login isn’t in a household';
 const GENERIC = 'Something went wrong. Please try again.';
@@ -49,6 +50,7 @@ function start({ me = () => Promise.resolve(stranger) } = {}) {
     ...splitsStub,
     ...incomeStub,
     ...dashboardStub,
+    ...startMonthStub,
     me: { query: me },
     billsPage: { query: pageData },
     exportData: { query: unused },

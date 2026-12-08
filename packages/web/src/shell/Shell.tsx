@@ -7,6 +7,7 @@ import { PHONE_QUERY, useMediaQuery } from './useMediaQuery';
 
 export type Route =
   | 'dashboard'
+  | 'start-month'
   | 'bills'
   | 'recurring'
   | 'paychecks'

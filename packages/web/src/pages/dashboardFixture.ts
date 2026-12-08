@@ -82,6 +82,7 @@ const notStarted = (ym: string): DashboardMonth => ({
 
 /** Test data: 2026 as the design shows it on Wed Nov 18 (spec §10), December not started. */
 export const dashboard2026: DashboardData = {
+  toStart: null,
   today: '2026-11-18',
   year: 2026,
   months: [

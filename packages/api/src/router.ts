@@ -53,7 +53,7 @@ import {
   moveKeyInput,
   addBillInput,
   billsPageInput,
-  openMonthInput,
+  startMonthInput,
   removeBillInput,
   setBillPaidInput,
   updateBillInput,
@@ -75,14 +75,8 @@ import {
   renameCategory,
   seedDefaultCategories,
 } from './categories.js';
-import {
-  addBill,
-  billsPage,
-  openBillsMonth,
-  removeBill,
-  setBillPaid,
-  updateBill,
-} from './bills.js';
+import { addBill, billsPage, removeBill, setBillPaid, updateBill } from './bills.js';
+import { startMonthPage, startNextMonth } from './startMonth.js';
 import type { Context } from './context.js';
 import {
   addHolding,
@@ -372,10 +366,13 @@ export const appRouter = t.router({
     .input(billsPageInput)
     .query(({ ctx, input }) => billsPage(ctx, input.ym)),
 
-  /** Spec §5.11: the temporary "Open {month}" button on Bills, until the Start flow exists. */
-  openMonth: writeProcedure
-    .input(openMonthInput)
-    .mutation(({ ctx, input }) => openBillsMonth(ctx, input)),
+  /** Spec §5.11, §6.8: the month ready to be wrapped up, if any. */
+  startMonthPage: memberProcedure.query(({ ctx }) => startMonthPage(ctx)),
+
+  /** Spec §5.11: applies the wrap-up choices, closes the month and opens the next. */
+  startMonth: writeProcedure
+    .input(startMonthInput)
+    .mutation(({ ctx, input }) => startNextMonth(ctx, input)),
 
   /** Spec §6.2: a one-time bill, paid or still owed. */
   addBill: writeProcedure.input(addBillInput).mutation(({ ctx, input }) => addBill(ctx, input)),

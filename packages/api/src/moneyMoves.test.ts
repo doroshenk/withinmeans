@@ -1,3 +1,4 @@
+import { openMonth } from '@withinmeans/db';
 import { createTestDb, type TestDb } from '@withinmeans/db/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createContextFactory } from './context.js';
@@ -15,6 +16,9 @@ const H2 = '22222222-2222-4222-8222-222222222222';
 const U_OWNER = '33333333-3333-4333-8333-333333333333';
 const U_VIEW = '44444444-4444-4444-8444-444444444444';
 const U_OTHER = '55555555-5555-4555-8555-555555555555';
+
+const OWNER = { householdId: H1, userId: U_OWNER, role: 'owner' as const };
+const NOW = new Date('2026-11-18T12:00:00Z');
 
 let t: TestDb;
 
@@ -86,7 +90,7 @@ const everything = { savings: 0, checking: 0, reinvest_weekly: 100, reinvest_mon
 /** The owner's November: open, all reinvested weekly, one weekly payer and $14.20 in week 3. */
 async function november() {
   const owner = await caller('sub-owner');
-  await owner.openMonth({ ym: '2026-11' });
+  await openMonth(t.db, OWNER, '2026-11', NOW);
   await owner.saveSplits({
     applyFrom: 'this',
     splits: { options: everything, weekly: everything, monthly: everything },

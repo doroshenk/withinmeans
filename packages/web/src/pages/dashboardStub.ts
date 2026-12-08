@@ -4,6 +4,7 @@ import { forecastStub } from './forecastStub';
 import { weekStub } from './weekStub';
 
 export const emptyDashboard: DashboardData = {
+  toStart: null,
   today: '2026-11-18',
   year: 2026,
   months: Array.from({ length: 12 }, (_, i) => ({

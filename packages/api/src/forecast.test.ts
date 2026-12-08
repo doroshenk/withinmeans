@@ -1,3 +1,4 @@
+import { openMonth } from '@withinmeans/db';
 import { createTestDb, type TestDb } from '@withinmeans/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createContextFactory } from './context.js';
@@ -15,6 +16,10 @@ const H2 = '22222222-2222-4222-8222-222222222222';
 const U_OWNER = '33333333-3333-4333-8333-333333333333';
 const U_VIEW = '44444444-4444-4444-8444-444444444444';
 const U_OTHER = '55555555-5555-4555-8555-555555555555';
+
+const OWNER = { householdId: H1, userId: U_OWNER, role: 'owner' as const };
+const OTHER = { householdId: H2, userId: U_OTHER, role: 'owner' as const };
+const NOW = new Date('2026-11-18T12:00:00Z');
 
 let t: TestDb;
 
@@ -80,7 +85,7 @@ describe('P4-04 what the checking forecast works from (spec §5.8)', () => {
     await owner.seedDefaultCategories({ preset: 'default' });
     const [category] = await owner.categories();
     const categoryId = category?.id ?? '';
-    await owner.openMonth({ ym: '2026-11' });
+    await openMonth(t.db, OWNER, '2026-11', NOW);
     await owner.addRecurringBill({
       name: 'Mortgage',
       estimateCents: 185_000,
@@ -185,7 +190,7 @@ describe('P4-04 what the checking forecast works from (spec §5.8)', () => {
 
   it('uses the stored bills of a next month that is started', async () => {
     const owner = await caller('sub-owner');
-    await owner.openMonth({ ym: '2026-12' });
+    await openMonth(t.db, OWNER, '2026-12', NOW);
 
     const december = (await owner.forecastPage()).bills.filter((b) => b.dueDate >= '2026-12-01');
 
@@ -286,7 +291,7 @@ describe('P4-04 review findings', () => {
 
   it('counts a paycheck marked received with a date still to come', async () => {
     const owner = await ownerOfTwo();
-    await owner.openMonth({ ym: '2026-11' });
+    await openMonth(t.db, OTHER, '2026-11', NOW);
     await owner.addPaySchedule({
       name: 'Job',
       frequency: 'biweekly',

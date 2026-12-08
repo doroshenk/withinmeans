@@ -6,11 +6,9 @@ import {
   billEditDraftError,
   billsMonthSummary,
   billWeeks,
-  canOpenMonth,
   investmentRestText,
   monthBillPreview,
   oneTimeBillDraftError,
-  openMonthInput,
   updateBillInput,
   type BillLine,
 } from './billsPage';
@@ -296,26 +294,9 @@ describe('P2-06 months not started (spec §5.11)', () => {
     expect(monthBillPreview(recurring, '2026-10', TODAY)).toEqual([]);
   });
 
-  it.each([
-    ['2026-09', false],
-    ['2026-10', true],
-    ['2026-11', true],
-    ['2026-12', true],
-    ['2027-01', false],
-  ])('from first month 2026-10, today Nov 18, %s can be opened: %s', (ym, expected) => {
-    expect(canOpenMonth(ym, '2026-10', TODAY)).toBe(expected);
-  });
-
   it('rejects a month that is not "YYYY-MM"', () => {
     expect(() => monthBillPreview([], '2026-13', TODAY)).toThrow(RangeError);
-    expect(() => canOpenMonth('2026-13', '2026-10', TODAY)).toThrow(RangeError);
-    expect(() => canOpenMonth('2026-11', 'soon', TODAY)).toThrow(RangeError);
     expect(() => billWeeks([], '2026-13', TODAY)).toThrow(RangeError);
-  });
-
-  it('lets a first month further ahead than next month be opened', () => {
-    expect(canOpenMonth('2027-02', '2027-02', TODAY)).toBe(true);
-    expect(canOpenMonth('2027-01', '2027-02', TODAY)).toBe(false);
   });
 });
 
@@ -371,10 +352,5 @@ describe('P2-06 the bill forms', () => {
     expect(addBillInput.safeParse({ ...input, paid: false, amountCents: 1.5 }).success).toBe(false);
     expect(updateBillInput.safeParse({ ...input, id, amountCents: 0 }).success).toBe(true);
     expect(updateBillInput.safeParse({ ...input, id, amountCents: -1 }).success).toBe(false);
-  });
-
-  it('opens only a "YYYY-MM" month', () => {
-    expect(openMonthInput.safeParse({ ym: '2026-12' }).success).toBe(true);
-    expect(openMonthInput.safeParse({ ym: '2026-13' }).success).toBe(false);
   });
 });

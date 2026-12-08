@@ -4421,3 +4421,207 @@ button.category-swatch {
   border-radius: 12px;
   font: inherit;
 }
+
+/* Start a new month (P4-06, design/StartMonth.png). */
+.start-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  border-radius: 18px;
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.start-banner p {
+  margin: 0;
+}
+
+.start-banner .button {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.start-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-steps button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: 1px solid var(--color-border-card);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.start-steps button[aria-current='step'] {
+  border: 2px solid var(--color-primary);
+  color: var(--color-primary);
+}
+
+.start-steps small {
+  display: block;
+}
+
+.start-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-sidebar);
+  font-weight: 700;
+}
+
+.start-steps button[aria-current='step'] .start-number {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.start-handled {
+  margin: 0;
+  color: var(--color-primary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.start-progress {
+  height: 8px;
+  margin-bottom: 20px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-sidebar);
+}
+
+.start-progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.start-rows {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.start-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 12px 18px;
+  border: 1px solid var(--color-border-card);
+  border-radius: 14px;
+}
+
+.start-row > div:first-child {
+  flex: 1 1 180px;
+}
+
+.start-row > div:first-child .help {
+  display: block;
+  margin: 0;
+}
+
+.start-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.start-choices {
+  margin: 0;
+}
+
+.start-choices button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.start-choices button[data-choice='move'][aria-pressed='true'] {
+  background: var(--color-warning-bg-strong);
+  color: var(--color-warning-text);
+}
+
+.start-row-open {
+  border-color: var(--color-warning-bg-strong);
+  background: var(--color-warning-bg);
+}
+
+.start-received {
+  flex-basis: 100%;
+}
+
+.start-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.start-note {
+  padding: 18px 22px;
+  border: 1px solid var(--color-warning-bg-strong);
+  border-radius: 14px;
+  background: var(--color-warning-bg);
+}
+
+.start-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 20px;
+}
+
+.start-list div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+}
+
+.start-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.start-total {
+  font-weight: 700;
+}
+
+.start-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .start-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .start-choices {
+    width: 100%;
+  }
+
+  .start-choices button {
+    flex: 1;
+    padding: 0 8px;
+  }
+}

@@ -75,6 +75,12 @@ async function insertExpected(
 }
 
 /**
+ * A paycheck "Start month" moved sits on a date that is not a payday: what happens to the schedule
+ * leaves it alone. `== null` also holds before migration 0019 has added the column.
+ */
+export const notMoved = (p: { moved_from?: string | null }) => p.moved_from == null;
+
+/**
  * Makes the paychecks `schedule` expects in month `ym`, on `from` or later, match it: an unreceived
  * payday it no longer has goes, one it keeps takes the current amount, and a new one is added
  * unless a received paycheck already pays for it. Received ones stay as they are. Runs inside the
@@ -91,12 +97,14 @@ export async function replaceExpectedPaychecks(
   const template = templateOf(schedule);
   const expected = paychecksForMonth([template], ym).filter((p) => p.expectedDate >= from);
   const dates = expected.map((p) => p.expectedDate);
-  const rows = await trx
+  const all = await trx
     .selectFrom('paychecks')
-    .select(['id', 'expected_date', 'received_cents'])
+    // Every column: naming moved_from would fail before migration 0019 has run.
+    .selectAll()
     .where('household_id', '=', ctx.householdId)
     .where('schedule_id', '=', schedule.id)
     .execute();
+  const rows = all.filter(notMoved);
   const inRange = rows.filter(
     (p) =>
       p.received_cents === null && p.expected_date >= from && monthOfDate(p.expected_date) === ym,
@@ -171,7 +179,7 @@ export const paychecks = {
         await lockHouseholdMonths(trx, ctx);
         const paycheck = await trx
           .selectFrom('paychecks')
-          .select(['schedule_id', 'expected_date'])
+          .selectAll()
           .where('id', '=', id)
           .where('household_id', '=', ctx.householdId)
           .executeTakeFirst();
@@ -183,7 +191,8 @@ export const paychecks = {
           .where('id', '=', paycheck.schedule_id)
           .where('household_id', '=', ctx.householdId)
           .executeTakeFirstOrThrow();
-        if (schedule.ended_on !== null && paycheck.expected_date > schedule.ended_on) {
+        const stopped = schedule.ended_on !== null && paycheck.expected_date > schedule.ended_on;
+        if (stopped && notMoved(paycheck)) {
           await trx
             .deleteFrom('paychecks')
             .where('id', '=', id)

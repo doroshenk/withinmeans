@@ -1,4 +1,4 @@
-import type { BillLine, CardRow, OtherIncomeType } from '@withinmeans/domain';
+import type { BillLine, CardRow, MonthToStart, OtherIncomeType } from '@withinmeans/domain';
 import type { MonthStatus } from '../../shell/MonthNavigator';
 import type { CardStatementsClient } from '../cards/types';
 import type { PageRow } from '../paychecks/types';
@@ -14,7 +14,8 @@ export interface BillsData {
   today: string;
   ym: string;
   status: MonthStatus;
-  canOpen: boolean;
+  /** The month ready to be wrapped up; null when there is none to offer. */
+  toStart: MonthToStart | null;
   bills: BillsPageRow[];
   categories: { id: string; name: string; colorIndex: number }[];
   paychecks: PageRow[];
@@ -35,7 +36,6 @@ export interface BillFields {
 
 export interface BillsPageClient extends CardStatementsClient {
   billsPage: { query: (input: { ym?: string }) => Promise<BillsData> };
-  openMonth: { mutate: (input: { ym: string }) => Promise<unknown> };
   addBill: { mutate: (input: BillFields & { paid: boolean }) => Promise<unknown> };
   updateBill: { mutate: (input: BillFields & { id: string }) => Promise<unknown> };
   setBillPaid: { mutate: (input: { id: string; paid: boolean }) => Promise<unknown> };
