@@ -39,6 +39,18 @@ describe('P5-03 the PDF file (spec §5.12)', () => {
     for (const page of pages) expect(page).toContain('Preview');
   }, 30_000);
 
+  it('writes names with letters outside the basic Latin set', async () => {
+    const content = pdfContent({
+      ...yearReview2026,
+      balances: [{ name: 'Łukasz Čeština', startCents: 100, endCents: 200 }],
+    });
+
+    // A name set in two font files comes back in pieces.
+    const all = (await pagesOf(content)).flat().join('');
+
+    expect(all).toContain('Łukasz Čeština');
+  }, 30_000);
+
   it('has no watermark on a finished year', async () => {
     const pages = await pagesOf({ ...pdfContent(yearReview2026), watermark: null });
 
