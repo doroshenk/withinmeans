@@ -66,6 +66,7 @@ const paychecksData = (ym: string): PaychecksData => ({
       : ym === '2026-10'
         ? [pay(ym, '23')]
         : [{ ...pay(ym, '04'), id: null }],
+  checkingMovedCents: 0,
   schedules: [],
   accounts: ACCOUNTS,
 });

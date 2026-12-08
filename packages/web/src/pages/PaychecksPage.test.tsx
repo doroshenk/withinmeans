@@ -60,6 +60,7 @@ function fakeClient(options: { entries?: Entry[]; fail?: boolean; loadFails?: bo
           today: '2026-11-18',
           ym: '2026-11',
           status: 'open',
+          checkingMovedCents: 0,
           paychecks: [],
           schedules: [
             {
@@ -73,6 +74,7 @@ function fakeClient(options: { entries?: Entry[]; fail?: boolean; loadFails?: bo
               accountName: 'Everyday checking',
               endedOn: null,
               averageCents: null,
+              lastReceivedCents: null,
             },
           ],
           accounts: ACCOUNTS,

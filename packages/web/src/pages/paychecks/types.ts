@@ -15,6 +15,8 @@ export interface PageSchedule {
   accountName: string | null;
   /** The average of the last 6 received; null before the first. */
   averageCents: number | null;
+  /** The most recently received amount; null before the first. */
+  lastReceivedCents: number | null;
 }
 
 export interface PageRow {
@@ -34,6 +36,8 @@ export interface PaychecksData {
   today: string;
   ym: string;
   status: MonthStatus;
+  /** Investment income moved to checking this month: part of its money in (§5.6). */
+  checkingMovedCents: number;
   paychecks: PageRow[];
   schedules: PageSchedule[];
   accounts: { id: string; name: string; isPrimary: boolean }[];

@@ -12,6 +12,7 @@ export const paychecksPageStub: Calls = {
         today: '2026-11-18',
         ym: '2026-11',
         status: 'open',
+        checkingMovedCents: 0,
         paychecks: [],
         schedules: [],
         accounts: [],

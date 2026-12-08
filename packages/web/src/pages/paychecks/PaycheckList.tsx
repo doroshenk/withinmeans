@@ -10,6 +10,7 @@ import {
 } from '@withinmeans/domain';
 import { useId, useState } from 'react';
 import { useCan } from '../../permissions';
+import { PHONE_QUERY, useMediaQuery } from '../../shell/useMediaQuery';
 import { ReceivedForm } from './ReceivedForm';
 import type { PageRow, PaychecksData } from './types';
 
@@ -28,6 +29,8 @@ export interface PaycheckListProps {
   /** Resolves true once saved. */
   onReceived: (paycheck: PageRow, received: Received) => Promise<boolean>;
   onUndo: (id: string) => void;
+  /** On a phone, "It landed" asks the page for its bottom sheet (§6.15). */
+  onLanded: (id: string) => void;
 }
 
 /** Spec §6.4: the month's paydays, to mark received or undo. */
@@ -38,8 +41,10 @@ export function PaycheckList({
   onProblem,
   onReceived,
   onUndo,
+  onLanded,
 }: PaycheckListProps) {
   const can = useCan();
+  const phone = useMediaQuery(PHONE_QUERY);
   const id = useId();
   const [marking, setMarking] = useState<string | null>(null);
   const month = monthName(data.ym);
@@ -93,6 +98,9 @@ export function PaycheckList({
               <li
                 key={`${pay.scheduleId} ${pay.expectedDate}`}
                 className={received ? 'pay-row pay-received' : 'pay-row'}
+                // Where the focus goes when the phone's sheet closes.
+                data-pay={pay.id ?? undefined}
+                tabIndex={-1}
               >
                 <span className="pay-mark" aria-hidden="true">
                   {received ? '✓' : ''}
@@ -118,7 +126,20 @@ export function PaycheckList({
                     Undo
                   </button>
                 )}
-                {changeable && !received && marking !== pay.id && (
+                {changeable && !received && phone && pay.id !== null && (
+                  <button
+                    type="button"
+                    className="button pay-landed"
+                    aria-label={`It landed — mark received: ${what}`}
+                    onClick={() => {
+                      onProblem(null);
+                      onLanded(pay.id ?? '');
+                    }}
+                  >
+                    It landed — mark received
+                  </button>
+                )}
+                {changeable && !received && !phone && marking !== pay.id && (
                   <button
                     type="button"
                     className="button button-quiet"
@@ -131,7 +152,7 @@ export function PaycheckList({
                     Mark received
                   </button>
                 )}
-                {changeable && !received && pay.id !== null && marking === pay.id && (
+                {changeable && !received && !phone && pay.id !== null && marking === pay.id && (
                   <ReceivedForm
                     pay={pay}
                     saving={saving}

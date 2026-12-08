@@ -1,7 +1,15 @@
 import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
 import { parseDollars } from './accounts';
-import { addMonths, formatMonthDay, monthOf, parseYm, type YearMonth } from './dates';
+import {
+  addMonths,
+  formatMonthDay,
+  formatShortDate,
+  monthOf,
+  parseYm,
+  type YearMonth,
+} from './dates';
+import { monthName } from './firstMonth';
 import { averageCents, formatMoney, subCents, sumCents, type Cents } from './money';
 import { otherIncomeTotalCents } from './otherIncome';
 import {
@@ -192,3 +200,41 @@ export const paychecksPageInput = z.object({
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
     .optional(),
 });
+
+export interface ReceivedDateChoice {
+  /** "YYYY-MM-DD" */
+  date: string;
+  /** "Fri, Nov 20", or "Wed, Nov 18 (early)". */
+  label: string;
+}
+
+/** Spec §6.15: the phone sheet's early and on-time dates, and the one it opens with. */
+export function receivedDateChoices(
+  expectedDate: string,
+  today: string,
+): { choices: [ReceivedDateChoice, ReceivedDateChoice]; selected: string } {
+  // "YYYY-MM-DD" strings sort in calendar order.
+  const before = today < expectedDate;
+  const early = before
+    ? today
+    : Temporal.PlainDate.from(expectedDate).subtract({ days: 1 }).toString();
+  return {
+    choices: [
+      { date: early, label: `${formatShortDate(early)} (early)` },
+      { date: expectedDate, label: formatShortDate(expectedDate) },
+    ],
+    // Before payday, money that has landed landed today (§5.13).
+    selected: before ? today : expectedDate,
+  };
+}
+
+/** "Expected $3,225.00 · last one was $3,272.18" under the sheet's amount. */
+export function receivedHintText(expectedCents: Cents, lastCents: Cents | null): string {
+  const expected = `Expected ${formatMoney(expectedCents)}`;
+  return lastCents === null ? expected : `${expected} · last one was ${formatMoney(lastCents)}`;
+}
+
+/** "November money in is now $7,413.03" once the paycheck is marked. */
+export function moneyInNowText(ym: YearMonth, moneyInCents: Cents): string {
+  return `${monthName(ym)} money in is now ${formatMoney(moneyInCents)}`;
+}
