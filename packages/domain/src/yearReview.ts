@@ -27,6 +27,7 @@ import {
 } from './money';
 import { newMoney } from './moneyMoves';
 import type { OptionTradeItem } from './options';
+import type { MonthToStart } from './startMonth';
 import { otherIncomeTotalCents } from './otherIncome';
 import {
   paychecksForMonth,
@@ -796,3 +797,6 @@ export function brokerageValueBefore(input: {
   });
   return sumCents([...values, input.cashCents]);
 }
+
+/** What the Year in review page is given: the year's records, and the month it offers to start. */
+export type YearReviewPageData = YearReviewData & { toStart: MonthToStart | null };

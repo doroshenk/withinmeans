@@ -90,6 +90,7 @@ import {
 import { dashboardPage } from './dashboard.js';
 import { forecastPage } from './forecast.js';
 import { weekPage } from './week.js';
+import { yearReviewPage } from './yearReview.js';
 import { incomePage } from './incomePage.js';
 import { applyMoveSuggestion, checkOffMove, uncheckMove } from './moneyMoves.js';
 import { allocationView, saveSplits, saveStartingSplits } from './splits.js';
@@ -509,6 +510,10 @@ export const appRouter = t.router({
   dashboardPage: memberProcedure
     .input(dashboardPageInput)
     .query(({ ctx, input }) => dashboardPage(ctx, input.year)),
+  /** Spec §5.12: one year's records and balances for the Year in review. */
+  yearReviewPage: memberProcedure
+    .input(dashboardPageInput)
+    .query(({ ctx, input }) => yearReviewPage(ctx, input.year)),
 
   /** Spec §6.6: a month's investment income and money moves (this month when none is given). */
   incomePage: memberProcedure

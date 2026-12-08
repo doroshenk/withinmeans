@@ -2,6 +2,8 @@ import type { DashboardData } from '@withinmeans/domain';
 import type { DashboardClient } from './dashboard/types';
 import { forecastStub } from './forecastStub';
 import { weekStub } from './weekStub';
+import type { YearReviewClient } from './yearReview/types';
+import { yearReview2026 } from './yearReviewFixture';
 
 export const emptyDashboard: DashboardData = {
   toStart: null,
@@ -22,8 +24,9 @@ export const emptyDashboard: DashboardData = {
 };
 
 /** Test helper: the Dashboard call of a client, for tests that are not about the Dashboard. */
-export const dashboardStub: DashboardClient = {
+export const dashboardStub: DashboardClient & YearReviewClient = {
   ...weekStub,
   forecastPage: forecastStub.forecastPage,
   dashboardPage: { query: () => Promise.resolve(emptyDashboard) },
+  yearReviewPage: { query: () => Promise.resolve(yearReview2026) },
 };
