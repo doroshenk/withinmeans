@@ -125,8 +125,9 @@ export function nextThreePaydayMonth(
 }
 
 /**
- * Spec §5.11: what a month not started yet will expect, from the running schedules. A past month
- * that was never started has nothing to preview.
+ * Spec §5.11: what a month not started yet will expect, as starting it would make them: a stopped
+ * job's paydays up to the day it stopped. A past month that was never started has nothing to
+ * preview.
  */
 export function monthPaycheckPreview(
   schedules: readonly PayScheduleTemplate[],
@@ -135,10 +136,7 @@ export function monthPaycheckPreview(
 ): ExpectedPaycheck[] {
   parseYm(ym);
   if (ym < monthOf(Temporal.PlainDate.from(today))) return [];
-  return paychecksForMonth(
-    schedules.filter((s) => s.endedOn === null),
-    ym,
-  );
+  return paychecksForMonth(schedules, ym);
 }
 
 /**
