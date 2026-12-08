@@ -1,5 +1,5 @@
 import type { IncomeData } from '@withinmeans/domain';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
@@ -291,5 +291,106 @@ describe('P6-03 where the screen opens from', () => {
     await loaded();
 
     expect(within(document.body).queryByRole('button', { name: /Log/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('P6-03 review findings', () => {
+  const monday = (c: Awaited<ReturnType<typeof logScreen>>) => c.user.click(button('Mon 16 $4.10'));
+
+  it('keeps a payment someone else logged since the screen loaded', async () => {
+    const opened = await logScreen();
+    await opened.user.click(button('STRC'));
+    await monday(opened);
+    opened.client.incomePage.query.mockResolvedValue({
+      ...data,
+      payments: [
+        ...data.payments,
+        { id: 's3', ticker: 'STRC', date: '2026-11-18', amountCents: 500, incomeType: 'weekly' },
+      ],
+    });
+    await opened.user.clear(box('STRC paid on Mon, Nov 16'));
+    await opened.user.type(box('STRC paid on Mon, Nov 16'), '4.20');
+    await opened.user.click(button('Save'));
+
+    expect(opened.client.saveDividendWeek.mutate).toHaveBeenCalledWith({
+      ticker: 'STRC',
+      weekOf: '2026-11-16',
+      amounts: [420, 416, 500, null, null],
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved STRC’s Mon, Nov 16.');
+  });
+
+  it('saves nothing when a day’s amount is unchanged', async () => {
+    const opened = await logScreen();
+    await opened.user.click(button('STRC'));
+    await monday(opened);
+    await opened.user.click(button('Save'));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('That day already shows $4.10.');
+    expect(opened.client.saveDividendWeek.mutate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Weekly/daily', 'STRC paid on Wed, Nov 18'],
+    ['Monthly', 'BTCI amount paid'],
+  ] as const)('keeps what is typed while %s is still saving', async (tab, name) => {
+    const { client, user } = await logScreen(tab);
+    if (tab === 'Weekly/daily') await user.click(button('STRC'));
+    let finish = (_: object) => {};
+    client.logDividend.mutate.mockReturnValue(new Promise<object>((r) => (finish = r)));
+    await user.type(box(name), '4');
+    await user.click(button('Save'));
+
+    await user.type(box(name), '2');
+    finish({});
+
+    await screen.findByRole('status');
+    expect(box(name)).toHaveValue('42');
+  });
+
+  it('stays open when the phone is turned on its side', async () => {
+    let resize = () => {};
+    let width = 390;
+    const user = userEvent.setup();
+    vi.stubGlobal('matchMedia', () => ({
+      get matches() {
+        return width <= 767;
+      },
+      addEventListener: (_: string, listener: () => void) => (resize = listener),
+      removeEventListener: () => {},
+    }));
+    render(
+      <RoleProvider role="owner">
+        <IncomePage
+          client={{ ...incomeStub, incomePage: { query: () => Promise.resolve(data) } }}
+        />
+      </RoleProvider>,
+    );
+    await loaded();
+    await user.click(button('+ Log income'));
+
+    width = 844;
+    act(() => resize());
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Log income' })).toBeInTheDocument();
+  });
+
+  it('keeps focus on the screen between the two options steps', async () => {
+    const { user } = await logScreen('Options');
+    await user.type(box('AMD premium collected'), '210');
+    await user.click(button('Next: strike and expiration'));
+    expect(screen.getByText('AMD · $210.00 · opened Wed, Nov 18')).toHaveFocus();
+
+    await user.click(button('Back'));
+    expect(box('AMD premium collected')).toHaveFocus();
+  });
+
+  it('keeps focus on the page when closed from the empty state', async () => {
+    const { user } = open({ data: emptyIncome });
+    await loaded();
+    await user.click(button('Log an options premium'));
+    await user.click(button('Close'));
+
+    expect(screen.getByRole('main')).toHaveFocus();
   });
 });
