@@ -35,3 +35,4 @@ export * from './accountSummary';
 export * from './reconcile';
 export * from './forecast';
 export * from './dueSoon';
+export * from './startMonth';

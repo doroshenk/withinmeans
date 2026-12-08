@@ -683,28 +683,32 @@ describe('P3-10 investment income on the Bills page (spec §5.6, §6.2)', () => 
   });
 });
 
-describe('P2-06 "Open {month}"', () => {
-  const preview = () =>
-    november({
-      status: 'not-started',
-      canOpen: true,
-      bills: [bill({ id: null, name: 'Water & sewer', dueDate: '2026-11-18' })],
-    });
+describe('P4-06 the Start flow replaces "Open {month}"', () => {
+  const ended = (over: Partial<BillsData> = {}) =>
+    november({ today: '2026-11-30', toStart: { from: '2026-11', to: '2026-12' }, ...over });
 
-  it('"Open {month}" calls openMonth and is hidden once the month is open', async () => {
-    const { client, calls } = fakeClient({ data: preview() });
-    const { user } = await open(client);
+  it('says the month has ended and goes to the Start flow', async () => {
+    const { user, onNavigate } = await open(fakeClient({ data: ended() }).client);
 
-    await user.click(screen.getByRole('button', { name: 'Open November' }));
+    expect(screen.getByText('November has ended.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Start December' }));
 
-    expect(calls.open).toHaveBeenCalledWith({ ym: '2026-11' });
-    expect(await screen.findByRole('status')).toHaveTextContent('November is open.');
-    expect(screen.queryByRole('button', { name: 'Open November' })).not.toBeInTheDocument();
-    expect(paidBox('Water & sewer')).toBeInTheDocument();
+    expect(onNavigate).toHaveBeenCalledWith('start-month');
+  });
+
+  it('shows no banner, and no "Open" button, when there is nothing to start', async () => {
+    await open(fakeClient({ data: november({ status: 'not-started' }) }).client);
+
+    expect(screen.queryByText(/has ended/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^(Open|Start) / })).not.toBeInTheDocument();
   });
 
   it('previews a month not started, without changes to its recurring bills', async () => {
-    await open(fakeClient({ data: preview() }).client);
+    const data = november({
+      status: 'not-started',
+      bills: [bill({ id: null, name: 'Water & sewer', dueDate: '2026-11-18' })],
+    });
+    await open(fakeClient({ data }).client);
 
     expect(screen.getByText(/A preview from your recurring bills/)).toBeInTheDocument();
     expect(row('Water & sewer')).toBeInTheDocument();
@@ -712,24 +716,10 @@ describe('P2-06 "Open {month}"', () => {
     expect(screen.queryByRole('button', { name: /^(Edit|Delete) / })).not.toBeInTheDocument();
   });
 
-  it('is hidden when the month is open', async () => {
-    await open(fakeClient().client);
+  it('T21: offers a view-only member no Start', async () => {
+    await open(fakeClient({ data: ended() }).client, 'view');
 
-    expect(screen.queryByRole('button', { name: 'Open November' })).not.toBeInTheDocument();
-  });
-
-  it('is hidden when the month cannot be opened yet', async () => {
-    await open(fakeClient({ data: november({ status: 'not-started', canOpen: false }) }).client);
-
-    expect(screen.queryByRole('button', { name: 'Open November' })).not.toBeInTheDocument();
-  });
-
-  it('says when the month cannot be opened', async () => {
-    const { user } = await open(fakeClient({ data: preview(), fail: true }).client);
-
-    await user.click(screen.getByRole('button', { name: 'Open November' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start December' })).not.toBeInTheDocument();
   });
 });
 
