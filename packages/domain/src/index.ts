@@ -25,6 +25,7 @@ export * from './reinvest';
 export * from './options';
 export * from './dividends';
 export * from './investmentIncome';
+export * from './logIncome';
 export * from './splits';
 export * from './moneyMoves';
 export * from './billsCovered';
