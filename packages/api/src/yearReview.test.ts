@@ -202,6 +202,22 @@ describe('P5-02 the Year in review query', () => {
     expect(data.cardsOwed).toEqual({ startCents: null, endCents: 40_000 });
   });
 
+  it('starts card debt from what was left on last December’s statement', async () => {
+    const { owner } = await household();
+    const card = await t.db.selectFrom('credit_cards').select('id').executeTakeFirstOrThrow();
+    await owner.saveCardStatement({
+      cardId: card.id,
+      ym: '2025-12',
+      statementCents: 9_000,
+      minimumCents: 2_500,
+      plannedPaymentCents: 9_000,
+    });
+
+    const data = await owner.yearReviewPage({});
+
+    expect(data.cardsOwed).toEqual({ startCents: 9_000, endCents: 40_000 });
+  });
+
   it('counts share trades and reinvest moves in the brokerage', async () => {
     const { owner } = await household();
     await owner.recordShareTrade({

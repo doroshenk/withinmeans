@@ -218,6 +218,36 @@ describe('P5-02 getting ready for next year (spec §5.12)', () => {
     );
   });
 
+  it('names the month a change is measured from when there is no year before', () => {
+    const card = highlightCards(
+      review({
+        covered: {
+          first: covered('January', '2026-01', 11, 6),
+          latest: covered('November', '2026-11', 13, 6),
+        },
+        highlights: {
+          ...review().highlights,
+          investment: {
+            growthPct: 20,
+            cents: 1_200_000,
+            previousCents: null,
+            comparedCents: null,
+            coversPct: null,
+          },
+        },
+      }),
+    ).find((c) => c.key === 'investment');
+
+    expect(card?.text).toBe('$12,000 this year. The change is since January.');
+  });
+
+  it('drops the start step once January is no longer there to start', () => {
+    const done = review({ preview: false });
+
+    expect(nextYearSteps(done, '2027-01-12', false).map((s) => s.key)).not.toContain('start');
+    expect(nextYearSteps(done, '2027-01-12', true).map((s) => s.key)).toContain('start');
+  });
+
   it('stays through January for the year just ended, and is gone after', () => {
     const done = review({ preview: false });
 

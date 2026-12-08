@@ -130,24 +130,37 @@ describe('P5-02 balances, start to finish (spec §5.12)', () => {
     paidCents: number | null,
   ) => ({ cardId, ym, statementCents, paidCents });
 
-  it('owes January’s statements at the start and what is left unpaid at the end', () => {
+  it('owes what was left unpaid on last December’s statements, then on the latest ones', () => {
     const { cardsOwed } = yearBalances(
       input({
         statements: [
-          statement('a', '2025-12', 999_999, null),
+          statement('a', '2025-11', 999_999, null),
           statement('a', '2026-11', 80_000, 30_000),
-          statement('a', '2026-01', 100_000, 100_000),
-          statement('b', '2026-01', 31_000, null),
+          statement('a', '2025-12', 100_000, 40_000),
+          statement('b', '2025-12', 31_000, null),
           statement('b', '2026-06', 40_000, 40_000),
           statement('a', '2027-01', 999_999, null),
         ],
       }),
     );
 
-    expect(cardsOwed).toEqual({ startCents: 131_000, endCents: 50_000 });
+    expect(cardsOwed).toEqual({ startCents: 91_000, endCents: 50_000 });
   });
 
-  it('has no starting debt when January’s was never entered, and none at all with no cards', () => {
+  it('shows no debt either end for cards always paid in full', () => {
+    const { cardsOwed } = yearBalances(
+      input({
+        statements: [
+          statement('a', '2025-12', 131_000, 131_000),
+          statement('a', '2026-11', 128_400, 128_400),
+        ],
+      }),
+    );
+
+    expect(cardsOwed).toEqual({ startCents: 0, endCents: 0 });
+  });
+
+  it('has no starting debt with no December statement, and none at all with no cards', () => {
     const late = yearBalances(input({ statements: [statement('a', '2026-03', 500, null)] }));
 
     expect(late.cardsOwed).toEqual({ startCents: null, endCents: 500 });

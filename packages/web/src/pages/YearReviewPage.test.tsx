@@ -123,6 +123,42 @@ describe('P5-02 the Year in review (spec §6.11)', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('says No change for a balance or debt that did not move', async () => {
+    open('owner', {
+      ...yearReview2026,
+      balances: [{ name: 'Checking', startCents: 1_000, endCents: 1_000 }],
+      cardsOwed: { startCents: 0, endCents: 0 },
+    });
+    await loaded();
+
+    // The account, the cards and the overall line.
+    expect(region('Your balances').getAllByText(/No change/)).toHaveLength(3);
+    expect(region('Your balances').queryByText(/↑/)).not.toBeInTheDocument();
+  });
+
+  it('marks an income type that fell', async () => {
+    open('owner', {
+      ...yearReview2026,
+      previousMonths: yearReview2026.months.map((m) => ({
+        ...m,
+        ym: m.ym.replace('2026', '2025'),
+      })),
+      payments: [
+        ...yearReview2026.payments,
+        {
+          id: 'old',
+          ticker: 'JEPQ',
+          date: '2025-01-10',
+          amountCents: 5_000,
+          incomeType: 'monthly',
+        },
+      ],
+    });
+    await loaded();
+
+    expect(region('Investment income').getByText('↓ $50 (−100%)')).toHaveClass('review-change-bad');
+  });
+
   it('switches to last year, which says when nothing was started', async () => {
     const { query, user } = open();
     await loaded();
