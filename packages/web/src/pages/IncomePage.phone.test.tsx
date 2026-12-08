@@ -34,14 +34,10 @@ const data: IncomeData = {
 
 const ok = () => vi.fn(() => Promise.resolve({}));
 
-function open(
-  options: { width?: number; role?: Role; data?: IncomeData; fail?: boolean } = {},
-) {
+function open(options: { width?: number; role?: Role; data?: IncomeData; fail?: boolean } = {}) {
   setWidth(options.width ?? 390);
   const save = () =>
-    vi.fn(() =>
-      options.fail === true ? Promise.reject(new Error('boom')) : Promise.resolve({}),
-    );
+    vi.fn(() => (options.fail === true ? Promise.reject(new Error('boom')) : Promise.resolve({})));
   const client = {
     ...incomeStub,
     incomePage: { query: vi.fn(() => Promise.resolve(options.data ?? data)) },

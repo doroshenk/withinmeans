@@ -5286,3 +5286,174 @@ button.category-swatch {
     font-size: 13px;
   }
 }
+
+/* The phone's Log income screen (P6-03, design/Phone.png). */
+.log-income {
+  gap: 16px;
+}
+
+.log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.log-head h1 {
+  margin: 0;
+  font-size: 30px;
+}
+
+.log-close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-sidebar);
+  color: var(--color-ink);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.segmented.log-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.log-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.log-form p,
+.log-form .filter-chips {
+  margin: 0;
+}
+
+.log-tickers button {
+  min-width: 72px;
+}
+
+.log-tickers button[aria-pressed='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+}
+
+.log-week {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 4px;
+  border: 1px solid var(--color-border-card);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.log-week-head,
+.log-week-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.log-days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.log-day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 4px 0;
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.log-day[aria-pressed='true'] {
+  border: 2px solid var(--color-weekly-daily);
+  background: var(--color-warning-bg-strong);
+  color: var(--color-warning-text);
+}
+
+.log-day:disabled {
+  border-style: dashed;
+  background: none;
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.log-same {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.log-same:empty {
+  display: none;
+}
+
+.log-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.log-summary {
+  font-weight: 700;
+}
+
+.log-preview {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--color-sidebar);
+  font-size: 14px;
+}
+
+.log-preview h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+.log-preview ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log-preview li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-income .sheet-amount {
+  border-color: var(--color-weekly-daily);
+}
+
+.log-week-nav button:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
