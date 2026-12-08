@@ -15,7 +15,9 @@ test('P6-01: at 390px, Home shows the verdict and This week actions work', async
   await expect(page.getByRole('region', { name: 'Checking forecast' })).toBeInViewport();
 
   // Nothing scrolls sideways.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(
+    390,
+  );
 
   const week = page.getByRole('region', { name: 'This week' });
   const paid = week.getByRole('button', { name: 'Mark Water & sewer paid' });
@@ -24,7 +26,7 @@ test('P6-01: at 390px, Home shows the verdict and This week actions work', async
   await expect(week).not.toContainText('Water & sewer');
 
   await week.getByRole('button', { name: 'Mark Paycheck · Main job received' }).click();
-  await week.getByRole('button', { name: 'Save' }).click();
+  await week.getByRole('button', { name: 'Confirm received' }).click();
   await expect(week).not.toContainText('Paycheck · Main job');
   expect(errors).toEqual([]);
 });

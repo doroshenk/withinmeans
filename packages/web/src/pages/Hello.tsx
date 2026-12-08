@@ -5,6 +5,7 @@ import { GENERIC_ERROR } from '../auth/errors';
 import { RoleProvider } from '../permissions';
 import { saveFile as saveToDisk } from '../saveFile';
 import { Shell, type Route } from '../shell/Shell';
+import { PHONE_QUERY, useMediaQuery } from '../shell/useMediaQuery';
 import { DashboardPage } from './DashboardPage';
 import type { DashboardClient } from './dashboard/types';
 import { DownloadData } from './DownloadData';
@@ -40,6 +41,8 @@ export function Hello({
   saveFile = saveToDisk,
 }: HelloProps) {
   const [state, setState] = useState<State>({ kind: 'loading' });
+  // The phone Home greets by itself (design/Phone.png).
+  const phone = useMediaQuery(PHONE_QUERY);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,9 +72,13 @@ export function Hello({
           )}
           {state.kind === 'ready' && state.me.household !== null && (
             <>
-              <h2 className="greeting">{`Hello ${state.me.user?.name ?? 'there'}`}</h2>
-              <p>{state.me.household.name}</p>
-              <DashboardPage client={client} onNavigate={onNavigate} />
+              {!phone && (
+                <>
+                  <h2 className="greeting">{`Hello ${state.me.user?.name ?? 'there'}`}</h2>
+                  <p>{state.me.household.name}</p>
+                </>
+              )}
+              <DashboardPage client={client} onNavigate={onNavigate} name={state.me.user?.name} />
               {onStartSetup && state.me.household.role !== 'view' && (
                 <button type="button" className="button" onClick={onStartSetup}>
                   Start setting up

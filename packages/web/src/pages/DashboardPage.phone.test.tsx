@@ -5,7 +5,7 @@ import { RoleProvider, type Role } from '../permissions';
 import { DashboardPage } from './DashboardPage';
 import type { WeekData } from './dashboard/types';
 import { dashboard2026 } from './dashboardFixture';
-import { forecastStub, seededForecast } from './forecastStub';
+import { seededForecast } from './forecastStub';
 import { emptyWeek, weekStub } from './weekStub';
 
 /** jsdom has no layout: fake matchMedia so the max-width query answers for this width. */
@@ -105,7 +105,7 @@ describe('P6-01 phone Home (spec §6.15)', () => {
 
     expect(card.compareDocumentPosition(line)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(line.compareDocumentPosition(week)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(week).toHaveTextContent('2 need you');
+    expect(week).toHaveTextContent('3 need you');
   });
 
   it('marks a bill paid from the row', async () => {
@@ -129,7 +129,7 @@ describe('P6-01 phone Home (spec §6.15)', () => {
     });
     expect(received).toHaveTextContent(/^Received$/);
     await user.click(received);
-    await user.click(within(week).getByRole('button', { name: 'Save' }));
+    await user.click(within(week).getByRole('button', { name: 'Confirm received' }));
 
     expect(calls.pay).toHaveBeenCalledWith({
       id: 'p1',
