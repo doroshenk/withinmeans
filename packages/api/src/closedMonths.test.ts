@@ -462,7 +462,7 @@ const TABLE: Row[] = [
 const REOPENS = 'unlockMonth';
 const PUBLIC_MUTATIONS = ['signUp', 'acceptInvite'];
 
-describe('P4-07 closed months are read-only', () => {
+describe('P4-07 every write procedure rejects changes to a closed month', () => {
   it('lists every write procedure', () => {
     const procedures = appRouter._def.procedures as unknown as Record<
       string,

@@ -838,3 +838,18 @@ describe('P4-07 Unlock and Lock (spec §6.2)', () => {
     expect(within(form).getByRole('option', { name: 'Utilities' })).toBeInTheDocument();
   });
 });
+
+describe('P4-07 locking with bills unpaid', () => {
+  it('warns that they drop out of This week and the forecast once locked', async () => {
+    await open(fakeClient({ data: november({ unlocked: true }) }).client);
+
+    expect(screen.getByText(/4 bills are unpaid/)).toHaveTextContent('This week');
+  });
+
+  it('says nothing when all are paid', async () => {
+    const paid = BILLS.map((b) => ({ ...b, paid: true }));
+    await open(fakeClient({ data: november({ unlocked: true, bills: paid }) }).client);
+
+    expect(screen.queryByText(/unpaid/)).not.toBeInTheDocument();
+  });
+});

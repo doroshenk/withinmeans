@@ -1,3 +1,4 @@
+import { PostgresQueryCompiler, type KyselyPlugin } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Conflict, NotFound } from '../context.js';
 import { clearAll, seedHousehold, type Seeded } from '../testing/fixtures.js';
@@ -239,5 +240,72 @@ describe('P4-07 closed months keep their splits and categories', () => {
     await expect(categories.remove(t.db, A.ctx(), A.categoryId, other.id)).rejects.toBeInstanceOf(
       NotFound,
     );
+  });
+});
+
+describe('P4-07 review findings', () => {
+  beforeEach(async () => {
+    // Paid, so that Start leaves November's bill where it is.
+    await t.db
+      .updateTable('bills')
+      .set({ paid_at: AT })
+      .where('household_id', '=', A.householdId)
+      .where('ym', '=', '2026-11')
+      .execute();
+    await start('2026-11', '2026-11-30');
+  });
+
+  it('Lock locks each month whose carry-ins it rewrites, so a move there takes its turn', async () => {
+    await months.unlock(t.db, A.ctx(), '2026-11');
+    const lockedYms: unknown[] = [];
+    const spy: KyselyPlugin = {
+      transformQuery: ({ node, queryId }) => {
+        const query = new PostgresQueryCompiler().compileQuery(node, queryId);
+        if (query.sql.includes('from "months"') && query.sql.endsWith('for update')) {
+          lockedYms.push(...query.parameters);
+        }
+        return node;
+      },
+      transformResult: ({ result }) => Promise.resolve(result),
+    };
+
+    await months.lock(t.db.withPlugin(spy), A.ctx(), '2026-11', LATER);
+
+    expect(lockedYms).toContain('2026-12');
+  });
+
+  it('refuses first splits that would apply to a closed month', async () => {
+    await t.db.deleteFrom('split_settings').where('household_id', '=', A.householdId).execute();
+
+    await expect(
+      splitSettings.saveStarting(t.db, A.ctx(), { effectiveYm: '2026-11', splits }),
+    ).rejects.toBeInstanceOf(Conflict);
+  });
+
+  it('deleting a category leaves an unlocked month’s bills in it too', async () => {
+    await months.unlock(t.db, A.ctx(), '2026-11');
+    const ids = async () =>
+      (await bills.listForMonth(t.db, A.ctx(), '2026-11')).map((b) => b.category_id);
+    const before = await ids();
+    expect(before).toContain(A.categoryId);
+    const other = await categories.create(t.db, A.ctx(), { name: 'Other', colorIndex: 1 });
+
+    await categories.remove(t.db, A.ctx(), A.categoryId, other.id);
+
+    expect(await ids()).toEqual(before);
+  });
+
+  it('a deleted category cannot be renamed or recolored', async () => {
+    const other = await categories.create(t.db, A.ctx(), { name: 'Other', colorIndex: 1 });
+    await t.db
+      .updateTable('categories')
+      .set({ archived_at: LATER })
+      .where('id', '=', other.id)
+      .execute();
+
+    await expect(categories.rename(t.db, A.ctx(), other.id, 'Power')).rejects.toBeInstanceOf(
+      NotFound,
+    );
+    await expect(categories.setColor(t.db, A.ctx(), other.id, 3)).rejects.toBeInstanceOf(NotFound);
   });
 });
