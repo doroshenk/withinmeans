@@ -377,7 +377,7 @@ Design: `StartMonth.dc.html`
 - There is no exception for card statements: one that arrives after its month closed is entered by unlocking that month.
 - Deleting a category leaves the bills of closed months, unlocked ones too, in it. The category is then hidden everywhere else and its name is free again.
 
-**A future month** shows "Not started", with a preview built from recurring bills and schedules.
+**A future month** shows "Not started", with a preview built from recurring bills and schedules, showing what Start would create (a stopped job's paydays up to the day it stopped). Looking at it writes nothing.
 
 ### 5.12 Year in review
 

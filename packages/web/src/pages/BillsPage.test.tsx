@@ -862,3 +862,36 @@ describe('P4-07 locking with one bill unpaid', () => {
     expect(screen.getByText(/1 bill is unpaid\. Once locked, it drops out/)).toBeInTheDocument();
   });
 });
+
+describe('P4-08 a month not started (spec §6.2)', () => {
+  const preview = /A preview from your recurring bills and paychecks/;
+
+  it('says it is a preview when only paychecks are expected', async () => {
+    const data = november({ status: 'not-started', bills: [], otherIncome: [] });
+    await open(fakeClient({ data }).client);
+
+    expect(screen.getByText(preview)).toBeInTheDocument();
+  });
+
+  it('says nothing about a preview when there is nothing to preview', async () => {
+    const data = november({ status: 'not-started', bills: [], paychecks: [], otherIncome: [] });
+    await open(fakeClient({ data }).client);
+
+    expect(screen.queryByText(preview)).not.toBeInTheDocument();
+  });
+});
+
+describe('P4-08 review: a month with only stored bills', () => {
+  it('does not call them a preview', async () => {
+    const stored = bill({ id: 'b9', name: 'Tires', dueDate: '2026-10-03', kind: 'one_time' });
+    const data = november({
+      status: 'not-started',
+      bills: [stored],
+      paychecks: [],
+      otherIncome: [],
+    });
+    await open(fakeClient({ data }).client);
+
+    expect(screen.queryByText(/A preview from your recurring bills/)).not.toBeInTheDocument();
+  });
+});
