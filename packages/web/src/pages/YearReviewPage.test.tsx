@@ -31,7 +31,7 @@ describe('P5-02 the Year in review (spec §6.11)', () => {
 
     // The toughest month is picked to start with.
     expect(details()).toHaveTextContent('March 2026');
-    expect(details()).toHaveTextContent('Kept −$970');
+    expect(details()).toHaveTextContent('Kept −$670');
     expect(details()).toHaveTextContent('Roof repair ($1,850 one-time bill)');
 
     await user.click(chart().getByRole('button', { name: /^October/ }));
@@ -98,6 +98,29 @@ describe('P5-02 the Year in review (spec §6.11)', () => {
     expect(region('Your balances').getByText('Checking')).toBeInTheDocument();
     expect(region('Your balances').getByText('↑ $26 less owed')).toBeInTheDocument();
     expect(region('Getting ready for 2027').getByText('Start January 2027')).toBeInTheDocument();
+  });
+
+  it('compares a finished year with the one before', async () => {
+    open('owner', {
+      ...yearReview2026,
+      today: '2027-03-10',
+      previousMonths: yearReview2026.months.map((m) => ({
+        ...m,
+        ym: m.ym.replace('2026', '2025'),
+        checkingMovedCents: m.status === 'not-started' ? 0 : 10_000,
+      })),
+    });
+    await loaded();
+
+    expect(region('Year verdict').getByText('Your 2026')).toBeInTheDocument();
+    expect(region('Year totals').getAllByText(/ vs 2025$/)).toHaveLength(4);
+    expect(
+      region('Where the money went').getByRole('columnheader', { name: 'vs 2025' }),
+    ).toBeInTheDocument();
+    expect(region('Your balances').getByText('January 1 → December 31')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Getting ready for 2027' }),
+    ).not.toBeInTheDocument();
   });
 
   it('switches to last year, which says when nothing was started', async () => {

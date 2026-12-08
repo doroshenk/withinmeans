@@ -1,4 +1,10 @@
+import { monthOfDate, yearReview, type YearReviewPageData } from '@withinmeans/domain';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { GENERIC_ERROR } from '../auth/errors';
 import type { Route } from '../shell/Shell';
+import { Balances, NextYear, Spending } from './yearReview/Closing';
+import { Covered, Investment } from './yearReview/Investing';
+import { Highlights, KeptChart, Totals, Verdict } from './yearReview/Summary';
 import type { YearReviewClient } from './yearReview/types';
 
 export interface YearReviewPageProps {
@@ -7,7 +13,87 @@ export interface YearReviewPageProps {
   onNavigate?: (route: Route) => void;
 }
 
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'ready'; data: YearReviewPageData; pending: boolean };
+
 /** Spec §6.11: the Year in review. */
-export function YearReviewPage(_props: YearReviewPageProps) {
-  return <p>not implemented</p>;
+export function YearReviewPage({ client, onNavigate = () => {} }: YearReviewPageProps) {
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  /** Counts the loads, so that only the latest one's answer is shown. */
+  const latest = useRef(0);
+
+  const fetchYear = useCallback(
+    (year: number | undefined) => {
+      const mine = ++latest.current;
+      setLoad((now) => (now.kind === 'ready' ? { ...now, pending: true } : { kind: 'loading' }));
+      client.yearReviewPage.query(year === undefined ? {} : { year }).then(
+        (data) => mine === latest.current && setLoad({ kind: 'ready', data, pending: false }),
+        () => mine === latest.current && setLoad({ kind: 'error' }),
+      );
+    },
+    [client],
+  );
+
+  useEffect(() => fetchYear(undefined), [fetchYear]);
+
+  const data = load.kind === 'ready' ? load.data : undefined;
+  const review = useMemo(() => (data === undefined ? undefined : yearReview(data)), [data]);
+
+  if (load.kind === 'loading') return <p role="status">Loading…</p>;
+  if (load.kind === 'error' || data === undefined || review === undefined) {
+    return <p role="alert">{GENERIC_ERROR}</p>;
+  }
+  const current = Number(monthOfDate(data.today).slice(0, 4));
+  return (
+    <div className="review" aria-busy={load.pending}>
+      <header className="page-head">
+        <div>
+          <button type="button" className="link" onClick={() => onNavigate('dashboard')}>
+            ← Back to dashboard
+          </button>
+          <h1>{`Your ${review.year} in review`}</h1>
+          {review.previewText !== null && <p className="review-preview">{review.previewText}</p>}
+        </div>
+        <div className="seg" role="group" aria-label="Year">
+          {[current - 1, current].map((year) => (
+            <button
+              key={year}
+              type="button"
+              aria-pressed={year === review.year}
+              className={year === review.year ? 'seg-on' : undefined}
+              onClick={() => year !== review.year && fetchYear(year)}
+            >
+              {year}
+            </button>
+          ))}
+        </div>
+      </header>
+      {review.empty ? (
+        <section className="card" aria-label="Nothing to review">
+          <h2>{`Nothing to review for ${review.year}.`}</h2>
+          <p className="help">The review fills in once the year has a started month.</p>
+        </section>
+      ) : (
+        <>
+          <Verdict review={review} />
+          <Totals review={review} />
+          {/* A new year starts at its own month. */}
+          <KeptChart key={review.year} review={review} />
+          <Highlights review={review} />
+          <Investment review={review} />
+          <Covered review={review} />
+          <Spending review={review} />
+          <Balances review={review} />
+          <NextYear
+            review={review}
+            today={data.today}
+            canStart={data.toStart?.to === `${review.year + 1}-01`}
+            onNavigate={onNavigate}
+          />
+        </>
+      )}
+    </div>
+  );
 }

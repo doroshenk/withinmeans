@@ -202,6 +202,36 @@ describe('P5-02 the Year in review query', () => {
     expect(data.cardsOwed).toEqual({ startCents: null, endCents: 40_000 });
   });
 
+  it('counts share trades and reinvest moves in the brokerage', async () => {
+    const { owner } = await household();
+    await owner.recordShareTrade({
+      ticker: 'QDTE',
+      side: 'buy',
+      date: '2026-11-10',
+      sharesMicro: 1_000_000,
+      priceCents: 2_900,
+    });
+    await t.db
+      .insertInto('money_moves')
+      .values(
+        (['reinvest_weekly', 'savings'] as const).map((bucket) => ({
+          household_id: H1,
+          ym: '2026-11',
+          week: 1,
+          bucket,
+          moved_cents: 700,
+          done_at: NOW,
+          note: '',
+        })),
+      )
+      .execute();
+
+    const data = await owner.yearReviewPage({});
+
+    // 11 shares at $30, $200 cash and the $7 reinvest move. The trade predates the cash entry.
+    expect(data.balances[1]).toEqual({ name: 'Brokerage', startCents: null, endCents: 53_700 });
+  });
+
   it('returns another year when asked, with nothing started in it', async () => {
     const { owner } = await household();
 

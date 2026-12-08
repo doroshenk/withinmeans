@@ -19,7 +19,7 @@ import { listPaychecks } from './paychecks.js';
 type Ctx = Pick<MemberContext, 'db' | 'household' | 'clock'>;
 
 /** A month that has not been started counts for nothing: its preview is not money in or out. */
-const notStarted = (ym: string): DashboardMonth => ({
+export const notStarted = (ym: string): DashboardMonth => ({
   ym,
   status: 'not-started',
   bills: [],
@@ -29,11 +29,8 @@ const notStarted = (ym: string): DashboardMonth => ({
   checkingMovedCents: 0,
 });
 
-async function startedMonth(
-  ctx: Ctx,
-  ym: string,
-  status: 'open' | 'closed',
-): Promise<DashboardMonth> {
+/** A started month's records, with the stored bills for what needs more of them. */
+export async function startedMonth(ctx: Ctx, ym: string, status: 'open' | 'closed') {
   const [stored, paychecks, income, cards, moves] = await Promise.all([
     bills.listForMonth(ctx.db, ctx.household, ym),
     listPaychecks(ctx, ym),
@@ -41,7 +38,7 @@ async function startedMonth(
     monthCards(ctx, ym),
     monthMoveItems(ctx, ym),
   ]);
-  return {
+  const month: DashboardMonth = {
     ym,
     status,
     bills: stored.map((b) => ({
@@ -59,6 +56,7 @@ async function startedMonth(
     cards: cardCashflow(cards),
     checkingMovedCents: checkingMoved(moves),
   };
+  return { month, stored };
 }
 
 /**
@@ -79,7 +77,9 @@ export async function dashboardPage(ctx: Ctx, year?: number): Promise<DashboardD
     Array.from({ length: 12 }, (_, i) => {
       const ym = addMonths(`${shown}-01`, i);
       const state = status.get(ym);
-      return state === undefined ? notStarted(ym) : startedMonth(ctx, ym, state);
+      return state === undefined
+        ? notStarted(ym)
+        : startedMonth(ctx, ym, state).then((records) => records.month);
     }),
   );
   return {

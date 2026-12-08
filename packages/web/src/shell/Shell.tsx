@@ -65,6 +65,8 @@ type NavProps = Pick<ShellProps, 'route' | 'onNavigate'> & { onAdd: () => void }
 
 function Sidebar({ route, onNavigate, onAdd }: NavProps) {
   const can = useCan();
+  // The Year in review is reached from the dashboard, and has no link of its own here.
+  const shown = route === 'year-in-review' ? 'dashboard' : route;
   return (
     <aside className="sidebar">
       <p className="brand">Within Means</p>
@@ -80,7 +82,7 @@ function Sidebar({ route, onNavigate, onAdd }: NavProps) {
               <a
                 href={`/${item.route}`}
                 className="nav-link"
-                aria-current={item.route === route ? 'page' : undefined}
+                aria-current={item.route === shown ? 'page' : undefined}
                 onClick={(event) => {
                   event.preventDefault();
                   onNavigate(item.route);

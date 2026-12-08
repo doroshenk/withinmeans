@@ -109,6 +109,7 @@ export function DashboardPage({ client, onNavigate = () => {} }: DashboardPagePr
         year={data.year}
         current={Number(monthOfDate(data.today).slice(0, 4))}
         onYear={fetchYear}
+        onReview={() => onNavigate('year-in-review')}
       />
       {year.empty || month === undefined ? (
         <section className="card" aria-label="Nothing started">

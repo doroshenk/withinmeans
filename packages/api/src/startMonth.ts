@@ -25,6 +25,7 @@ import { translated } from './errors.js';
 import { householdToday } from './householdToday.js';
 import { incomePage } from './incomePage.js';
 import type { MemberContext } from './invitePartner.js';
+import { recurringTemplate } from './recurringBills.js';
 import { listPaychecks, listPaySchedules, type PayScheduleView } from './paychecks.js';
 
 type Ctx = Pick<MemberContext, 'db' | 'household' | 'clock'>;
@@ -57,18 +58,7 @@ async function nextBills(ctx: Ctx, to: string, started: boolean) {
     bills.listForMonth(ctx.db, ctx.household, to),
     started ? [] : recurringBills.list(ctx.db, ctx.household),
   ]);
-  const toBeMade = billsForMonth(
-    recurring.map((r) => ({
-      id: r.id,
-      name: r.name,
-      estimateCents: Number(r.estimate_cents),
-      dueDay: r.due_day,
-      categoryId: r.category_id,
-      startYm: r.start_ym,
-      endYm: r.end_ym,
-    })),
-    to,
-  );
+  const toBeMade = billsForMonth(recurring.map(recurringTemplate), to);
   return [
     ...stored.map((b) => ({
       name: b.name,
