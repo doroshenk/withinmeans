@@ -14,10 +14,13 @@ export interface BillsData {
   today: string;
   ym: string;
   status: MonthStatus;
+  /** Open again after being closed. */
+  unlocked: boolean;
   /** The month ready to be wrapped up; null when there is none to offer. */
   toStart: MonthToStart | null;
   bills: BillsPageRow[];
-  categories: { id: string; name: string; colorIndex: number }[];
+  /** An archived one was deleted: closed months still show it, and nothing new goes in it. */
+  categories: { id: string; name: string; colorIndex: number; archived?: boolean }[];
   paychecks: PageRow[];
   otherIncome: { id: string; type: OtherIncomeType; amountCents: number }[];
   cards: CardRow[];
@@ -36,6 +39,8 @@ export interface BillFields {
 
 export interface BillsPageClient extends CardStatementsClient {
   billsPage: { query: (input: { ym?: string }) => Promise<BillsData> };
+  unlockMonth: { mutate: (input: { ym: string }) => Promise<unknown> };
+  lockMonth: { mutate: (input: { ym: string }) => Promise<unknown> };
   addBill: { mutate: (input: BillFields & { paid: boolean }) => Promise<unknown> };
   updateBill: { mutate: (input: BillFields & { id: string }) => Promise<unknown> };
   setBillPaid: { mutate: (input: { id: string; paid: boolean }) => Promise<unknown> };

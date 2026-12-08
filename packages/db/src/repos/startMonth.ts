@@ -18,6 +18,7 @@ import {
 import type { Database, DB } from '../db.js';
 import { lockHouseholdMonths } from './monthBills.js';
 import { writeCarryIns } from './moneyMoves.js';
+import { isUnlocked } from './months.js';
 import { openMonthIn } from './openMonth.js';
 import { assertCents, assertDate, inTransaction } from './shared.js';
 
@@ -188,10 +189,13 @@ export async function startMonth(
     // Locked, so that nothing changes in the month while it is wrapped up.
     const listed = await trx
       .selectFrom('months')
-      .select(['ym', 'status'])
+      .select(['ym', 'status', 'closed_at'])
       .where('household_id', '=', ctx.householdId)
       .execute();
-    const offered = monthToStart(listed, input.today);
+    const offered = monthToStart(
+      listed.map((m) => ({ ym: m.ym, status: m.status, unlocked: isUnlocked(m) })),
+      input.today,
+    );
     // Aurora DSQL locks rows only by their key: the month to close, then read again.
     const locked =
       offered &&

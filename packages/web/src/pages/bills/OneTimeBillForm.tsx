@@ -124,11 +124,14 @@ export function OneTimeBillForm({
             onChange={(e) => setCategoryId(e.target.value)}
           >
             <option value="">Choose a category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            {categories
+              // A deleted category stays only on a bill already in it.
+              .filter((c) => !c.archived || c.id === bill?.categoryId)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
           </select>
         </div>
       </div>

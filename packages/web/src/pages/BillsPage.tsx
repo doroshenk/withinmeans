@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GENERIC_ERROR, apiErrorMessage } from '../auth/errors';
 import { useCan } from '../permissions';
 import { MonthNavigator } from '../shell/MonthNavigator';
+import { useNoteMovesChanged } from '../shell/movesCard';
 import { useSavedByQuickAdd } from '../shell/quickAdd/context';
 import type { Route } from '../shell/Shell';
 import { BillTiles } from './bills/BillTiles';
@@ -57,6 +58,7 @@ export function BillsPage({
   onViewMoves = () => {},
 }: BillsPageProps) {
   const can = useCan();
+  const noteMovesChanged = useNoteMovesChanged();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ section: Section; text: string } | null>(null);
@@ -179,6 +181,17 @@ export function BillsPage({
     });
   };
 
+  /** Spec §5.11 "Unlock" and locking it again. */
+  const setLocked = (lock: boolean) => {
+    // A form open on the month goes: locked, it could not be saved.
+    show(null);
+    void act(
+      () => (lock ? client.lockMonth : client.unlockMonth).mutate({ ym: data.ym }),
+      report('page'),
+      lock ? `${month} is locked.` : `${month} is unlocked.`,
+    ).then((done) => done && noteMovesChanged());
+  };
+
   const edited = editing?.kind === 'edit' ? data.bills.find((b) => b.id === editing.id) : undefined;
 
   const save = async (fields: BillFields, paid: boolean) => {
@@ -280,7 +293,43 @@ export function BillsPage({
         </p>
       )}
       {data.status === 'closed' && (
-        <p className="help">{month} is closed, so its bills can’t be changed.</p>
+        <div className="month-lock">
+          <p className="help">{month} is closed, so its bills can’t be changed.</p>
+          {can.write && (
+            <button
+              type="button"
+              className="button button-quiet"
+              disabled={saving}
+              onClick={() => setLocked(false)}
+            >
+              Unlock {month}
+            </button>
+          )}
+        </div>
+      )}
+      {data.unlocked && (
+        <div className="month-lock">
+          <p className="help">
+            {month} is unlocked for changes. Lock it again to update what carries over.
+          </p>
+          {summary.billCount > summary.paidCount && (
+            <p className="help">
+              {summary.billCount - summary.paidCount === 1
+                ? '1 bill is unpaid. Once locked, it drops out of This week and the forecast.'
+                : `${summary.billCount - summary.paidCount} bills are unpaid. Once locked, they drop out of This week and the forecast.`}
+            </p>
+          )}
+          {can.write && (
+            <button
+              type="button"
+              className="button"
+              disabled={saving}
+              onClick={() => setLocked(true)}
+            >
+              Lock {month}
+            </button>
+          )}
+        </div>
       )}
       {data.status === 'not-started' && !isEmpty && (
         <p className="help">

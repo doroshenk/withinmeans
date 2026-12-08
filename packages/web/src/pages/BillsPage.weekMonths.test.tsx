@@ -15,6 +15,7 @@ describe('P4-09 Bills in a five-week month', () => {
                 today: '2026-12-29',
                 ym: '2027-01',
                 status: 'open' as const,
+                unlocked: false,
                 toStart: null,
                 bills: [
                   {

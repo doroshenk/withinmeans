@@ -1,4 +1,11 @@
-import { bills, categories, months, otherIncome, recurringBills } from '@withinmeans/db';
+import {
+  bills,
+  categories,
+  isUnlocked,
+  months,
+  otherIncome,
+  recurringBills,
+} from '@withinmeans/db';
 import {
   checkingMoved,
   type MonthToStart,
@@ -46,10 +53,13 @@ export interface BillsPageView {
   /** The month shown. */
   ym: string;
   status: 'open' | 'closed' | 'not-started';
+  /** Open again after being closed: to be locked, not wrapped up. */
+  unlocked: boolean;
   /** The month ready to be wrapped up, for the banner; null to a view-only member. */
   toStart: MonthToStart | null;
   bills: BillView[];
-  categories: { id: string; name: string; colorIndex: number }[];
+  /** An archived one was deleted: closed months still show it, and nothing new goes in it. */
+  categories: { id: string; name: string; colorIndex: number; archived?: boolean }[];
   paychecks: PagePaycheck[];
   otherIncome: { id: string; type: OtherIncomeType; amountCents: number }[];
   /** Spec §5.10: each card's row for the month. */
@@ -148,12 +158,18 @@ export async function billsPage(ctx: Ctx, ym?: string): Promise<BillsPageView> {
     today: household.today,
     ym: shown,
     status: month === undefined ? 'not-started' : month.status,
+    unlocked: month !== undefined && isUnlocked(month),
     toStart: offeredStart(ctx, allMonths, household.today),
     // A month not started can already hold one-time bills, beside the preview.
     bills: [...stored, ...preview].sort(
       (a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name),
     ),
-    categories: allCategories.map((c) => ({ id: c.id, name: c.name, colorIndex: c.color_index })),
+    categories: allCategories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      colorIndex: c.color_index,
+      ...(c.archived_at !== null && { archived: true }),
+    })),
     paychecks,
     cards,
     ...investments,

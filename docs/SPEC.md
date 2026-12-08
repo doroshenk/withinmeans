@@ -189,7 +189,7 @@ CarryIn          household_id, ym, bucket, amount_cents    -- written when a mon
 **Indexes and constraints:**
 
 - Unique keys: `(household_id, ym)` on Month; `(ym, week, bucket)` on MoneyMove; `(card_id, ym)` on CardStatement; `(schedule_id, expected_date)` on Paycheck.
-- Deleting a category that bills use requires choosing where those bills move.
+- Deleting a category that bills use requires choosing where those bills move (closed months keep theirs, §5.11).
 - Deleting or ending a recurring bill or pay schedule never removes rows from past months.
 
 ---
@@ -369,7 +369,13 @@ Design: `StartMonth.dc.html`
 
 **Opening a month** is one idempotent domain operation, `openMonth(ym)`, run in a single transaction: it creates the Month row, one Bill per active recurring bill, the expected Paychecks, and the CarryIn rows. Only the user opens months — setup step 1 opens the first month, and the Start flow opens each next month. No background job ever opens a month; if the user hasn't started a new month, it stays "Not started" until they do.
 
-**Closed months** are read-only. "Unlock" on Bills reopens one month for edits. Edits flow through to later carry-ins: recalculate on the fly, or re-run the carry when the month is locked again.
+**Closed months** are read-only. "Unlock" on Bills reopens one month for edits, and "Lock" closes it again:
+
+- Locking recalculates the next month's CarryIn, and on through every later month already closed.
+- Bills left unpaid when a month is locked drop out of This week and the forecast, so the page says so first.
+- An unlocked month is only for correcting what happened. It is never wrapped up again, and a new recurring bill or pay schedule adds nothing to it.
+- There is no exception for card statements: one that arrives after its month closed is entered by unlocking that month.
+- Deleting a category leaves the bills of closed months, unlocked ones too, in it. The category is then hidden everywhere else and its name is free again.
 
 **A future month** shows "Not started", with a preview built from recurring bills and schedules.
 

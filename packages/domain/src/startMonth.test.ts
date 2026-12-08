@@ -4,6 +4,7 @@ import { moneyMoves } from './moneyMoves';
 import { investmentIncome } from './investmentIncome';
 import {
   extraPaydayNotes,
+  monthLockInput,
   monthToStart,
   movedBillDate,
   movedPaycheckDate,
@@ -73,8 +74,9 @@ const startDecember: StartMonthData = {
   },
 };
 
-const open = (ym: string): StartedMonth => ({ ym, status: 'open' });
-const closed = (ym: string): StartedMonth => ({ ym, status: 'closed' });
+const open = (ym: string): StartedMonth => ({ ym, status: 'open', unlocked: false });
+const closed = (ym: string): StartedMonth => ({ ym, status: 'closed', unlocked: false });
+const unlocked = (ym: string): StartedMonth => ({ ym, status: 'open', unlocked: true });
 
 describe('P4-06 monthToStart (spec §5.11)', () => {
   it('offers nothing before the Monday that begins the next month', () => {
@@ -106,6 +108,14 @@ describe('P4-06 monthToStart (spec §5.11)', () => {
   it('ignores an unlocked month whose next month is already closed', () => {
     const months = [open('2026-09'), closed('2026-10'), open('2026-11')];
     expect(monthToStart(months, '2026-11-18')).toBeNull();
+  });
+
+  it('P4-07: never offers an unlocked month, which is locked again rather than wrapped up', () => {
+    expect(monthToStart([unlocked('2026-11'), open('2026-12')], '2026-12-07')).toBeNull();
+    expect(monthToStart([unlocked('2026-11'), open('2026-12')], '2026-12-28')).toEqual({
+      from: '2026-12',
+      to: '2027-01',
+    });
   });
 
   it('offers nothing with no month started', () => {
@@ -303,5 +313,13 @@ describe('P4-06 what Start sends', () => {
       bills: [{ id: 'b-water', choice: 'paid' }],
       paychecks: [{ id: 'p-20', choice: 'drop' }],
     });
+  });
+});
+
+describe('P4-07 the Unlock and Lock input', () => {
+  it('takes a "YYYY-MM" month', () => {
+    expect(monthLockInput.safeParse({ ym: '2026-11' }).success).toBe(true);
+    expect(monthLockInput.safeParse({ ym: '2026-13' }).success).toBe(false);
+    expect(monthLockInput.safeParse({}).success).toBe(false);
   });
 });

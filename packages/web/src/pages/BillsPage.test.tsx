@@ -63,6 +63,7 @@ const november = (over: Partial<BillsData> = {}): BillsData => ({
   today: '2026-11-18',
   ym: '2026-11',
   status: 'open',
+  unlocked: false,
   toStart: null,
   bills: BILLS,
   categories: CATEGORIES,
@@ -774,5 +775,90 @@ describe('P2-06 closed months and view-only members', () => {
     expect(
       await screen.findByRole('heading', { name: 'No bills in November yet' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('P4-07 Unlock and Lock (spec §6.2)', () => {
+  const withLocks = (data: BillsData, fail = false) => {
+    const { client } = fakeClient({ data });
+    const mutate = () => (fail ? Promise.reject(new Error('boom')) : Promise.resolve({}));
+    const unlock = vi.fn(mutate);
+    const lock = vi.fn(mutate);
+    return {
+      client: { ...client, unlockMonth: { mutate: unlock }, lockMonth: { mutate: lock } },
+      unlock,
+      lock,
+    };
+  };
+
+  it('unlocks a closed month', async () => {
+    const { client, unlock } = withLocks(november({ status: 'closed' }));
+    const { user } = await open(client);
+
+    await user.click(screen.getByRole('button', { name: 'Unlock November' }));
+
+    expect(unlock).toHaveBeenCalledWith({ ym: '2026-11' });
+    expect(await screen.findByRole('status')).toHaveTextContent('November is unlocked.');
+  });
+
+  it('says an unlocked month is open for changes, and locks it again', async () => {
+    const { client, lock } = withLocks(november({ unlocked: true }));
+    const { user } = await open(client);
+    expect(screen.getByText(/Lock it again to update what carries over/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Lock November' }));
+
+    expect(lock).toHaveBeenCalledWith({ ym: '2026-11' });
+  });
+
+  it('says when it cannot be unlocked', async () => {
+    const { client } = withLocks(november({ status: 'closed' }), true);
+    const { user } = await open(client);
+
+    await user.click(screen.getByRole('button', { name: 'Unlock November' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('T21: offers a view-only member neither', async () => {
+    await open(withLocks(november({ status: 'closed' })).client, 'view');
+
+    expect(screen.queryByRole('button', { name: /^(Unlock|Lock) / })).not.toBeInTheDocument();
+  });
+
+  it('does not offer a deleted category for a new bill', async () => {
+    const gone = { id: 'c-gone', name: 'Old stuff', colorIndex: 2, archived: true };
+    const { client } = fakeClient({ data: november({ categories: [...CATEGORIES, gone] }) });
+    const { user } = await open(client);
+
+    await user.click(screen.getByRole('button', { name: 'Add one-time bill' }));
+
+    const form = screen.getByRole('form', { name: 'Add one-time bill' });
+    expect(within(form).queryByRole('option', { name: 'Old stuff' })).not.toBeInTheDocument();
+    expect(within(form).getByRole('option', { name: 'Utilities' })).toBeInTheDocument();
+  });
+});
+
+describe('P4-07 locking with bills unpaid', () => {
+  it('warns that they drop out of This week and the forecast once locked', async () => {
+    await open(fakeClient({ data: november({ unlocked: true }) }).client);
+
+    expect(screen.getByText(/4 bills are unpaid/)).toHaveTextContent('This week');
+  });
+
+  it('says nothing when all are paid', async () => {
+    const paid = BILLS.map((b) => ({ ...b, paid: true }));
+    await open(fakeClient({ data: november({ unlocked: true, bills: paid }) }).client);
+
+    expect(screen.queryByText(/unpaid/)).not.toBeInTheDocument();
+  });
+});
+
+describe('P4-07 locking with one bill unpaid', () => {
+  it('says it in the singular', async () => {
+    const bills = BILLS.map((b) => ({ ...b, paid: b.id !== 'b2' }));
+    await open(fakeClient({ data: november({ unlocked: true, bills }) }).client);
+
+    expect(screen.getByText(/1 bill is unpaid\. Once locked, it drops out/)).toBeInTheDocument();
   });
 });

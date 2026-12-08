@@ -79,6 +79,16 @@ const markSeededReceived = (db: TestDb['db'], t: Seeded) =>
 const markSeededCardPaid = (db: TestDb['db'], t: Seeded) =>
   cardStatements.markPaid(db, t.ctx(), t.cardId, t.ym, 80_000, new Date('2026-11-18T12:00:00Z'));
 
+/** The seeded month, closed once: still closed, or unlocked again. */
+const setMonth = async (db: Database, s: Seeded, status: 'open' | 'closed'): Promise<void> => {
+  await db
+    .updateTable('months')
+    .set({ status, closed_at: new Date('2026-12-01T12:00:00Z') })
+    .where('household_id', '=', s.householdId)
+    .where('ym', '=', s.ym)
+    .execute();
+};
+
 const cases: Case[] = [
   {
     name: 'holdings.list',
@@ -367,6 +377,20 @@ const cases: Case[] = [
     name: 'months.openMonth',
     write: true,
     run: (db, ctx) => openMonth(db, ctx, '2026-12', new Date('2026-12-01T12:00:00Z')),
+  },
+  {
+    name: 'months.unlock',
+    write: true,
+    namesId: true,
+    prepare: async (db, s) => setMonth(db, s, 'closed'),
+    run: (db, ctx, t) => months.unlock(db, ctx, t.ym),
+  },
+  {
+    name: 'months.lock',
+    write: true,
+    namesId: true,
+    prepare: async (db, s) => setMonth(db, s, 'open'),
+    run: (db, ctx, t) => months.lock(db, ctx, t.ym, new Date('2026-12-01T12:00:00Z')),
   },
   {
     name: 'months.startMonth',

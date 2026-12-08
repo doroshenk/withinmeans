@@ -3,7 +3,7 @@ import type { Selectable, Transaction } from 'kysely';
 import { assertCanWrite, InvalidInput, NotFound, type HouseholdContext } from '../context.js';
 import type { Database, DB, RecurringBillsTable } from '../db.js';
 import { insertMonthBills, lockHouseholdMonths } from './monthBills.js';
-import { assertCents, assertYm, cleanName, inTransaction } from './shared.js';
+import { assertCents, assertYm, cleanName, inTransaction, openYms } from './shared.js';
 
 export type RecurringBill = Selectable<RecurringBillsTable>;
 
@@ -40,6 +40,8 @@ async function assertRefs(
       .select('id')
       .where('id', '=', refs.categoryId)
       .where('household_id', '=', ctx.householdId)
+      // A deleted category that closed months still show takes nothing new.
+      .where('archived_at', 'is', null)
       .executeTakeFirst();
     if (found === undefined) throw new NotFound('Category not found');
   }
@@ -199,13 +201,7 @@ export const recurringBills = {
         })
         .returningAll()
         .executeTakeFirstOrThrow();
-      const open = await trx
-        .selectFrom('months')
-        .select('ym')
-        .where('household_id', '=', ctx.householdId)
-        .where('status', '=', 'open')
-        .execute();
-      for (const { ym } of open) await insertMonthBills(trx, ctx, ym, [created]);
+      for (const ym of await openYms(trx, ctx)) await insertMonthBills(trx, ctx, ym, [created]);
       return created;
     });
   },
