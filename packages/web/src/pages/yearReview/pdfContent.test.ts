@@ -142,8 +142,10 @@ describe('P5-03 the PDF content (spec §5.12)', () => {
   });
 
   it('compares with the year before when there is one', () => {
+    // Seen in 2027, so only the ten months both years have are counted at all.
     const content = pdfContent({
       ...yearReview2026,
+      today: '2027-03-10',
       previousMonths: yearReview2026.months.map((m) => ({
         ...m,
         ym: m.ym.replace('2026', '2025'),

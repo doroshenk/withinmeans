@@ -1,6 +1,6 @@
 import { highlightCards, netChipText, type Compared, type YearReview } from '@withinmeans/domain';
 import { useState, type ReactNode } from 'react';
-import { changeText, whole } from './format';
+import { changeText, KEPT_HELP, totalNotes, whole } from './format';
 
 /** Spec §5.12 "Verdict". */
 export function Verdict({ review }: { review: YearReview }) {
@@ -57,6 +57,7 @@ function Total({
 /** Spec §5.12 "Totals": each against the year before, when there is one. */
 export function Totals({ review }: { review: YearReview }) {
   const { totals, comparedWith: against } = review;
+  const notes = totalNotes(review);
   return (
     <section className="tiles" aria-label="Year totals">
       <Total
@@ -64,7 +65,7 @@ export function Totals({ review }: { review: YearReview }) {
         label="Money in"
         total={totals.moneyIn}
         against={against}
-        note={`Paychecks & other ${whole(totals.paychecksAndOtherCents)} · moved to checking ${whole(totals.movedCents)}`}
+        note={notes.moneyIn}
       />
       <Total
         tone="out"
@@ -72,26 +73,16 @@ export function Totals({ review }: { review: YearReview }) {
         total={totals.moneyOut}
         against={against}
         moreIsBad
-        note={`About ${whole(totals.monthlyOutCents)} a month`}
+        note={notes.moneyOut}
       />
       <Total
         tone="options"
         label="Investment income"
         total={totals.investment}
         against={against}
-        note={
-          totals.movedPct === null
-            ? 'None yet'
-            : `${totals.movedPct}% went to checking · the rest saved or reinvested`
-        }
+        note={notes.investment}
       />
-      <Total
-        tone="kept"
-        label="Kept"
-        total={totals.kept}
-        against={against}
-        note={`About ${whole(totals.monthlyKeptCents)} a month`}
-      />
+      <Total tone="kept" label="Kept" total={totals.kept} against={against} note={notes.kept} />
     </section>
   );
 }
@@ -112,10 +103,7 @@ export function KeptChart({ review }: { review: YearReview }) {
       <div className="card-head review-chart-head">
         <div>
           <h2>What you kept each month</h2>
-          <p className="help">
-            Paychecks, other income and investments moved to checking, minus money out · click a
-            month
-          </p>
+          <p className="help">{KEPT_HELP} · click a month</p>
         </div>
         <p className="legend">
           <span className="key key-kept-up" /> Kept money
