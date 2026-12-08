@@ -192,3 +192,28 @@ export const paychecksPageInput = z.object({
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
     .optional(),
 });
+
+export interface ReceivedDateChoice {
+  /** "YYYY-MM-DD" */
+  date: string;
+  /** "Fri, Nov 20", or "Wed, Nov 18 (early)". */
+  label: string;
+}
+
+/** Spec §6.15: the phone sheet's early and on-time dates, and the one it opens with. */
+export function receivedDateChoices(
+  _expectedDate: string,
+  _today: string,
+): { choices: [ReceivedDateChoice, ReceivedDateChoice]; selected: string } {
+  throw new Error('not implemented');
+}
+
+/** "Expected $3,225.00 · last one was $3,272.18" under the sheet's amount. */
+export function receivedHintText(_expectedCents: Cents, _lastCents: Cents | null): string {
+  throw new Error('not implemented');
+}
+
+/** "November money in is now $7,413.03" once the paycheck is marked. */
+export function moneyInNowText(_ym: YearMonth, _moneyInCents: Cents): string {
+  throw new Error('not implemented');
+}
