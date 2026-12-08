@@ -230,7 +230,7 @@ describe('P5-01 Year in review (spec §5.12)', () => {
     expect(totals.investment.change?.pct).toBe(61);
     expect(totals.kept.change?.pct).toBe(40);
     expect(verdict.text).toBe(
-      'You spent 84% of your spending money, and the one month over was March — Roof repair ($1,850 one-time bill). You kept $3,741 more than in 2025. Investments also added $6,267 to savings and $10,970 to reinvesting.',
+      'You spent 84% of your spending money, and the one month over was March — Roof repair ($1,850 one-time bill). You kept $3,741 more than in 2025. Investments also added $6,267 to savings and $10,971 to reinvesting.',
     );
     expect(verdict.keptPct).toBe(16);
     expect(investment.byType.map((t) => [t.type, whole(t.cents), t.change?.pct])).toEqual([
@@ -580,5 +580,130 @@ describe('P5-01 the brokerage before a date, at today’s prices', () => {
         cashCents: 0,
       }),
     ).toBe(0);
+  });
+});
+
+describe('P5-01 the edges', () => {
+  const past = (months: ReviewMonthInput[], over: Partial<YearReviewData> = {}) =>
+    yearReview(
+      data({
+        today: '2027-02-01',
+        months: yearOf(2026, (ym, i) => months[i] ?? notStarted(ym)),
+        ...over,
+      }),
+    );
+
+  it('orders ties by name: one-time bills, categories and estimates that run low', () => {
+    const low = (name: string) => bill(name, 1_000, { actualCents: 1_100, categoryId: name });
+    const result = past(
+      [
+        month('2026-01', {
+          bills: [
+            low('Water'),
+            low('Gas'),
+            bill('Roof', 500_000, { kind: 'one_time' }),
+            bill('Fence', 500_000, { kind: 'one_time' }),
+          ],
+        }),
+      ],
+      {
+        categories: [
+          { id: 'Water', name: 'Water', colorIndex: 1 },
+          { id: 'Gas', name: 'Gas', colorIndex: 2 },
+        ],
+      },
+    );
+
+    expect(at(result.months, 0).note).toBe(
+      'Fence ($5,000 one-time bill) — the only month you spent more than came in.',
+    );
+    expect(result.spending.rows.map((r) => r.name)).toEqual(['One-time bills', 'Gas', 'Water']);
+    expect(result.nextYear.overEstimate).toEqual(['Gas', 'Water']);
+  });
+
+  it('picks the larger of two categories that grew, and the one that ran over more often', () => {
+    const spend = (ym: string, home: Cents, util: Cents) =>
+      month(ym, {
+        bills: [
+          bill('Rent', 1_000, { actualCents: home }),
+          bill('Power', 1_000, { actualCents: util, categoryId: 'util' }),
+        ],
+      });
+    const result = past([spend('2026-01', 2_000, 5_000), spend('2026-02', 1_000, 5_000)], {
+      previousMonths: yearOf(2025, (ym, i) => (i === 0 ? spend(ym, 100, 100) : notStarted(ym))),
+    });
+
+    expect(result.highlights.category?.name).toBe('Utilities');
+    expect(result.nextYear.overEstimate).toEqual(['Power']);
+  });
+
+  it('names several months over', () => {
+    const result = past([
+      lump('2026-01', 100, 0, 200),
+      lump('2026-02', 100, 0, 200),
+      lump('2026-03', 500, 0, 100),
+    ]);
+
+    expect(result.verdict.text).toContain('2 months went over: January and February.');
+  });
+
+  it('copes with a month with no money at all, a card with no statement and a $0 bill', () => {
+    const result = past([
+      month('2026-01', {
+        bills: [bill('Free', 0)],
+        cards: [{ cardId: 'c', name: 'Card', plannedPaymentCents: null }],
+      }),
+      month('2026-02'),
+    ]);
+
+    expect(result.verdict.text).toBe('');
+    expect(result.highlights.toughest).toMatchObject({ label: 'Tightest month', name: 'January' });
+    expect(result.spending.rows).toEqual([
+      expect.objectContaining({ name: 'Housing', cents: 0, barPct: 0, sharePct: null }),
+    ]);
+    expect(result.totals.monthlyKeptCents).toBe(0);
+  });
+
+  it('puts nothing in a bucket before there are splits, and says "no month went over"', () => {
+    const result = past([lump('2026-01', 1_000, 0, 500)], {
+      settings: [],
+      ...investments(2026, [[100, 100, 100]]),
+    });
+
+    expect(result.investment.byBucket.map((b) => [b.cents, b.pct])).toEqual([
+      [0, null],
+      [0, null],
+      [0, null],
+      [0, null],
+    ]);
+    expect(result.verdict.text).toBe(
+      'You spent 50% of your spending money, and no month went over.',
+    );
+    // With no year before, growth runs from the first month to the latest.
+    expect(result.highlights.investment.growthPct).toBe(0);
+  });
+
+  it('says a loss as a negative monthly average, and less than the year before', () => {
+    const result = past([lump('2026-01', 1_000, 0, 3_000)], {
+      previousMonths: yearOf(2025, (ym, i) =>
+        i === 0 ? lump(ym, 5_000, 0, 1_000) : notStarted(ym),
+      ),
+    });
+
+    expect(result.totals.monthlyKeptCents).toBe(-2_000);
+    expect(result.verdict.text).toContain('You kept $60 less than in 2025.');
+  });
+
+  it('names a single actual month and a single projected one in the preview line', () => {
+    const result = yearReview(
+      data({
+        today: '2026-12-05',
+        months: yearOf(2026, (ym, i) => (i === 10 ? lump(ym, 100, 0, 50) : notStarted(ym))),
+      }),
+    );
+
+    expect(result.previewText).toBe(
+      'Preview · November actual, December projected · final on January 1, 2027',
+    );
   });
 });
