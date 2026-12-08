@@ -328,3 +328,16 @@ export function dashboardMonth(data: DashboardData, ym: YearMonth): DashboardMon
     plannedCheckingCents: live ? plannedCheckingCents(income, splitSetFor(data.settings, ym)) : 0,
   };
 }
+
+/** Spec §6.15: the phone Home's card on one month. */
+export interface PhoneVerdict {
+  /** "November so far" */
+  label: string;
+  headline: string;
+  /** How full the spent bar is, 0 to 100; null for a month not started, which shows no figures. */
+  barPct: number | null;
+}
+
+export function phoneVerdict(_month: DashboardMonthView): PhoneVerdict {
+  throw new Error('not implemented');
+}

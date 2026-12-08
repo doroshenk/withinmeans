@@ -333,3 +333,8 @@ export function weekSummaryText(items: readonly DueItem[], today: string): strin
   if (count === 0) return dates;
   return `${dates} · ${count} ${count === 1 ? 'thing needs' : 'things need'} you`;
 }
+
+/** "6 need you": the phone Home's count beside This week; "" when nothing does. */
+export function needYouText(_items: readonly DueItem[]): string {
+  throw new Error('not implemented');
+}
