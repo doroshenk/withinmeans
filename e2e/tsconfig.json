@@ -1,4 +1,4 @@
 {
   "extends": "../tsconfig.base.json",
-  "include": ["*.ts", "../playwright.config.ts"]
+  "include": ["*.ts", "local/*.ts", "../playwright.config.ts", "../playwright.local.config.ts"]
 }

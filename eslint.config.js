@@ -8,6 +8,7 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      '**/dist-harness/**',
       '**/coverage/**',
       '**/cdk.out/**',
       'tooling/depcruise/fixtures/**',
