@@ -144,11 +144,12 @@ for (const [width, height] of WIDTHS) {
           await expect(page.getByText(new RegExp(ready, 'i')).first()).toBeVisible({
             timeout: 10_000,
           });
-          const small = await page.evaluate(() => {
+          // The page's own DOM, so written as a script: this folder's TypeScript has no DOM types.
+          const small = (await page.evaluate(`(() => {
             const controls = document.querySelectorAll(
               'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=menuitem], [role=switch]',
             );
-            const found: string[] = [];
+            const found = [];
             for (const el of controls) {
               const box = el.getBoundingClientRect();
               const style = getComputedStyle(el);
@@ -165,14 +166,33 @@ for (const [width, height] of WIDTHS) {
               }
               if (box.height < 43.5)
                 found.push(
-                  `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(box.width)}x${Math.round(box.height)}`,
+                  \`\${el.tagName.toLowerCase()} "\${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" \${Math.round(box.width)}x\${Math.round(box.height)}\`,
                 );
             }
             return found;
-          });
+          })()`)) as string[];
           expect(small).toEqual([]);
         });
       }
     }
   }
+}
+
+for (const [width, height] of WIDTHS) {
+  test(`P6-07: axe finds nothing serious or critical in the Quick Add dialog at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/app.html');
+    await page.getByRole('button', { name: width < 768 ? 'Add' : '+ Add', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(
+      violations
+        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
+    ).toEqual([]);
+  });
 }

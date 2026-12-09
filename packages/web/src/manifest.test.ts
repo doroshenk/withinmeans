@@ -46,7 +46,7 @@ describe('P6-07: the web app manifest (spec §8: home-screen icon, full-screen)'
     const maskable = manifest.icons.filter((icon) => icon.purpose === 'maskable');
 
     expect(maskable).toHaveLength(1);
-    expect(pngSize(maskable[0]!.src)).toEqual([512, 512]);
+    expect(pngSize(maskable[0]?.src ?? '')).toEqual([512, 512]);
     expect(manifest.icons.some((icon) => icon.purpose?.includes(' '))).toBe(false);
   });
 });
