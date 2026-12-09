@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
+import { onAPhone } from '../testPhone';
 import { AccountsPage } from './AccountsPage';
 import type {
   AccountsPageCalls,
@@ -870,5 +871,37 @@ describe('P4-03 the Accounts page: tiles, reconcile and accounts (design/Account
     expect(list.getByText('Everyday checking')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Add account' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Update / })).toBeNull();
+  });
+});
+
+describe('P6-05 account forms as bottom sheets at 390px', () => {
+  onAPhone();
+  const sheet = (name: string) => screen.getByRole('dialog', { name });
+
+  it.each([
+    ['Add account', 'Add an account', 'Save account'],
+    ['+ Update a balance', 'Update a balance', 'Save balance'],
+    ['+ Record a buy or sell', 'Record a buy or sell', /^Record/],
+    ['+ Add a holding', 'Add a holding', /^Add/],
+  ])('"%s" opens the "%s" sheet', async (opener, title, save) => {
+    const user = await open(fakeClient().client);
+    expect(screen.queryByRole('form', { name: title })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: opener }));
+
+    expect(within(sheet(title)).getByRole('button', { name: save })).toBeInTheDocument();
+    await user.click(within(sheet(title)).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('adds a holding and closes the sheet', async () => {
+    const user = await open(fakeClient().client);
+    await user.click(screen.getByRole('button', { name: '+ Add a holding' }));
+    const form = within(sheet('Add a holding'));
+    await user.type(form.getByLabelText('Ticker'), 'SPYI');
+    await user.type(form.getByLabelText(/Shares/), '2');
+    await user.type(form.getByLabelText(/price/i), '50');
+    await user.click(form.getByRole('button', { name: /^Add/ }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

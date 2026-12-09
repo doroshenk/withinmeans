@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
+import { onAPhone } from '../testPhone';
 import type { CategoryRow } from './CategoriesStep';
 import { RecurringPage, type RecurringClient } from './RecurringPage';
 
@@ -535,5 +536,27 @@ describe('P2-08 review fixes', () => {
     await open(fakeClient({ bills: [] }).client);
 
     expect(screen.getByTestId('empty-icon')).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+describe('P6-05 recurring bill forms as bottom sheets at 390px', () => {
+  onAPhone();
+  const sheet = (name: string) => screen.getByRole('dialog', { name });
+
+  it('adds a bill in a sheet, with what is wrong said there', async () => {
+    const user = await open(fakeClient({ bills: [] }).client);
+    await user.click(screen.getByRole('button', { name: 'Add your first bill' }));
+    const form = within(sheet('Add recurring bill'));
+    await user.click(form.getByRole('button', { name: /^(Add|Save)/ }));
+
+    expect(form.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('manages categories in a sheet, which "Done" closes', async () => {
+    const user = await open(fakeClient().client);
+    await user.click(screen.getByRole('button', { name: 'Manage categories' }));
+    await user.click(within(sheet('Categories')).getByRole('button', { name: 'Done' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -213,3 +213,16 @@ describe('P6-04 Home’s money moves row', () => {
     expect(onNavigate).toHaveBeenCalledWith(route);
   });
 });
+
+describe('P6-05 Home’s "Mark received" is a bottom sheet', () => {
+  it('opens in a sheet, which closes once saved', async () => {
+    const { calls, user } = open();
+    const week = await thisWeek();
+    await user.click(within(week).getByRole('button', { name: /^Mark Paycheck · Main job/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Mark Paycheck · Main job received' });
+    await user.click(within(sheet).getByRole('button', { name: 'Confirm received' }));
+
+    expect(calls.pay).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});

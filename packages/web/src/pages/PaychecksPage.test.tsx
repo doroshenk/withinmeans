@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
+import { onAPhone } from '../testPhone';
 import { PaychecksPage } from './PaychecksPage';
 import type { PaychecksPageClient } from './paychecks/types';
 import { paychecksPageStub } from './paychecksPageStub';
@@ -327,5 +328,39 @@ describe('P2-04 one-time income form', () => {
       'Previous month',
       'Next month',
     ]);
+  });
+});
+
+describe('P6-05 paycheck page forms as bottom sheets at 390px', () => {
+  onAPhone();
+  const sheet = (name: string) => screen.getByRole('dialog', { name });
+  const gone = () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+  it('adds one-time income in a sheet, which closes once saved', async () => {
+    const user = await open(fakeClient().client);
+    expect(screen.queryByRole('form', { name: 'Add one-time income' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '+ Log one-time income' }));
+    const form = within(sheet('Add one-time income'));
+    await user.type(form.getByLabelText('Source'), 'Yard sale');
+    await user.type(form.getByLabelText('Amount'), '40');
+    await user.click(form.getByRole('button', { name: 'Add income' }));
+
+    await waitFor(gone);
+  });
+
+  it('opens it from the header’s button too', async () => {
+    const user = await open(fakeClient().client);
+    await user.click(screen.getByRole('button', { name: 'Add one-time income' }));
+
+    expect(within(sheet('Add one-time income')).getByLabelText('Source')).toHaveFocus();
+  });
+
+  it('sets up a paycheck in a sheet', async () => {
+    const user = await open(fakeClient().client);
+    await user.click(screen.getByRole('button', { name: 'Set up a paycheck' }));
+
+    expect(sheet('Set up a paycheck')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    gone();
   });
 });

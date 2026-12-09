@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
+import { onAPhone } from '../testPhone';
 import { IncomePage } from './IncomePage';
 import { novemberIncome } from './incomeFixture';
 import { emptyIncome, incomeStub } from './incomeStub';
@@ -502,5 +503,44 @@ describe('P3-11 opening on a tab', () => {
     );
 
     expect(await screen.findByRole('tabpanel')).toHaveAccessibleName('Monthly dividends');
+  });
+});
+
+describe('P6-05 income forms as bottom sheets at 390px', () => {
+  onAPhone();
+  const sheet = (name: string | RegExp) => screen.getByRole('dialog', { name });
+  const tab = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+    user.click(screen.getByRole('tab', { name }));
+
+  it('updates an options trade in a sheet', async () => {
+    const { user } = open();
+    await loaded();
+    await user.click(screen.getAllByRole('button', { name: /^Update AMD put/ })[0] as HTMLElement);
+
+    expect(within(sheet(/^Update AMD put/)).getByRole('button', { name: 'Cancel' })).toBeVisible();
+  });
+
+  it('logs a payment in a sheet, which closes once saved', async () => {
+    const { user } = open();
+    await loaded();
+    await tab(user, 'Monthly dividends');
+    expect(screen.queryByRole('form', { name: 'Log a payment' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '+ Log a payment' }));
+    await user.type(within(sheet('Log a payment')).getByLabelText('Amount'), '12');
+    await user.click(within(sheet('Log a payment')).getByRole('button', { name: 'Save payment' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it.each([
+    ['+ Edit STRC’s week', 'STRC’s week'],
+    ['+ Add a new ticker', 'Add a new ticker'],
+  ])('"%s" opens the "%s" sheet', async (opener, title) => {
+    const { user } = open();
+    await loaded();
+    await tab(user, 'Weekly & daily dividends');
+    await user.click(screen.getByRole('button', { name: opener }));
+
+    expect(within(sheet(title)).getAllByRole('textbox').length).toBeGreaterThan(0);
   });
 });
