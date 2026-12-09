@@ -19,6 +19,7 @@ import { Hello, type HelloProps } from './pages/Hello';
 import { IncomePage } from './pages/IncomePage';
 import type { IncomeClient } from './pages/investing/types';
 import { MemberScreen } from './pages/MemberScreen';
+import { WeeklyAllocationPage } from './pages/WeeklyAllocationPage';
 import { PaychecksPage } from './pages/PaychecksPage';
 import type { PaychecksPageClient } from './pages/paychecks/types';
 import { RecurringPage, type RecurringClient } from './pages/RecurringPage';
@@ -72,6 +73,7 @@ type View =
   | 'paychecks'
   | 'accounts'
   | 'investment-income'
+  | 'weekly-allocation'
   | 'allocation'
   | 'start-month'
   | 'year-in-review';
@@ -84,7 +86,9 @@ const PAGES: Partial<Record<Route, View>> = {
   paychecks: 'paychecks',
   accounts: 'accounts',
   'investment-income': 'investment-income',
-  'money-moves': 'investment-income',
+  'weekly-allocation': 'weekly-allocation',
+  // F-02: the phone's Money moves screen is the Weekly allocation page's.
+  'money-moves': 'weekly-allocation',
   allocation: 'allocation',
   'start-month': 'start-month',
   'year-in-review': 'year-in-review',
@@ -130,9 +134,11 @@ export function App({ auth, createClient, location = window.location }: AppProps
       return;
     }
     // A page opened at a "View" month is remade, so it goes back to this month.
-    // Investment income is always remade: the sidebar's "Go to this week" means this month.
+    // Investment income and Weekly allocation are always remade: the sidebar's "Go to this week"
+    // means this month.
+    const remade = PAGES[route] === 'investment-income' || PAGES[route] === 'weekly-allocation';
     setTarget((now) =>
-      now.ym === undefined && now.previous !== true && PAGES[route] !== 'investment-income'
+      now.ym === undefined && now.previous !== true && !remade
         ? now
         : { ym: undefined, moves: route === 'money-moves', visit: now.visit + 1 },
     );
@@ -189,6 +195,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
     view === 'paychecks' ||
     view === 'accounts' ||
     view === 'investment-income' ||
+    view === 'weekly-allocation' ||
     view === 'allocation' ||
     view === 'start-month' ||
     view === 'year-in-review'
@@ -201,7 +208,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
             key={target.visit}
             client={client}
             onNavigate={navigate}
-            onViewMoves={(ym) => viewEntry('investment-income', ym)}
+            onViewMoves={(ym) => viewEntry('weekly-allocation', ym)}
             {...month}
           />
         )}
@@ -214,8 +221,16 @@ export function App({ auth, createClient, location = window.location }: AppProps
             client={client}
             onNavigate={navigate}
             {...month}
-            initialMoves={target.moves ?? false}
             {...(target.section === undefined ? {} : { initialTab: target.section })}
+          />
+        )}
+        {view === 'weekly-allocation' && (
+          <WeeklyAllocationPage
+            key={target.visit}
+            client={client}
+            onNavigate={navigate}
+            {...month}
+            initialMoves={target.moves ?? false}
           />
         )}
         {view === 'allocation' && <AllocationPage client={client} />}

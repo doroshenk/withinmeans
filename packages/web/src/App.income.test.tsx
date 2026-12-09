@@ -115,7 +115,8 @@ describe('P3-09 the sidebar money-moves card', () => {
       },
     });
     await onRecurring(user);
-    await user.click(within(nav()).getByRole('link', { name: 'Investment income' }));
+    // F-02: the moves are on Weekly allocation (was Investment income).
+    await user.click(within(nav()).getByRole('link', { name: 'Weekly allocation' }));
 
     await user.click(
       await screen.findByRole('checkbox', { name: 'Done: Long-term savings, week 3' }),
@@ -231,7 +232,17 @@ describe('F-02 Weekly allocation in the app', () => {
   });
 
   it('Bills’ "See this month’s money moves" opens Weekly allocation', async () => {
-    const user = start({ incomePage: { query: () => Promise.resolve(novemberIncome) } });
+    const user = start({
+      incomePage: { query: () => Promise.resolve(novemberIncome) },
+      // The link shows once money has come in or moved (as in App.bills.test.tsx).
+      billsPage: {
+        query: async () => ({
+          ...(await billsPageStub.billsPage.query({})),
+          checkingMovedCents: 35_805,
+          investmentIncomeCents: 191_318,
+        }),
+      },
+    } as Partial<IncomeClient>);
     await screen.findByRole('heading', { name: 'Hello Sam' });
     await user.click(within(nav()).getByRole('link', { name: 'Bills & cash flow' }));
 

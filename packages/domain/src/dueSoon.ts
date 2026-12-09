@@ -222,7 +222,7 @@ function moveItems({ income }: HouseholdWeek, today: string): DueItem[] {
       // What is left, as the sidebar card says it.
       amountCents: defaultMoveCents(totals.carryOutCents),
       needsYou: true,
-      action: { type: 'open', to: 'investment-income' },
+      action: { type: 'open', to: 'weekly-allocation' },
     },
   ];
 }
