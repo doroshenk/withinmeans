@@ -273,3 +273,23 @@ describe('P6-06 money in vs. money out waits only in the household’s first mon
     expect(onlyMonth(none, week())).toBeNull();
   });
 });
+
+describe('P6-06 one is enough', () => {
+  it('ticks cards off with one balance of two entered', () => {
+    const cards = week().cards.map((card, i) => ({
+      ...card,
+      enteredYms: i === 0 ? ['2026-11'] : [],
+    }));
+
+    expect(done({ week: week({ cards }) })).toEqual(['setup', 'cards']);
+  });
+
+  it('counts one paycheck received of two as something recorded', () => {
+    const paychecks = [
+      { expectedCents: 1, receivedCents: 1 },
+      { expectedCents: 1, receivedCents: null },
+    ];
+
+    expect(nothingRecorded(year({ paychecks }), week())).toBeNull();
+  });
+});
