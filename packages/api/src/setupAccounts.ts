@@ -1,9 +1,9 @@
 import { TRPCError } from '@trpc/server';
 import { accounts, households } from '@withinmeans/db';
 import {
-  earliestSetupBalanceDate,
   setupAccountsError,
   setupBalanceDateError,
+  setupBalanceDays,
   today,
 } from '@withinmeans/domain';
 import { translated } from './errors.js';
@@ -55,10 +55,7 @@ async function myHousehold(ctx: Ctx) {
 /** F-01: the days a setup balance may be dated: the first month's first day through today. */
 export async function setupBalanceDates(ctx: Ctx): Promise<{ today: string; earliest: string }> {
   const household = await myHousehold(ctx);
-  return {
-    today: today(ctx.clock, household.timezone).toString(),
-    earliest: earliestSetupBalanceDate(household.first_month),
-  };
+  return setupBalanceDays(household.first_month, today(ctx.clock, household.timezone).toString());
 }
 
 /**

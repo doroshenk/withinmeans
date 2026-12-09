@@ -3,10 +3,9 @@ import {
   accountDraftError,
   dollarText,
   formatMoney,
+  balanceDayError,
   formatShortDate,
-  monthOfDate,
   parseDollars,
-  setupBalanceDateError,
   type SetupAccountType,
 } from '@withinmeans/domain';
 import { useCallback, useEffect, useState } from 'react';
@@ -112,10 +111,7 @@ export function AccountsStep({ client }: { client: AccountsClient }) {
     const today = dates?.today ?? asOf;
     const error =
       accountDraftError({ name, type, balanceText: balance, asOf, today }) ??
-      (asOf === '' ? 'Pick the day of the balance.' : undefined) ??
-      (dates === null
-        ? undefined
-        : setupBalanceDateError(asOf, dates.today, monthOfDate(dates.earliest)));
+      (dates === null ? undefined : balanceDayError(asOf, dates));
     if (error !== undefined) {
       setProblem(error);
       return;

@@ -58,28 +58,34 @@ export function setupBalanceDateError(
   today: string,
   firstMonth: YearMonth,
 ): string | undefined {
-  const earliest = earliestSetupBalanceDate(firstMonth);
-  // "YYYY-MM-DD" strings sort in calendar order.
-  if (date < earliest) {
-    return `Pick ${formatShortDate(earliest)} or later: your first month starts then.`;
-  }
-  return balanceDateError(date, today, null);
+  return balanceDayError(date, setupBalanceDays(firstMonth, today));
 }
 
-/** F-01: the days a setup balance may be dated. Not implemented yet. */
+/**
+ * F-01: the days a setup balance may be dated: from the first month's first day, but never later
+ * than today, so a household starting next month can still enter today's balance.
+ */
 export function setupBalanceDays(
-  _firstMonth: YearMonth,
-  _today: string,
+  firstMonth: YearMonth,
+  today: string,
 ): { today: string; earliest: string } {
-  throw new Error('not implemented');
+  const start = earliestSetupBalanceDate(firstMonth);
+  // "YYYY-MM-DD" strings sort in calendar order.
+  return { today, earliest: start < today ? start : today };
 }
 
-/** F-01: what is wrong with a balance's day, given the days allowed. Not implemented yet. */
+/** F-01: what is wrong with a balance's day, given the days allowed. */
 export function balanceDayError(
-  _date: string,
-  _days: { today: string; earliest: string },
+  date: string,
+  days: { today: string; earliest: string },
 ): string | undefined {
-  throw new Error('not implemented');
+  if (!z.iso.date().safeParse(date).success) return 'Pick the day of the balance.';
+  if (date < days.earliest) {
+    return days.earliest === days.today
+      ? 'Use today’s balance: earlier days come before your first month.'
+      : `Pick ${formatShortDate(days.earliest)} or later: your first month starts then.`;
+  }
+  return balanceDateError(date, days.today, null);
 }
 
 /** Spec §3 step 2: at least one account is required. */
