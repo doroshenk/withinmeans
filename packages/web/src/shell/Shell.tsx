@@ -16,7 +16,7 @@ export type Route =
   | 'investment-income'
   /** F-02: the weekly money moves and prices. */
   | 'weekly-allocation'
-  /** Investment income, opened on the phone's Money moves screen. */
+  /** Weekly allocation, opened on the phone's Money moves screen (F-02). */
   | 'money-moves'
   | 'allocation'
   | 'year-in-review'
