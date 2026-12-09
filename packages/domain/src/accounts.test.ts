@@ -177,6 +177,9 @@ describe('F-01: a setup balance has an "as of" date', () => {
 
     expect(accountDraftError({ ...draft, asOf: today, today })).toBe('Enter the balance today.');
     expect(accountDraftError({ ...draft, today })).toBe('Enter the balance today.');
+    // A cleared date field: no throw, the plain message (PR #197 review).
+    expect(accountDraftError({ ...draft, asOf: '', today })).toBe('Enter the balance.');
+    expect(accountDraftError({ ...draft, asOf: 'Nov 1', today })).toBe('Enter the balance.');
     expect(accountDraftError({ ...draft, asOf: '2026-11-01', today })).toBe(
       'Enter the balance on Sun, Nov 1.',
     );

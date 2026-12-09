@@ -354,4 +354,17 @@ describe('F-01 the balance "as of" a past day', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Pick Tue, Nov 10 or later');
     expect(calls.add).not.toHaveBeenCalled();
   });
+
+  it('with the date cleared and no balance, asks for the balance (PR #197 review)', async () => {
+    const { client, calls } = fakeClient();
+    const user = open(client);
+    await screen.findByRole('textbox', { name: 'Account name' });
+
+    await user.clear(asOf());
+    await user.type(screen.getByRole('textbox', { name: 'Account name' }), 'Joint');
+    await user.click(screen.getByRole('button', { name: 'Add account' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter the balance.');
+    expect(calls.add).not.toHaveBeenCalled();
+  });
 });
