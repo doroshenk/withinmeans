@@ -12,6 +12,9 @@ export interface AccountDraft {
   type: SetupAccountType;
   /** The typed balance, e.g. "1,234.56". Empty means not entered. */
   balanceText: string;
+  /** F-01: the day the balance is as of, and today; both "YYYY-MM-DD". */
+  asOf?: string;
+  today?: string;
 }
 
 /** "1,234.56", "$900", "-14.80" → cents; undefined when it is not a dollar amount. */
@@ -38,6 +41,20 @@ export function accountDraftError(draft: AccountDraft): string | undefined {
   if (draft.name.trim() === '') return 'Give the account a name.';
   if (parseDollars(draft.balanceText) === undefined) return 'Enter the balance today.';
   return undefined;
+}
+
+/** F-01: the first day a setup balance may be dated. Not implemented yet. */
+export function earliestSetupBalanceDate(_firstMonth: string): string {
+  throw new Error('not implemented');
+}
+
+/** F-01: what is wrong with a setup balance's date, if anything. Not implemented yet. */
+export function setupBalanceDateError(
+  _date: string,
+  _today: string,
+  _firstMonth: string,
+): string | undefined {
+  throw new Error('not implemented');
 }
 
 /** Spec §3 step 2: at least one account is required. */

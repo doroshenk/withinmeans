@@ -231,6 +231,11 @@ export const appRouter = t.router({
   /** Spec §3 step 2: accounts with their balance today, and the checking cushion. */
   setupAccounts: memberProcedure.query(({ ctx }) => listSetupAccounts(ctx)),
 
+  /** F-01: the days a setup balance may be dated. Not implemented yet. */
+  setupBalanceDates: memberProcedure.query((): { today: string; earliest: string } => {
+    throw new Error('not implemented');
+  }),
+
   addAccount: writeProcedure
     .input(addAccountInput)
     .mutation(({ ctx, input }) => addSetupAccount(ctx, input)),

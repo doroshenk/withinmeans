@@ -30,8 +30,12 @@ export interface AccountsClient {
       name: string;
       type: SetupAccountType;
       balanceCents: number;
+      /** F-01: the day the balance is as of; omitted means today. */
+      asOf?: string;
     }) => Promise<{ id: string }>;
   };
+  /** F-01: the days a balance may be dated: the first month's first day through today. */
+  setupBalanceDates: { query: () => Promise<{ today: string; earliest: string }> };
   removeAccount: { mutate: (input: { id: string }) => Promise<unknown> };
   setCushion: { mutate: (input: { cushionCents: number }) => Promise<unknown> };
 }

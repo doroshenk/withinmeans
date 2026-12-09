@@ -10,6 +10,9 @@ function fakeClient(initial: AccountRow[] = [], cushionCents = 0) {
   let cushion = cushionCents;
   const calls = { add: vi.fn(), remove: vi.fn(), cushion: vi.fn() };
   const client: AccountsClient = {
+    setupBalanceDates: {
+      query: () => Promise.resolve({ today: '2026-11-18', earliest: '2026-11-01' }),
+    },
     setupAccounts: {
       query: () =>
         Promise.resolve({ accounts: rows.map((r) => ({ ...r })), cushionCents: cushion }),
@@ -252,5 +255,67 @@ describe('P1-10 bank accounts step', () => {
     open(client, 'view');
 
     expect(await screen.findByText(/No accounts yet/)).toBeInTheDocument();
+  });
+});
+
+describe('F-01 the balance "as of" a past day', () => {
+  const asOf = () => screen.getByLabelText('Balance as of');
+
+  it('starts on today, from the first month’s first day at the earliest', async () => {
+    const { client } = fakeClient();
+    open(client);
+    await screen.findByRole('textbox', { name: 'Account name' });
+
+    expect(asOf()).toHaveValue('2026-11-18');
+    expect(asOf()).toHaveAttribute('min', '2026-11-01');
+    expect(asOf()).toHaveAttribute('max', '2026-11-18');
+  });
+
+  it('sends the day picked, and the balance field names it', async () => {
+    const { client, calls } = fakeClient();
+    const user = open(client);
+    await screen.findByRole('textbox', { name: 'Account name' });
+
+    await user.clear(asOf());
+    await user.type(asOf(), '2026-11-01');
+    expect(screen.getByRole('textbox', { name: 'Balance on Sun, Nov 1' })).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Account name' }), 'Joint checking');
+    await user.type(screen.getByRole('textbox', { name: 'Balance on Sun, Nov 1' }), '2,000');
+    await user.click(screen.getByRole('button', { name: 'Add account' }));
+
+    expect(calls.add).toHaveBeenCalledWith({
+      name: 'Joint checking',
+      type: 'checking',
+      balanceCents: 200_000,
+      asOf: '2026-11-01',
+    });
+    // Ready for the next account: back to today.
+    expect(await screen.findByText('Joint checking')).toBeInTheDocument();
+    expect(asOf()).toHaveValue('2026-11-18');
+  });
+
+  it('refuses a day before the first month, and sends nothing', async () => {
+    const { client, calls } = fakeClient();
+    const user = open(client);
+    await screen.findByRole('textbox', { name: 'Account name' });
+
+    await user.clear(asOf());
+    await user.type(asOf(), '2026-10-31');
+    await user.type(screen.getByRole('textbox', { name: 'Account name' }), 'Joint');
+    await user.type(screen.getByRole('textbox', { name: 'Balance on Sat, Oct 31' }), '10');
+    await user.click(screen.getByRole('button', { name: 'Add account' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Pick Sun, Nov 1 or later: your first month starts then.',
+    );
+    expect(calls.add).not.toHaveBeenCalled();
+  });
+
+  it('a view-only member sees no date field', async () => {
+    const { client } = fakeClient([joint]);
+    open(client, 'view');
+    await screen.findByRole('list', { name: 'Accounts' });
+
+    expect(screen.queryByLabelText('Balance as of')).not.toBeInTheDocument();
   });
 });

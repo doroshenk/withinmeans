@@ -145,3 +145,77 @@ describe('P1-10 setup accounts API', () => {
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });
+
+describe('F-01 a setup balance "as of" a past day', () => {
+  it('says what days a balance may be dated: the first month’s first day through today', async () => {
+    const owner = await caller('sub-owner');
+
+    expect(await owner.setupBalanceDates()).toEqual({
+      today: '2026-11-18',
+      earliest: '2026-11-01',
+    });
+  });
+
+  it('stores the balance as of the day picked', async () => {
+    const owner = await caller('sub-owner');
+    const { id } = await owner.addAccount({
+      name: 'As of the 1st',
+      type: 'checking',
+      balanceCents: 200_000,
+      asOf: '2026-11-01',
+    });
+
+    const snap = await t.db
+      .selectFrom('balance_snapshots')
+      .select('date')
+      .where('account_id', '=', id)
+      .executeTakeFirstOrThrow();
+    expect(String(snap.date)).toContain('2026-11-01');
+  });
+
+  it.each([
+    ['2026-10-31', 'Pick Sun, Nov 1 or later: your first month starts then.'],
+    ['2026-11-19', 'That day hasn’t come yet.'],
+  ])('refuses %s, and creates no account', async (asOf, message) => {
+    const owner = await caller('sub-owner');
+    const before = (await owner.setupAccounts()).accounts.length;
+
+    await expect(
+      owner.addAccount({ name: 'Too early or late', type: 'cash', balanceCents: 0, asOf }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST', message });
+    expect((await owner.setupAccounts()).accounts).toHaveLength(before);
+  });
+
+  it('money recorded after that day counts towards the expected balance (spec §5.8)', async () => {
+    const owner = await caller('sub-owner');
+    const { id } = await owner.addAccount({
+      name: 'Since the 1st',
+      type: 'savings',
+      balanceCents: 50_000,
+      asOf: '2026-11-01',
+    });
+    await owner.addOtherIncome({
+      date: '2026-11-05',
+      source: 'Gift',
+      type: 'gift',
+      amountCents: 25_000,
+      accountId: id,
+    });
+
+    const account = (await owner.balancesPage()).accounts.find((a) => a.id === id);
+    expect(account).toMatchObject({
+      balanceCents: 50_000,
+      balanceDate: '2026-11-01',
+      sinceCents: 25_000,
+    });
+  });
+
+  it('a view-only member can read the dates, not add', async () => {
+    const view = await caller('sub-view');
+
+    expect((await view.setupBalanceDates()).earliest).toBe('2026-11-01');
+    await expect(
+      view.addAccount({ name: 'X', type: 'cash', balanceCents: 0, asOf: '2026-11-02' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+});
