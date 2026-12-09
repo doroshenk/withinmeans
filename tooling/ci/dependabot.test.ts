@@ -10,6 +10,7 @@ interface Update {
   directory?: string;
   schedule?: { interval?: string };
   groups?: Record<string, { 'update-types'?: string[] }>;
+  ignore?: { 'dependency-name': string; 'update-types'?: string[] }[];
 }
 
 function updates(): Update[] {
@@ -43,4 +44,11 @@ describe('H-03: Dependabot keeps dependencies and actions current', () => {
       ).toBe(true);
     },
   );
+
+  it('never proposes a TypeScript major: it moves with typescript-eslint, by hand (CLAUDE.md)', () => {
+    expect(forEcosystem('npm').ignore).toContainEqual({
+      'dependency-name': 'typescript',
+      'update-types': ['version-update:semver-major'],
+    });
+  });
 });
