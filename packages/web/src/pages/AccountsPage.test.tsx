@@ -880,8 +880,7 @@ describe('P6-05 account forms as bottom sheets at 390px', () => {
 
   it.each([
     ['Add account', 'Add an account', 'Save account'],
-    ['+ Update a balance', 'Update a balance', 'Save balance'],
-    ['+ Record a buy or sell', 'Record a buy or sell', /^Record/],
+    ['+ Record a buy or sell', 'Record a buy or sell', 'Save trade'],
     ['+ Add a holding', 'Add a holding', /^Add/],
   ])('"%s" opens the "%s" sheet', async (opener, title, save) => {
     const user = await open(fakeClient().client);
@@ -892,6 +891,43 @@ describe('P6-05 account forms as bottom sheets at 390px', () => {
     await user.click(within(sheet(title)).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  const withAccount = (): ReturnType<typeof fakeClient>['client'] => ({
+    ...fakeClient().client,
+    balancesPage: {
+      query: () =>
+        Promise.resolve({
+          today: '2026-11-18',
+          categories: [],
+          accounts: [
+            {
+              id: 'a1',
+              name: 'Everyday checking',
+              type: 'checking',
+              balanceCents: 100_000,
+              balanceDate: '2026-11-15',
+              isPrimaryChecking: true,
+              sinceCents: 0,
+            },
+          ],
+        }),
+    },
+  });
+
+  it.each(['+ Update a balance', 'Update Everyday checking'])(
+    '"%s" opens the "Update a balance" sheet, ready to type',
+    async (opener) => {
+      const user = await open(withAccount());
+      expect(screen.queryByRole('form', { name: 'Update a balance' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: opener }));
+
+      const form = within(sheet('Update a balance'));
+      expect(form.getByRole('button', { name: 'Save balance' })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: opener })).toHaveFocus();
+    },
+  );
 
   it('adds a holding and closes the sheet', async () => {
     const user = await open(fakeClient().client);

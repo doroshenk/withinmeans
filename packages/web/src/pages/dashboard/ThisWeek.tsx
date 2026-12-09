@@ -16,6 +16,7 @@ import { useAct } from '../investing/useAct';
 import { ReceivedForm } from '../paychecks/ReceivedForm';
 import { ForecastLine } from './ForecastLine';
 import type { WeekClient, WeekData } from './types';
+import { FormSheet } from '../../shell/FormSheet';
 
 export interface ThisWeekProps {
   /** Null when it could not be loaded. */
@@ -120,22 +121,30 @@ export function ThisWeek({
   const received = (item: DueItem) => {
     const { action } = item;
     if (action?.type !== 'receive' || action.id !== receiving || !can.write) return null;
+    const cancel = () => {
+      setProblem(null);
+      setReceiving(null);
+    };
     return (
-      <ReceivedForm
-        pay={{ expectedCents: action.expectedCents, expectedDate: action.receivedDate }}
+      <FormSheet
+        title={`Mark ${item.title} received`}
         saving={saving}
-        onProblem={setProblem}
-        onCancel={() => {
-          setProblem(null);
-          setReceiving(null);
-        }}
-        onSave={async (value) => {
-          const id = action.id;
-          if (await act(() => client.markPaycheckReceived.mutate({ id, ...value }))) {
-            setReceiving(null);
-          }
-        }}
-      />
+        problem={problem}
+        onClose={cancel}
+      >
+        <ReceivedForm
+          pay={{ expectedCents: action.expectedCents, expectedDate: action.receivedDate }}
+          saving={saving}
+          onProblem={setProblem}
+          onCancel={cancel}
+          onSave={async (value) => {
+            const id = action.id;
+            if (await act(() => client.markPaycheckReceived.mutate({ id, ...value }))) {
+              setReceiving(null);
+            }
+          }}
+        />
+      </FormSheet>
     );
   };
 

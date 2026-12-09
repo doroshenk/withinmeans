@@ -13,6 +13,7 @@ import {
   type CardRow,
 } from '@withinmeans/domain';
 import { useId, useState } from 'react';
+import { FormSheet } from '../../shell/FormSheet';
 
 export interface CardsCardProps {
   month: string;
@@ -70,6 +71,7 @@ export function CardsCard({
               card={card}
               month={month}
               changeable={changeable}
+              problem={problem}
               {...rows}
             />
           ))}
@@ -90,6 +92,7 @@ type CardItemProps = Pick<
   | 'ym'
   | 'changeable'
   | 'saving'
+  | 'problem'
   | 'onProblem'
   | 'onEnter'
   | 'onPaid'
@@ -103,6 +106,7 @@ function CardItem({
   ym,
   changeable,
   saving,
+  problem,
   onProblem,
   onEnter,
   onPaid,
@@ -158,6 +162,7 @@ function CardItem({
           card={card}
           changeable={changeable}
           saving={saving}
+          problem={problem}
           onProblem={onProblem}
           onStatementDay={onStatementDay}
         />
@@ -216,42 +221,52 @@ function CardItem({
         </div>
       )}
       {changeable && amount !== null && statement?.paidCents === null && (
-        <form
-          className="card-pay"
-          aria-label={`Mark ${nickname} paid`}
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void pay();
+        <FormSheet
+          title={`Mark ${nickname} paid`}
+          saving={saving}
+          problem={problem}
+          onClose={() => {
+            onProblem(null);
+            setAmount(null);
           }}
         >
-          <div className="field">
-            <label htmlFor={`${id}-paid`}>Amount paid</label>
-            <input
-              id={`${id}-paid`}
-              type="text"
-              inputMode="decimal"
-              autoFocus
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </div>
-          <div className="form-actions">
-            <button
-              type="button"
-              className="button button-quiet"
-              onClick={() => {
-                onProblem(null);
-                setAmount(null);
-              }}
-            >
-              Cancel
-            </button>
-            <button type="submit" className="button" disabled={saving}>
-              Confirm paid
-            </button>
-          </div>
-        </form>
+          <form
+            className="card-pay"
+            aria-label={`Mark ${nickname} paid`}
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              void pay();
+            }}
+          >
+            <div className="field">
+              <label htmlFor={`${id}-paid`}>Amount paid</label>
+              <input
+                id={`${id}-paid`}
+                type="text"
+                inputMode="decimal"
+                autoFocus
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </div>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button button-quiet"
+                onClick={() => {
+                  onProblem(null);
+                  setAmount(null);
+                }}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="button" disabled={saving}>
+                Confirm paid
+              </button>
+            </div>
+          </form>
+        </FormSheet>
       )}
     </li>
   );
@@ -262,9 +277,13 @@ function StatementDay({
   card,
   changeable,
   saving,
+  problem,
   onProblem,
   onStatementDay,
-}: Pick<CardItemProps, 'card' | 'changeable' | 'saving' | 'onProblem' | 'onStatementDay'>) {
+}: Pick<
+  CardItemProps,
+  'card' | 'changeable' | 'saving' | 'problem' | 'onProblem' | 'onStatementDay'
+>) {
   const id = useId();
   /** The typed day while the form is open. */
   const [draft, setDraft] = useState<string | null>(null);
@@ -299,38 +318,48 @@ function StatementDay({
     );
   }
   return (
-    <form
-      className="card-statement-form"
-      aria-label={`${nickname} statement day`}
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save();
+    <FormSheet
+      title={`${nickname} statement day`}
+      saving={saving}
+      problem={problem}
+      onClose={() => {
+        onProblem(null);
+        setDraft(null);
       }}
     >
-      <label htmlFor={id}>Usual statement day</label>
-      <input
-        id={id}
-        type="text"
-        inputMode="numeric"
-        placeholder="14"
-        autoFocus
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-      />
-      <button type="submit" className="button" disabled={saving}>
-        Save day
-      </button>
-      <button
-        type="button"
-        className="button button-quiet"
-        onClick={() => {
-          onProblem(null);
-          setDraft(null);
+      <form
+        className="card-statement-form"
+        aria-label={`${nickname} statement day`}
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
         }}
       >
-        Cancel
-      </button>
-    </form>
+        <label htmlFor={id}>Usual statement day</label>
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          placeholder="14"
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+        />
+        <button type="submit" className="button" disabled={saving}>
+          Save day
+        </button>
+        <button
+          type="button"
+          className="button button-quiet"
+          onClick={() => {
+            onProblem(null);
+            setDraft(null);
+          }}
+        >
+          Cancel
+        </button>
+      </form>
+    </FormSheet>
   );
 }

@@ -21,6 +21,7 @@ import type {
   NewHoldingInput,
   TradeInput,
 } from './types';
+import { closing, FormOnDemand } from '../../shell/FormSheet';
 
 const RELOAD_ERROR = 'Saved, but this page couldn’t refresh. Reload it before trying again.';
 
@@ -150,15 +151,24 @@ export function BrokerageHoldings({ data, client, changeable, reload }: Brokerag
       )}
 
       {changeable && summary.rows.length > 0 && (
-        <TradeForm
-          holdings={data.holdings}
-          cashCents={data.cashCents}
-          today={data.today}
+        <FormOnDemand
+          label="+ Record a buy or sell"
+          title="Record a buy or sell"
+          onClose={() => setTradeProblem(null)}
           saving={saving}
-          problem={tradeProblem}
-          onProblem={setTradeProblem}
-          onSave={recordTrade}
-        />
+        >
+          {(done) => (
+            <TradeForm
+              holdings={data.holdings}
+              cashCents={data.cashCents}
+              today={data.today}
+              saving={saving}
+              problem={tradeProblem}
+              onProblem={setTradeProblem}
+              onSave={closing(recordTrade, done)}
+            />
+          )}
+        </FormOnDemand>
       )}
 
       {summary.rows.length === 0 ? (
@@ -274,12 +284,21 @@ export function BrokerageHoldings({ data, client, changeable, reload }: Brokerag
       )}
 
       {changeable && (
-        <HoldingForm
+        <FormOnDemand
+          label="+ Add a holding"
+          title="Add a holding"
+          onClose={() => setAddProblem(null)}
           saving={saving}
-          problem={addProblem}
-          onProblem={setAddProblem}
-          onSave={addHolding}
-        />
+        >
+          {(done) => (
+            <HoldingForm
+              saving={saving}
+              problem={addProblem}
+              onProblem={setAddProblem}
+              onSave={closing(addHolding, done)}
+            />
+          )}
+        </FormOnDemand>
       )}
       <p className="help">
         Prices are typed in by hand, and are the same ones the reinvest suggestions use. Changing a

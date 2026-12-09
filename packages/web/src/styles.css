@@ -5609,3 +5609,36 @@ button.category-swatch {
   font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
+
+/* Forms in bottom sheets on a phone (P6-05). */
+.form-sheet {
+  max-height: 92vh;
+  max-height: 92dvh;
+}
+
+.sheet-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
+}
+
+/* The sheet has its own heading and surface. */
+.sheet-content > form > h2,
+.sheet-content > section > h2,
+.sheet-content > .category-manager h2 {
+  display: none;
+}
+
+.sheet-content > .card,
+.sheet-content > .trade-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sheet-content .income-fields,
+.sheet-content .bill-entry-fields,
+.sheet-content .pay-received-form {
+  grid-template-columns: minmax(0, 1fr);
+}

@@ -11,6 +11,7 @@ import { Field } from '../investing/Field';
 import { Messages } from '../investing/Messages';
 import { useAct } from '../investing/useAct';
 import type { AccountsPageCalls, AccountsSummaryData, BalancesData } from './types';
+import { FormSheet } from '../../shell/FormSheet';
 
 const TYPE_NAMES: Record<SetupAccountType, string> = {
   checking: 'Checking',
@@ -38,6 +39,11 @@ export function YourAccounts({
   const [adding, setAdding] = useState(false);
   const { act, saving, problem, setProblem, notice } = useAct(reload);
 
+  const cancelAdding = () => {
+    setProblem(null);
+    setAdding(false);
+  };
+
   return (
     <section className="card your-accounts" aria-labelledby={`${id}-title`}>
       <div className="card-head">
@@ -50,18 +56,20 @@ export function YourAccounts({
       </div>
       <Messages problem={problem} notice={notice} />
       {adding && changeable && (
-        <AddAccountForm
-          saving={saving}
-          onProblem={setProblem}
-          onCancel={() => {
-            setProblem(null);
-            setAdding(false);
-          }}
-          onSave={async (input) => {
-            const saved = await act(() => client.addAccount.mutate(input), `Added ${input.name}.`);
-            if (saved) setAdding(false);
-          }}
-        />
+        <FormSheet title="Add an account" saving={saving} problem={problem} onClose={cancelAdding}>
+          <AddAccountForm
+            saving={saving}
+            onProblem={setProblem}
+            onCancel={cancelAdding}
+            onSave={async (input) => {
+              const saved = await act(
+                () => client.addAccount.mutate(input),
+                `Added ${input.name}.`,
+              );
+              if (saved) setAdding(false);
+            }}
+          />
+        </FormSheet>
       )}
       <ul className="account-list">
         {data.accounts.map((account) => (

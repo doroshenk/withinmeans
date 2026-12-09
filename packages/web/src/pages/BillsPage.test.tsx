@@ -908,8 +908,9 @@ describe('P6-05 bill forms as bottom sheets at 390px', () => {
     gone();
     await user.click(screen.getByRole('button', { name: 'Add one-time bill' }));
     const form = within(sheet('Add one-time bill'));
-    await user.type(form.getByLabelText('Name'), 'Vet');
+    await user.type(form.getByLabelText('Bill name'), 'Vet');
     await user.type(form.getByLabelText('Amount'), '80');
+    await user.selectOptions(form.getByLabelText('Category'), 'c-auto');
     await user.click(form.getByRole('button', { name: 'Add bill' }));
 
     await waitFor(gone);

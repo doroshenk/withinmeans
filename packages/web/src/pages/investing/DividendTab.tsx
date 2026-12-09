@@ -17,6 +17,7 @@ import { PaymentForm } from './PaymentForm';
 import type { NewDividendInput } from './types';
 import { useAct } from './useAct';
 import { WeekGrid } from './WeekGrid';
+import { closing, FormOnDemand } from '../../shell/FormSheet';
 
 const TITLE: Record<DividendIncomeType, string> = {
   weekly: 'Weekly & daily dividends',
@@ -61,14 +62,24 @@ export function DividendTab({
       </div>
       <Messages problem={problem} notice={notice} />
       {changeable && payers.length > 0 && (
-        <PaymentForm
-          data={data}
-          tickers={payers}
+        <FormOnDemand
+          label="+ Log a payment"
+          title="Log a payment"
+          onClose={() => setProblem(null)}
           saving={saving}
-          focusSignal={focusSignal}
-          onProblem={setProblem}
-          onSave={logPayment}
-        />
+          problem={problem}
+        >
+          {(done) => (
+            <PaymentForm
+              data={data}
+              tickers={payers}
+              saving={saving}
+              focusSignal={focusSignal}
+              onProblem={setProblem}
+              onSave={closing(logPayment, done)}
+            />
+          )}
+        </FormOnDemand>
       )}
       {tickers.length === 0 && <p className="help">No tickers that pay this way yet.</p>}
       <div className="payer-list">
@@ -79,15 +90,28 @@ export function DividendTab({
               <strong>{formatMoney(t.totalCents)}</strong>
             </div>
             {changeable && payers.includes(t.ticker) && t.holding?.payFrequency === 'daily' && (
-              <WeekGrid
-                data={data}
-                ticker={t.ticker}
+              <FormOnDemand
+                label={`+ Edit ${t.ticker}’s week`}
+                title={`${t.ticker}’s week`}
+                onClose={() => setProblem(null)}
                 saving={saving}
-                onProblem={setProblem}
-                onSave={(input) =>
-                  void act(() => client.saveDividendWeek.mutate(input), `Saved ${t.ticker}’s week.`)
-                }
-              />
+                problem={problem}
+              >
+                {(done) => (
+                  <WeekGrid
+                    data={data}
+                    ticker={t.ticker}
+                    saving={saving}
+                    onProblem={setProblem}
+                    onSave={(input) =>
+                      void act(
+                        () => client.saveDividendWeek.mutate(input),
+                        `Saved ${t.ticker}’s week.`,
+                      ).then((saved) => saved && done())
+                    }
+                  />
+                )}
+              </FormOnDemand>
             )}
             <Payments
               paid={t}
@@ -107,12 +131,21 @@ export function DividendTab({
       {changeable && (
         <div ref={addTicker} className="add-ticker">
           <h3>Add a new ticker</h3>
-          <HoldingForm
+          <FormOnDemand
+            label="+ Add a new ticker"
+            title="Add a new ticker"
+            onClose={() => adding.setProblem(null)}
             saving={adding.saving}
-            problem={adding.problem}
-            onProblem={adding.setProblem}
-            onSave={(input) => adding.act(() => client.addHolding.mutate(input))}
-          />
+          >
+            {(done) => (
+              <HoldingForm
+                saving={adding.saving}
+                problem={adding.problem}
+                onProblem={adding.setProblem}
+                onSave={closing((input) => adding.act(() => client.addHolding.mutate(input)), done)}
+              />
+            )}
+          </FormOnDemand>
         </div>
       )}
     </>
