@@ -11,6 +11,7 @@ import {
 import { useId, useState } from 'react';
 import { ReceivedForm } from '../paychecks/ReceivedForm';
 import type { Route } from '../../shell/Shell';
+import { FormSheet } from '../../shell/FormSheet';
 
 type Choice = WrapUpChoices[string];
 
@@ -170,17 +171,23 @@ export function WrapUp({ data, choices, onChoices, onNavigate }: WrapUpProps) {
                   />
                   {receiving === pay.id && (
                     <div className="start-received">
-                      <ReceivedForm
-                        pay={pay}
-                        saving={false}
-                        onProblem={setProblem}
-                        onCancel={() => setReceiving(null)}
-                        onSave={(value) => {
-                          pick(pay.id, { choice: 'received', ...value });
-                          setReceiving(null);
-                          return Promise.resolve();
-                        }}
-                      />
+                      <FormSheet
+                        title="Mark received"
+                        problem={problem}
+                        onClose={() => setReceiving(null)}
+                      >
+                        <ReceivedForm
+                          pay={pay}
+                          saving={false}
+                          onProblem={setProblem}
+                          onCancel={() => setReceiving(null)}
+                          onSave={(value) => {
+                            pick(pay.id, { choice: 'received', ...value });
+                            setReceiving(null);
+                            return Promise.resolve();
+                          }}
+                        />
+                      </FormSheet>
                       {problem !== null && (
                         <p role="alert" className="error">
                           {problem}

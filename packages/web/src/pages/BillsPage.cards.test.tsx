@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
+import { onAPhone } from '../testPhone';
 import { BillsPage } from './BillsPage';
 import { billsPageStub } from './billsPageStub';
 import type { BillsData, BillsPageClient } from './bills/types';
@@ -551,5 +552,25 @@ describe('P4-05 changing a card’s statement day on Bills', () => {
     expect(
       within(cardRow('Gas card')).queryByRole('button', { name: /statement day/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('P6-05 card forms as bottom sheets at 390px', () => {
+  onAPhone();
+  const sheet = (name: string) => screen.getByRole('dialog', { name });
+
+  it.each([
+    ['Add card balance', 'Card balance'],
+    ['Mark Store card paid', 'Mark Store card paid'],
+    ['Change Gas card statement day', 'Gas card statement day'],
+    ['Add a card', 'Add a card'],
+  ])('"%s" opens the "%s" sheet, and Escape closes it', async (opener, title) => {
+    const user = await open(fakeClient().client);
+    await user.click(screen.getByRole('button', { name: opener }));
+
+    expect(within(sheet(title)).getAllByRole('textbox').length).toBeGreaterThan(0);
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

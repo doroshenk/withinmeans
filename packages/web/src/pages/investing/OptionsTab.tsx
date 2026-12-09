@@ -13,6 +13,7 @@ import { TradeActions, type TradeChange } from './TradeActions';
 import { TradeLogForm } from './TradeLogForm';
 import type { IncomeClient } from './types';
 import { useAct } from './useAct';
+import { FormSheet } from '../../shell/FormSheet';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -171,14 +172,21 @@ export function OptionsTab({
                 )
               }
             >
-              <TradeActions
-                trade={row.trade}
-                today={data.today}
+              <FormSheet
+                title={`Update ${row.trade.ticker} ${row.trade.kind}, opened ${formatMonthDay(row.trade.openDate)}`}
                 saving={saving}
-                onProblem={setProblem}
-                onCancel={() => setOpenId(null)}
-                onSave={(change) => void save(row.trade.id, change)}
-              />
+                problem={problem}
+                onClose={() => setOpenId(null)}
+              >
+                <TradeActions
+                  trade={row.trade}
+                  today={data.today}
+                  saving={saving}
+                  onProblem={setProblem}
+                  onCancel={() => setOpenId(null)}
+                  onSave={(change) => void save(row.trade.id, change)}
+                />
+              </FormSheet>
             </TradeRow>
           ))}
         </ul>

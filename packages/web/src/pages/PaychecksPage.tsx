@@ -25,6 +25,8 @@ import { ScheduleForm } from './paychecks/ScheduleForm';
 import { ScheduleList } from './paychecks/ScheduleList';
 import { SummaryTiles } from './paychecks/SummaryTiles';
 import type { PaychecksData, PaychecksPageClient, ScheduleInput } from './paychecks/types';
+import { FormOnDemand, FormSheet } from '../shell/FormSheet';
+import { PHONE_QUERY, useMediaQuery } from '../shell/useMediaQuery';
 
 export interface OtherIncomeData {
   /** "YYYY-MM-DD" in the household's time zone. */
@@ -80,6 +82,9 @@ export function PaychecksPage({
   const [problem, setProblem] = useState<{ section: Section; text: string } | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const [addingFirstIncome, setAddingFirstIncome] = useState(false);
+  const phone = useMediaQuery(PHONE_QUERY);
+  /** The phone's one-time income sheet. */
+  const [incomeSheet, setIncomeSheet] = useState(false);
   const [saving, setSaving] = useState(false);
   /** The paycheck whose phone "It landed" sheet is open. */
   const [landing, setLanding] = useState<string | null>(null);
@@ -243,46 +248,67 @@ export function PaychecksPage({
   };
 
   const scheduleForm = can.write && (editing?.kind === 'add' || edited !== undefined) && (
-    <ScheduleForm
-      key={edited?.id ?? 'new'}
-      schedule={edited}
-      today={page.today}
-      accounts={page.accounts}
+    <FormSheet
+      title={edited ? `Edit ${edited.name}` : 'Set up a paycheck'}
       saving={saving}
-      problem={problemIn('schedule-form')}
-      onProblem={report('schedule-form')}
-      onSave={(input) => void saveSchedule(input)}
-      onCancel={() => openSchedule(null)}
-      onStop={() => {
-        if (!edited) return;
-        const form = editing;
-        void act(
-          () => client.stopPaySchedule.mutate({ id: edited.id }),
-          'schedule-form',
-          `Stopped ${edited.name}.`,
-          'month',
-        ).then((stopped) => stopped && close(form));
-      }}
-    />
+      onClose={() => openSchedule(null)}
+    >
+      <ScheduleForm
+        key={edited?.id ?? 'new'}
+        schedule={edited}
+        today={page.today}
+        accounts={page.accounts}
+        saving={saving}
+        problem={problemIn('schedule-form')}
+        onProblem={report('schedule-form')}
+        onSave={(input) => void saveSchedule(input)}
+        onCancel={() => openSchedule(null)}
+        onStop={() => {
+          if (!edited) return;
+          const form = editing;
+          void act(
+            () => client.stopPaySchedule.mutate({ id: edited.id }),
+            'schedule-form',
+            `Stopped ${edited.name}.`,
+            'month',
+          ).then((stopped) => stopped && close(form));
+        }}
+      />
+    </FormSheet>
   );
 
   const incomeForm = can.write && (
-    <OtherIncomeForm
-      sourceRef={sourceRef}
-      today={income.today}
-      accounts={income.accounts}
-      recent={income.recent}
+    <FormOnDemand
+      label="+ Log one-time income"
+      title="Add one-time income"
+      open={incomeSheet}
+      onOpenChange={setIncomeSheet}
+      onClose={() => report('income-form')(null)}
       saving={saving}
-      problem={problemIn('income-form')}
-      onProblem={report('income-form')}
-      onSave={(input) =>
-        act(
-          () => client.addOtherIncome.mutate(input),
-          'income-form',
-          `Added ${formatMoney(input.amountCents)} to ${monthLabel(monthOfDate(input.date))}.`,
-        )
-      }
-    />
+    >
+      {(done) => (
+        <OtherIncomeForm
+          sourceRef={sourceRef}
+          today={income.today}
+          accounts={income.accounts}
+          recent={income.recent}
+          saving={saving}
+          problem={problemIn('income-form')}
+          onProblem={report('income-form')}
+          onSave={async (input) => {
+            const saved = await act(
+              () => client.addOtherIncome.mutate(input),
+              'income-form',
+              `Added ${formatMoney(input.amountCents)} to ${monthLabel(monthOfDate(input.date))}.`,
+              // The sheet closes once the entry is saved, so the page says a reload failed.
+              incomeSheet ? 'month' : 'income-form',
+            );
+            if (saved) done();
+            return saved;
+          }}
+        />
+      )}
+    </FormOnDemand>
   );
 
   return (
@@ -306,7 +332,13 @@ export function PaychecksPage({
             >
               Set up a paycheck
             </button>
-            <button type="button" className="button" onClick={() => sourceRef.current?.focus()}>
+            <button
+              type="button"
+              className="button"
+              onClick={() =>
+                sourceRef.current === null ? setIncomeSheet(true) : sourceRef.current.focus()
+              }
+            >
               Add one-time income
             </button>
           </div>
@@ -326,7 +358,10 @@ export function PaychecksPage({
         <>
           <EmptyPaychecks
             onSetUp={() => openSchedule({ kind: 'add' })}
-            onAddIncome={() => setAddingFirstIncome(true)}
+            onAddIncome={() => {
+              setAddingFirstIncome(true);
+              if (phone) setIncomeSheet(true);
+            }}
           />
           {scheduleForm}
           {addingFirstIncome && incomeForm}

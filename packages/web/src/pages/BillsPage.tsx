@@ -25,6 +25,7 @@ import type { BillFields, BillsData, BillsPageClient, BillsPageRow } from './bil
 import { WeeksCard } from './bills/WeeksCard';
 import { CardForm } from './cards/CardForm';
 import type { NewCardInput, StatementInput } from './cards/types';
+import { FormSheet } from '../shell/FormSheet';
 
 export interface BillsPageProps {
   client: BillsPageClient;
@@ -339,46 +340,56 @@ export function BillsPage({
         )}
       {hasAmounts && <BillTiles summary={summary} />}
       {changeable && (editing?.kind === 'add' || edited !== undefined) && (
-        <OneTimeBillForm
-          // A new form for each bill, so it starts from that bill's values.
-          key={edited?.id ?? 'new'}
-          bill={edited}
-          ym={data.ym}
-          today={data.today}
-          categories={data.categories}
+        <FormSheet
+          title={edited ? `Edit ${edited.name}` : 'Add one-time bill'}
           saving={saving}
-          problem={problemIn('form')}
-          onProblem={report('form')}
-          onCancel={() => show(null)}
-          onSave={(fields, paid) => void save(fields, paid)}
-        />
-      )}
-      {changeable && balanceCard && (
-        <CardStatementForm
-          // A new form for each card, and when its saved values change (from Quick Add).
-          key={`${balanceCard.cardId} ${balanceCard.dueDate} ${JSON.stringify(balanceCard.statement)}`}
-          card={balanceCard}
-          cards={data.cards}
-          ym={data.ym}
-          saving={saving}
-          problem={problemIn('form')}
-          onProblem={report('form')}
-          onPick={(cardId) => show({ kind: 'balance', cardId })}
-          onCancel={() => show(null)}
-          onSave={(input) => saveStatement(balanceCard, input)}
-        />
-      )}
-      {changeable && editing?.kind === 'card' && (
-        <section className="card bill-entry">
-          <h2>Add a card</h2>
-          <CardForm
+          onClose={() => show(null)}
+        >
+          <OneTimeBillForm
+            // A new form for each bill, so it starts from that bill's values.
+            key={edited?.id ?? 'new'}
+            bill={edited}
+            ym={data.ym}
+            today={data.today}
+            categories={data.categories}
             saving={saving}
             problem={problemIn('form')}
             onProblem={report('form')}
-            onSave={addCard}
             onCancel={() => show(null)}
+            onSave={(fields, paid) => void save(fields, paid)}
           />
-        </section>
+        </FormSheet>
+      )}
+      {changeable && balanceCard && (
+        <FormSheet title="Card balance" saving={saving} onClose={() => show(null)}>
+          <CardStatementForm
+            // A new form for each card, and when its saved values change (from Quick Add).
+            key={`${balanceCard.cardId} ${balanceCard.dueDate} ${JSON.stringify(balanceCard.statement)}`}
+            card={balanceCard}
+            cards={data.cards}
+            ym={data.ym}
+            saving={saving}
+            problem={problemIn('form')}
+            onProblem={report('form')}
+            onPick={(cardId) => show({ kind: 'balance', cardId })}
+            onCancel={() => show(null)}
+            onSave={(input) => saveStatement(balanceCard, input)}
+          />
+        </FormSheet>
+      )}
+      {changeable && editing?.kind === 'card' && (
+        <FormSheet title="Add a card" saving={saving} onClose={() => show(null)}>
+          <section className="card bill-entry">
+            <h2>Add a card</h2>
+            <CardForm
+              saving={saving}
+              problem={problemIn('form')}
+              onProblem={report('form')}
+              onSave={addCard}
+              onCancel={() => show(null)}
+            />
+          </section>
+        </FormSheet>
       )}
       {isEmpty && (
         <EmptyBills

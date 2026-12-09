@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
+import { onAPhone } from '../testPhone';
 import { BillsPage } from './BillsPage';
 import { billsPageStub } from './billsPageStub';
 import type { BillsData, BillsPageClient, BillsPageRow } from './bills/types';
@@ -893,5 +894,45 @@ describe('P4-08 review: a month with only stored bills', () => {
     await open(fakeClient({ data }).client);
 
     expect(screen.queryByText(/A preview from your recurring bills/)).not.toBeInTheDocument();
+  });
+});
+
+describe('P6-05 bill forms as bottom sheets at 390px', () => {
+  onAPhone();
+  const sheet = (name: string) => screen.getByRole('dialog', { name });
+  const gone = () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+  it('adds a one-time bill in a sheet, which closes once saved', async () => {
+    const { client } = fakeClient();
+    const { user } = await open(client);
+    gone();
+    await user.click(screen.getByRole('button', { name: 'Add one-time bill' }));
+    const form = within(sheet('Add one-time bill'));
+    await user.type(form.getByLabelText('Bill name'), 'Vet');
+    await user.type(form.getByLabelText('Amount'), '80');
+    await user.selectOptions(form.getByLabelText('Category'), 'c-auto');
+    await user.click(form.getByRole('button', { name: 'Add bill' }));
+
+    await waitFor(gone);
+  });
+
+  it('edits a bill in a sheet, and Close leaves it alone', async () => {
+    const { client, calls } = fakeClient();
+    const { user } = await open(client);
+    await user.click(screen.getByRole('button', { name: 'Edit Water & sewer' }));
+    await user.click(within(sheet('Edit Water & sewer')).getByRole('button', { name: 'Close' }));
+
+    gone();
+    expect(calls.update).not.toHaveBeenCalled();
+  });
+
+  it('says in the sheet what is wrong', async () => {
+    const { client } = fakeClient();
+    const { user } = await open(client);
+    await user.click(screen.getByRole('button', { name: 'Add one-time bill' }));
+    const form = within(sheet('Add one-time bill'));
+    await user.click(form.getByRole('button', { name: 'Add bill' }));
+
+    expect(form.getByRole('alert')).toBeInTheDocument();
   });
 });

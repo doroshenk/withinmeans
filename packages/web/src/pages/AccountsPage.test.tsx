@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
+import { onAPhone } from '../testPhone';
 import { AccountsPage } from './AccountsPage';
 import type {
   AccountsPageCalls,
@@ -870,5 +871,167 @@ describe('P4-03 the Accounts page: tiles, reconcile and accounts (design/Account
     expect(list.getByText('Everyday checking')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Add account' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Update / })).toBeNull();
+  });
+});
+
+describe('P6-05 account forms as bottom sheets at 390px', () => {
+  onAPhone();
+  const sheet = (name: string) => screen.getByRole('dialog', { name });
+
+  it.each([
+    ['Add account', 'Add an account', 'Save account'],
+    ['+ Record a buy or sell', 'Record a buy or sell', 'Save trade'],
+    ['+ Add a holding', 'Add a holding', /^Add/],
+  ])('"%s" opens the "%s" sheet', async (opener, title, save) => {
+    const user = await open(fakeClient().client);
+    expect(screen.queryByRole('form', { name: title })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: opener }));
+
+    expect(within(sheet(title)).getByRole('button', { name: save })).toBeInTheDocument();
+    await user.click(within(sheet(title)).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  const withAccount = (): ReturnType<typeof fakeClient>['client'] => ({
+    ...fakeClient().client,
+    balancesPage: {
+      query: () =>
+        Promise.resolve({
+          today: '2026-11-18',
+          categories: [],
+          accounts: [
+            {
+              id: 'a1',
+              name: 'Everyday checking',
+              type: 'checking',
+              balanceCents: 100_000,
+              balanceDate: '2026-11-15',
+              isPrimaryChecking: true,
+              sinceCents: 0,
+            },
+          ],
+        }),
+    },
+  });
+
+  it.each(['+ Update a balance', 'Update Everyday checking'])(
+    '"%s" opens the "Update a balance" sheet, ready to type',
+    async (opener) => {
+      const user = await open(withAccount());
+      expect(screen.queryByRole('form', { name: 'Update a balance' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: opener }));
+
+      const form = within(sheet('Update a balance'));
+      expect(form.getByRole('button', { name: 'Save balance' })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: opener })).toHaveFocus();
+    },
+  );
+
+  it('adds a holding and closes the sheet', async () => {
+    const user = await open(fakeClient().client);
+    await user.click(screen.getByRole('button', { name: '+ Add a holding' }));
+    const form = within(sheet('Add a holding'));
+    await user.type(form.getByLabelText('Ticker'), 'SPYI');
+    await user.type(form.getByLabelText(/Shares/), '2');
+    await user.type(form.getByLabelText(/price/i), '50');
+    await user.click(form.getByRole('button', { name: /^Add/ }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
+describe('P6-05 review findings at 390px', () => {
+  onAPhone();
+  const sheet = (name: string) => screen.getByRole('dialog', { name });
+  const closed = () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+  /** The holdings load once; reading them again after a save fails. */
+  function stale() {
+    const { client } = fakeClient();
+    const load = client.holdingsPage.query;
+    let loads = 0;
+    client.holdingsPage.query = () => (++loads === 1 ? load() : Promise.reject(new Error('boom')));
+    return client;
+  }
+
+  it('keeps saying a holding was saved when the page couldn’t refresh', async () => {
+    const user = await open(stale());
+    await user.click(screen.getByRole('button', { name: '+ Add a holding' }));
+    const form = within(sheet('Add a holding'));
+    await user.type(form.getByLabelText('Ticker'), 'SPYI');
+    await user.type(form.getByLabelText(/Shares/), '2');
+    await user.type(form.getByLabelText(/price/i), '50');
+    await user.click(form.getByRole('button', { name: /^Add/ }));
+
+    await waitFor(closed);
+    expect(screen.getByRole('alert')).toHaveTextContent('Saved, but this page couldn’t refresh.');
+  });
+
+  it('closes the sheet from the balance form’s "Cancel"', async () => {
+    const client = fakeClient().client;
+    client.balancesPage = {
+      query: () =>
+        Promise.resolve({
+          today: '2026-11-18',
+          categories: [],
+          accounts: [
+            {
+              id: 'a1',
+              name: 'Everyday checking',
+              type: 'checking',
+              balanceCents: 100_000,
+              balanceDate: '2026-11-15',
+              isPrimaryChecking: true,
+              sinceCents: 0,
+            },
+          ],
+        }),
+    };
+    const user = await open(client);
+    await user.click(screen.getByRole('button', { name: '+ Update a balance' }));
+    const form = within(sheet('Update a balance'));
+    await user.type(form.getByLabelText('Balance in the bank app'), '900');
+    await user.click(form.getByRole('button', { name: 'Cancel' }));
+
+    closed();
+  });
+
+  it('scrolls a problem into view, as the save button may be far below it', async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const user = await open(fakeClient().client);
+    await user.click(screen.getByRole('button', { name: '+ Add a holding' }));
+    await user.click(within(sheet('Add a holding')).getByRole('button', { name: /^Add/ }));
+
+    expect(scrolled.mock.contexts[0]).toBe(within(sheet('Add a holding')).getByRole('alert'));
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+});
+
+describe('P6-05 review findings: a window narrowed while typing', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps the form and what was typed in it', async () => {
+    let narrow = false;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal('matchMedia', () => ({
+      get matches() {
+        return narrow;
+      },
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    }));
+    const user = await open(fakeClient().client);
+    const form = within(screen.getByRole('form', { name: 'Add a holding' }));
+    await user.type(form.getByLabelText('Ticker'), 'SPY');
+
+    narrow = true;
+    act(() => listeners.forEach((listener) => listener()));
+
+    expect(
+      within(screen.getByRole('form', { name: 'Add a holding' })).getByLabelText('Ticker'),
+    ).toHaveValue('SPY');
   });
 });

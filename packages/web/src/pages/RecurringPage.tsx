@@ -8,6 +8,7 @@ import { BillTable } from './recurring/BillTable';
 import { CategoryManager } from './recurring/CategoryManager';
 import { SummaryTiles, WeeksCard } from './recurring/Summary';
 import type { RecurringBillsClient } from './RecurringBillsStep';
+import { FormSheet } from '../shell/FormSheet';
 
 export interface RecurringData {
   /** "YYYY-MM-DD" in the household's time zone. */
@@ -147,6 +148,11 @@ export function RecurringPage({ client }: { client: RecurringClient }) {
     );
   }
 
+  const closeCategories = () => {
+    setManaging(false);
+    setCategoryProblem(null);
+    setNotice(null);
+  };
   const { data, categories } = load;
   const overview = recurringOverview(data.bills, data.today);
   const edited = editing?.kind === 'edit' ? data.bills.find((b) => b.id === editing.id) : undefined;
@@ -162,32 +168,39 @@ export function RecurringPage({ client }: { client: RecurringClient }) {
       )}
 
       {can.write && formOpen && (
-        <BillForm
-          // A new form for each bill, so it starts from that bill's values.
-          key={edited?.id ?? 'new'}
-          {...(edited && { bill: edited })}
-          categories={categories}
+        <FormSheet
+          title={edited ? `Edit ${edited.name}` : 'Add recurring bill'}
           saving={saving}
-          onProblem={setProblem}
-          onCancel={() => show(null)}
-          onSave={(input) =>
-            void fromForm(() =>
-              edited
-                ? client.updateRecurringBill.mutate({ id: edited.id, ...input })
-                : client.addRecurringBill.mutate(input),
-            )
-          }
-          onEnd={() =>
-            void fromForm(async () => {
-              if (edited) await client.endRecurringBill.mutate({ id: edited.id });
-            })
-          }
-          onDelete={() =>
-            void fromForm(async () => {
-              if (edited) await client.removeRecurringBill.mutate({ id: edited.id });
-            })
-          }
-        />
+          problem={problem}
+          onClose={() => show(null)}
+        >
+          <BillForm
+            // A new form for each bill, so it starts from that bill's values.
+            key={edited?.id ?? 'new'}
+            {...(edited && { bill: edited })}
+            categories={categories}
+            saving={saving}
+            onProblem={setProblem}
+            onCancel={() => show(null)}
+            onSave={(input) =>
+              void fromForm(() =>
+                edited
+                  ? client.updateRecurringBill.mutate({ id: edited.id, ...input })
+                  : client.addRecurringBill.mutate(input),
+              )
+            }
+            onEnd={() =>
+              void fromForm(async () => {
+                if (edited) await client.endRecurringBill.mutate({ id: edited.id });
+              })
+            }
+            onDelete={() =>
+              void fromForm(async () => {
+                if (edited) await client.removeRecurringBill.mutate({ id: edited.id });
+              })
+            }
+          />
+        </FormSheet>
       )}
 
       {data.bills.length === 0 ? (
@@ -234,21 +247,19 @@ export function RecurringPage({ client }: { client: RecurringClient }) {
       )}
 
       {can.write && managing && (
-        <CategoryManager
-          client={client}
-          categories={categories}
-          bills={data.bills}
-          usedCategoryIds={data.usedCategoryIds}
-          act={(change) => act(change, setCategoryProblem)}
-          onProblem={setCategoryProblem}
-          problem={categoryProblem}
-          notice={notice}
-          onDone={() => {
-            setManaging(false);
-            setCategoryProblem(null);
-            setNotice(null);
-          }}
-        />
+        <FormSheet title="Categories" saving={saving} onClose={closeCategories}>
+          <CategoryManager
+            client={client}
+            categories={categories}
+            bills={data.bills}
+            usedCategoryIds={data.usedCategoryIds}
+            act={(change) => act(change, setCategoryProblem)}
+            onProblem={setCategoryProblem}
+            problem={categoryProblem}
+            notice={notice}
+            onDone={closeCategories}
+          />
+        </FormSheet>
       )}
 
       {data.bills.length > 0 && (

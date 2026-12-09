@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { StartMonthData } from '@withinmeans/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
+import { onAPhone } from '../testPhone';
 import type { StartMonthClient } from './startMonth/types';
 import { startDecember } from './startMonthFixture';
 import { StartMonthPage } from './StartMonthPage';
@@ -206,5 +207,20 @@ describe('P4-06 Start a new month: nothing to do', () => {
     expect(
       screen.queryByRole('button', { name: /Paid|Move to|Start December|Mark all/ }),
     ).toBeNull();
+  });
+});
+
+describe('P6-05 Start month’s "Mark received" at 390px', () => {
+  onAPhone();
+
+  it('opens in a bottom sheet', async () => {
+    const { user } = await open();
+    await loaded();
+    const pay = choices('Main job, Fri, Nov 20');
+    await user.click(pay.getByRole('button', { name: 'Received' }));
+
+    expect(
+      within(screen.getByRole('dialog', { name: 'Mark received' })).getByRole('form'),
+    ).toBeInTheDocument();
   });
 });
