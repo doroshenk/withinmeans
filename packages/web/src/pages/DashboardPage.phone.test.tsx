@@ -6,6 +6,7 @@ import { DashboardPage } from './DashboardPage';
 import type { WeekData } from './dashboard/types';
 import { dashboard2026 } from './dashboardFixture';
 import { seededForecast } from './forecastStub';
+import { novemberIncome } from './incomeFixture';
 import { emptyWeek, weekStub } from './weekStub';
 
 /** jsdom has no layout: fake matchMedia so the max-width query answers for this width. */
@@ -181,5 +182,34 @@ describe('P6-01 phone Home (spec §6.15)', () => {
     expect(await screen.findByRole('region', { name: 'Year tiles' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Month verdict' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'See the whole year' })).not.toBeInTheDocument();
+  });
+});
+
+describe('P6-04 Home’s money moves row', () => {
+  it.each([
+    [390, 'money-moves'],
+    [1440, 'investment-income'],
+  ])('at %ipx, "Open" goes to %s', async (width, route) => {
+    setWidth(width);
+    const onNavigate = vi.fn();
+    render(
+      <RoleProvider role="owner">
+        <DashboardPage
+          onNavigate={onNavigate}
+          client={{
+            ...weekStub,
+            forecastPage: { query: () => Promise.resolve(seededForecast) },
+            dashboardPage: { query: () => Promise.resolve(dashboard2026) },
+            weekPage: { query: () => Promise.resolve({ ...emptyWeek, income: novemberIncome }) },
+          }}
+        />
+      </RoleProvider>,
+    );
+
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'Open Week 3 money moves' }));
+
+    expect(onNavigate).toHaveBeenCalledWith(route);
   });
 });

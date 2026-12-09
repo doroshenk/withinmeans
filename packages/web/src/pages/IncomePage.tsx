@@ -1,4 +1,4 @@
-import { hasInvestmentData, type IncomeData } from '@withinmeans/domain';
+import { formatMoney, hasInvestmentData, movesCard, type IncomeData } from '@withinmeans/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GENERIC_ERROR } from '../auth/errors';
 import { useCan } from '../permissions';
@@ -12,6 +12,7 @@ import { EmptyIncome } from './investing/EmptyIncome';
 import { MoneyMovesSection } from './investing/MoneyMovesSection';
 import { OptionsTab } from './investing/OptionsTab';
 import { PhoneLogIncome } from './investing/PhoneLogIncome';
+import { PhoneMoneyMoves } from './investing/PhoneMoneyMoves';
 import { SummaryTiles } from './investing/SummaryTiles';
 import type { IncomeClient } from './investing/types';
 
@@ -22,6 +23,8 @@ export interface IncomePageProps {
   initialYm?: string;
   /** The tab to open on; Options when not given. */
   initialTab?: Tab;
+  /** Opens on the phone's Money moves screen, as Home's "Open" asks. */
+  initialMoves?: boolean;
 }
 
 const TABS = [
@@ -40,6 +43,7 @@ export function IncomePage({
   onNavigate = () => {},
   initialYm,
   initialTab = 'options',
+  initialMoves = false,
 }: IncomePageProps) {
   const can = useCan();
   const noteMovesChanged = useNoteMovesChanged();
@@ -53,6 +57,10 @@ export function IncomePage({
   const [logScreen, setLogScreen] = useState(false);
   const logButton = useRef<HTMLButtonElement>(null);
   const leftLogScreen = useRef(false);
+  /** The phone's Money moves screen, shown in place of the page. */
+  const [movesScreen, setMovesScreen] = useState(initialMoves);
+  const movesButton = useRef<HTMLButtonElement>(null);
+  const leftMovesScreen = useRef(false);
   const page = useRef<HTMLElement>(null);
   /** The month asked for; undefined means the household's current one. */
   const asked = useRef(initialYm);
@@ -97,6 +105,12 @@ export function IncomePage({
     // The empty page has no such button.
     (logButton.current ?? page.current)?.focus();
   }, [logScreen]);
+
+  useEffect(() => {
+    if (movesScreen || !leftMovesScreen.current) return;
+    leftMovesScreen.current = false;
+    (movesButton.current ?? page.current)?.focus();
+  }, [movesScreen]);
 
   if (load.kind !== 'ready') {
     return (
@@ -145,6 +159,25 @@ export function IncomePage({
   };
 
   const tabProps = { data, client, changeable, reload: changed };
+
+  /** This week's moves; only the current month has any. */
+  const week = movesCard(data);
+  // Asked for with nothing to show: forgotten, so a later change doesn't jump to it.
+  if (movesScreen && week.kind !== 'ready') setMovesScreen(false);
+
+  if (movesScreen && week.kind === 'ready') {
+    return (
+      <PhoneMoneyMoves
+        {...tabProps}
+        changeable={can.write && data.status === 'open'}
+        week={week}
+        onClose={() => {
+          leftMovesScreen.current = true;
+          setMovesScreen(false);
+        }}
+      />
+    );
+  }
 
   // Only opening it depends on the width: a phone turned on its side keeps what was typed.
   if (logScreen && changeable) {
@@ -197,6 +230,20 @@ export function IncomePage({
       ) : (
         // Remade for another month, so open panels and half-typed forms don't follow.
         <div key={data.ym} className="income-sections">
+          {phone && week.kind === 'ready' && (
+            <button
+              ref={movesButton}
+              type="button"
+              className="moves-open"
+              onClick={() => setMovesScreen(true)}
+            >
+              <span>
+                <strong>This week’s money moves</strong>
+                <small>{`${formatMoney(week.readyCents)} left · ${week.doneCount} of 4 done`}</small>
+              </span>
+              <span aria-hidden="true">→</span>
+            </button>
+          )}
           <SummaryTiles data={data} />
           <section className="card">
             <div className="segmented" role="tablist" aria-label="Kind of income">

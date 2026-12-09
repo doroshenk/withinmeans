@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import type { AuthClient } from './auth/types';
 import { accountsStub } from './pages/accountsStub';
@@ -19,6 +19,7 @@ import { paychecksStub } from './pages/paychecksStub';
 import { recurringBillsStub } from './pages/recurringBillsStub';
 import { splitsStub } from './pages/splitsStub';
 import { startMonthStub } from './pages/startMonthStub';
+import { emptyWeek } from './pages/weekStub';
 import { welcomeStub } from './pages/welcomeStub';
 
 const member: MeResult = {
@@ -173,5 +174,36 @@ describe('P3-09 review findings: the sidebar card', () => {
 
     expect(await within(card()).findByText('Nothing to move yet')).toBeInTheDocument();
     expect(within(card()).queryByRole('link')).not.toBeInTheDocument();
+  });
+});
+
+describe('P6-04 Home to the phone’s Money moves', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('"Open" on this week’s moves opens the screen, and the Income tab the page', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width: 767px'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const user = start({
+      incomePage: { query: () => Promise.resolve(novemberIncome) },
+      weekPage: { query: () => Promise.resolve({ ...emptyWeek, income: novemberIncome }) },
+    } as Partial<IncomeClient>);
+
+    await user.click(await screen.findByRole('button', { name: 'Open Week 3 money moves' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Money moves' }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Tabs' })).getByRole('button', {
+        name: 'Income',
+      }),
+    );
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'November 2026' }),
+    ).toBeInTheDocument();
   });
 });

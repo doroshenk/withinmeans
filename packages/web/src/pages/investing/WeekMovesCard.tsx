@@ -18,7 +18,8 @@ import type { IncomeClient, MoveKeyInput } from './types';
 import { Messages } from './Messages';
 import { useAct, type Act } from './useAct';
 
-const HOW: Record<Bucket, string> = {
+/** How each bucket is moved, on the desktop table and the phone screen. */
+export const HOW: Record<Bucket, string> = {
   savings: 'Transfer to long-term savings',
   checking: 'Transfer to everyday checking',
   reinvest_weekly: 'Spread across your weekly & daily payers',

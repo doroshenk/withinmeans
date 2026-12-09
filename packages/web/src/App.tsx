@@ -84,6 +84,7 @@ const PAGES: Partial<Record<Route, View>> = {
   paychecks: 'paychecks',
   accounts: 'accounts',
   'investment-income': 'investment-income',
+  'money-moves': 'investment-income',
   allocation: 'allocation',
   'start-month': 'start-month',
   'year-in-review': 'year-in-review',
@@ -111,6 +112,8 @@ export function App({ auth, createClient, location = window.location }: AppProps
     ym: string | undefined;
     /** The Investment income tab. */
     section?: QuickAddSection | undefined;
+    /** Open on the phone's Money moves screen. */
+    moves?: boolean;
     visit: number;
   }>({ ym: undefined, visit: 0 });
 
@@ -121,9 +124,9 @@ export function App({ auth, createClient, location = window.location }: AppProps
     // A page opened at a "View" month is remade, so it goes back to this month.
     // Investment income is always remade: the sidebar's "Go to this week" means this month.
     setTarget((now) =>
-      now.ym === undefined && route !== 'investment-income'
+      now.ym === undefined && PAGES[route] !== 'investment-income'
         ? now
-        : { ym: undefined, visit: now.visit + 1 },
+        : { ym: undefined, moves: route === 'money-moves', visit: now.visit + 1 },
     );
     setView((current) => PAGES[route] ?? current);
   }, []);
@@ -203,6 +206,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
             client={client}
             onNavigate={navigate}
             {...month}
+            initialMoves={target.moves ?? false}
             {...(target.section === undefined ? {} : { initialTab: target.section })}
           />
         )}

@@ -1,6 +1,6 @@
 /**
  * The Investment income page on fixed data (today = Wed Nov 18, 2026), for the browser test of the
- * phone's "Log income" screen. Not part of the app: no sign-in, no API. `pnpm e2e:local` builds and
+ * phone's "Log income" and "Money moves" screens. Not part of the app: no sign-in, no API. `pnpm e2e:local` builds and
  * serves it.
  */
 import '@fontsource/dm-sans/400.css';
@@ -36,9 +36,18 @@ let payments: DividendItem[] = [
   strc('2026-11-17', 416),
 ];
 
+let moves = novemberIncome.moves;
+
 const client: IncomeClient = {
   ...incomeStub,
-  incomePage: { query: () => Promise.resolve({ ...novemberIncome, payments }) },
+  incomePage: { query: () => Promise.resolve({ ...novemberIncome, payments, moves }) },
+  checkOffMove: {
+    // Savings only: what the browser test ticks.
+    mutate: ({ week, bucket, movedCents = 7_176 }) => {
+      moves = [...moves, { week, bucket, movedCents }];
+      return Promise.resolve({});
+    },
+  },
   logDividend: {
     mutate: ({ date, amountCents }) => {
       payments = [...payments, strc(date, amountCents)];

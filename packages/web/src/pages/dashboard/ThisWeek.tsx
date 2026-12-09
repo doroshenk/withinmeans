@@ -91,7 +91,9 @@ export function ThisWeek({
       </button>
     );
     if (action.type === 'open') {
-      return button(`Open ${title}`, words.open, () => onNavigate(action.to));
+      // The phone has a screen of its own for the week's moves (spec §6.15).
+      const to = phone && item.kind === 'moves' ? 'money-moves' : action.to;
+      return button(`Open ${title}`, words.open, () => onNavigate(to));
     }
     if (!can.write) return null;
     switch (action.type) {
