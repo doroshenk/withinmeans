@@ -235,7 +235,8 @@ describe('P4-05 money moves and options', () => {
         detail: '0 of 4 done',
         date: TODAY,
         amountCents: 12_269,
-        action: { type: 'open', to: 'investment-income' },
+        // F-02: moves open on Weekly allocation (was Investment income).
+        action: { type: 'open', to: 'weekly-allocation' },
       },
     ]);
     const done = {

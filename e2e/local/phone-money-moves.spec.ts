@@ -5,7 +5,8 @@ test.use({ viewport: { width: 390, height: 844 } });
 test('P6-04: at 390px, a move is checked off on the Money moves screen', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/income.html');
+  // F-02: the moves live on Weekly allocation.
+  await page.goto('/income.html?weekly');
 
   await page.getByRole('button', { name: /^This week’s money moves/ }).click({ timeout: 10_000 });
   const left = page.getByRole('region', { name: 'Left to move this week' });

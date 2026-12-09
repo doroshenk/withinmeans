@@ -95,7 +95,8 @@ describe('P4-06 Start a new month: wrap up (design/StartMonth.png)', () => {
     await press(user, 'Enter balance');
     expect(onNavigate).toHaveBeenLastCalledWith('bills', '2026-11');
     await press(user, 'Enter money moves');
-    expect(onNavigate).toHaveBeenLastCalledWith('investment-income', '2026-11');
+    // F-02: the moves are on Weekly allocation (was Investment income).
+    expect(onNavigate).toHaveBeenLastCalledWith('weekly-allocation', '2026-11');
   });
 });
 

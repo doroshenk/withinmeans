@@ -14,6 +14,8 @@ export type Route =
   | 'paychecks'
   | 'accounts'
   | 'investment-income'
+  /** F-02: the weekly money moves and prices. */
+  | 'weekly-allocation'
   /** Investment income, opened on the phone's Money moves screen. */
   | 'money-moves'
   | 'allocation'

@@ -58,7 +58,7 @@ export interface HouseholdWeek {
   forecast: ForecastData | null;
 }
 
-export type DuePage = 'bills' | 'accounts' | 'investment-income';
+export type DuePage = 'bills' | 'accounts' | 'investment-income' | 'weekly-allocation';
 
 export type DueAction =
   | { type: 'pay-bill'; id: string }

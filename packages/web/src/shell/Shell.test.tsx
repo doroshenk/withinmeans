@@ -41,7 +41,9 @@ describe('P1-07: Shell at desktop width', () => {
     expect(screen.getByText('page body')).toBeInTheDocument();
   });
 
-  it('lists the seven nav links in spec order and marks the current page', () => {
+  // F-02: the owner's order, with Weekly allocation (was seven links: Recurring bills and Accounts
+  // came before Paychecks).
+  it('lists the eight nav links in spec order and marks the current page', () => {
     setWidth(1440);
     renderShell();
     const nav = screen.getByRole('navigation', { name: 'Main' });
@@ -51,10 +53,11 @@ describe('P1-07: Shell at desktop width', () => {
     expect(names).toEqual([
       'Dashboard',
       'Bills & cash flow',
-      'Recurring bills',
       'Paychecks & income',
-      'Accounts',
       'Investment income',
+      'Weekly allocation',
+      'Recurring bills',
+      'Accounts',
       'Allocation settings',
     ]);
     expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
@@ -102,7 +105,8 @@ describe('P1-07: Shell at phone width', () => {
     expect(names).toEqual(['Home', 'Bills', 'Add', 'Income', 'More']);
   });
 
-  it('More opens Paychecks, Recurring bills, Accounts, Allocation settings and Year in review', async () => {
+  // F-02: Weekly allocation joins More, in the sidebar's order.
+  it('More opens Paychecks, Weekly allocation, Recurring bills, Accounts, Allocation settings and Year in review', async () => {
     setWidth(390);
     const onNavigate = renderShell();
     await userEvent.click(screen.getByRole('button', { name: 'More' }));
@@ -113,6 +117,7 @@ describe('P1-07: Shell at phone width', () => {
         .map((i) => i.textContent),
     ).toEqual([
       'Paychecks',
+      'Weekly allocation',
       'Recurring bills',
       'Accounts',
       'Allocation settings',
@@ -147,5 +152,30 @@ describe('P1-07: accessibility', () => {
     const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
     expect(css).toMatch(/:focus-visible\s*{[^}]*outline:\s*2px solid/);
     expect(css).not.toMatch(/outline:\s*(none|0)/);
+  });
+});
+
+describe('F-02 Weekly allocation in the menus', () => {
+  it('the sidebar item opens the Weekly allocation page', async () => {
+    setWidth(1440);
+    const onNavigate = renderShell();
+
+    await userEvent.click(
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', {
+        name: 'Weekly allocation',
+      }),
+    );
+
+    expect(onNavigate).toHaveBeenCalledWith('weekly-allocation');
+  });
+
+  it('on a phone, More opens straight to the Money moves screen', async () => {
+    setWidth(390);
+    const onNavigate = renderShell();
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Weekly allocation' }));
+
+    expect(onNavigate).toHaveBeenCalledWith('money-moves');
   });
 });
