@@ -30,7 +30,7 @@ jobs:
       CERTIFICATE_ARN: ${{ inputs.stage == 'prod' && vars.PROD_CERTIFICATE_ARN || vars.DEV_CERTIFICATE_ARN }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
