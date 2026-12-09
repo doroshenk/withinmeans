@@ -1,7 +1,7 @@
 import type { IncomeData } from '@withinmeans/domain';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
 import { onAPhone } from '../testPhone';
 import { IncomePage } from './IncomePage';
@@ -317,6 +317,8 @@ describe('F-02 the money moves have moved to Weekly allocation', () => {
     expect(screen.getByRole('tablist', { name: 'Kind of income' })).toBeInTheDocument();
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
   it('has no phone money-moves card', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('max-width: 767px'),
@@ -330,6 +332,5 @@ describe('F-02 the money moves have moved to Weekly allocation', () => {
     expect(
       screen.queryByRole('button', { name: /^This week’s money moves/ }),
     ).not.toBeInTheDocument();
-    vi.unstubAllGlobals();
   });
 });

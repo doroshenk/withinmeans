@@ -366,4 +366,21 @@ describe('F-02 Weekly allocation, its own screen', () => {
     expect(screen.queryByRole('tablist', { name: 'Kind of income' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+ Log income' })).not.toBeInTheDocument();
   });
+
+  it('opens on the month a link asks for', async () => {
+    const query = vi.fn(() => Promise.resolve({ ...novemberIncome, ym: '2026-10' }));
+    render(
+      <RoleProvider role="owner">
+        <WeeklyAllocationPage
+          client={{ ...incomeStub, incomePage: { query } }}
+          initialYm="2026-10"
+        />
+      </RoleProvider>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'October 2026' }),
+    ).toBeInTheDocument();
+    expect(query).toHaveBeenCalledWith({ ym: '2026-10' });
+  });
 });

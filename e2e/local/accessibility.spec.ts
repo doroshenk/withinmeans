@@ -68,7 +68,8 @@ const PAGES: { name: string; url: string; go: Step; ready: string; once?: true }
     name: 'Weekly allocation',
     url: '/app.html',
     go: link('Weekly allocation'),
-    ready: 'money moves, week by week|Left to move this week|Nothing to move|Set your splits',
+    // Text only the page has: the sidebar card says "Nothing to move yet" and "Set your splits".
+    ready: 'money moves, week by week|Left to move this week',
   },
   {
     name: 'Allocation settings',
