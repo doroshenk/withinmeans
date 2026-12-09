@@ -1,4 +1,4 @@
-import { monthOfDate, yearReview, type YearReviewPageData } from '@withinmeans/domain';
+import { formatMoney, monthOfDate, yearReview, type YearReviewPageData } from '@withinmeans/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GENERIC_ERROR } from '../auth/errors';
 import type { Route } from '../shell/Shell';
@@ -7,11 +7,14 @@ import { Covered, Investment } from './yearReview/Investing';
 import { Highlights, KeptChart, Totals, Verdict } from './yearReview/Summary';
 import { DownloadPdf } from './yearReview/DownloadPdf';
 import type { YearReviewClient } from './yearReview/types';
+import { EmptyPreview } from './EmptyPreview';
 
 export interface YearReviewPageProps {
   client: YearReviewClient;
   /** A link asked for another page. */
   onNavigate?: (route: Route) => void;
+  /** Open on the year before this one. */
+  previous?: boolean;
 }
 
 type Load =
@@ -20,7 +23,11 @@ type Load =
   | { kind: 'ready'; data: YearReviewPageData; pending: boolean };
 
 /** Spec §6.11: the Year in review. */
-export function YearReviewPage({ client, onNavigate = () => {} }: YearReviewPageProps) {
+export function YearReviewPage({
+  client,
+  onNavigate = () => {},
+  previous = false,
+}: YearReviewPageProps) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   /** Counts the loads, so that only the latest one's answer is shown. */
   const latest = useRef(0);
@@ -37,7 +44,16 @@ export function YearReviewPage({ client, onNavigate = () => {} }: YearReviewPage
     [client],
   );
 
-  useEffect(() => fetchYear(undefined), [fetchYear]);
+  useEffect(() => {
+    if (!previous) return fetchYear(undefined);
+    // Which year is last is the household's to say, so this year is asked first.
+    const mine = ++latest.current;
+    client.yearReviewPage.query({}).then(
+      (data) =>
+        mine === latest.current && fetchYear(Number(monthOfDate(data.today).slice(0, 4)) - 1),
+      () => mine === latest.current && setLoad({ kind: 'error' }),
+    );
+  }, [client, fetchYear, previous]);
 
   const data = load.kind === 'ready' ? load.data : undefined;
   const review = useMemo(() => (data === undefined ? undefined : yearReview(data)), [data]);
@@ -76,10 +92,26 @@ export function YearReviewPage({ client, onNavigate = () => {} }: YearReviewPage
         </div>
       </header>
       {review.empty ? (
-        <section className="card" aria-label="Nothing to review">
-          <h2>{`Nothing to review for ${review.year}.`}</h2>
-          <p className="help">The review fills in once the year has a started month.</p>
-        </section>
+        <>
+          <section className="card empty-main" aria-label="Nothing to review">
+            <span className="empty-icon" aria-hidden="true">
+              ★
+            </span>
+            <h2>{`Nothing to review for ${review.year}.`}</h2>
+            <p className="help">The review fills in once the year has a started month.</p>
+            <div className="form-actions">
+              <button type="button" className="button" onClick={() => onNavigate('dashboard')}>
+                Go to the dashboard
+              </button>
+            </div>
+          </section>
+          <EmptyPreview
+            tiles={['Money in', 'Money out', 'Kept', 'Investment income'].map((label) => ({
+              label,
+              value: formatMoney(0),
+            }))}
+          />
+        </>
       ) : (
         <>
           <Verdict review={review} />

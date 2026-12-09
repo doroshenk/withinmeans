@@ -16,7 +16,9 @@ export type Route =
   /** Investment income, opened on the phone's Money moves screen. */
   | 'money-moves'
   | 'allocation'
-  | 'year-in-review';
+  | 'year-in-review'
+  /** The Year in review, opened on the year before this one. */
+  | 'last-year-in-review';
 
 export interface ShellProps {
   route: Route;

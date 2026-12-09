@@ -11,6 +11,7 @@ import { createRoot } from 'react-dom/client';
 import { DashboardPage } from '../src/pages/DashboardPage';
 import type { DashboardClient, WeekData } from '../src/pages/dashboard/types';
 import { dashboard2026 } from '../src/pages/dashboardFixture';
+import { emptyDashboard } from '../src/pages/dashboardStub';
 import { seededForecast } from '../src/pages/forecastStub';
 import { emptyWeek } from '../src/pages/weekStub';
 import { RoleProvider } from '../src/permissions';
@@ -42,8 +43,30 @@ let week: WeekData = {
   cards: [{ cardId: 'gas', name: 'Gas card', statementDay: null, enteredYms: [] }],
 };
 
+/** `?first`: the first month, set up with nothing recorded yet. */
+const first = new URLSearchParams(location.search).has('first');
+const firstMonth = {
+  ...emptyDashboard,
+  months: emptyDashboard.months.map((month, i) =>
+    i === 10
+      ? {
+          ...month,
+          status: 'open' as const,
+          paychecks: [{ expectedCents: 322_500, receivedCents: null }],
+        }
+      : month,
+  ),
+};
+
 const client: DashboardClient = {
-  dashboardPage: { query: () => Promise.resolve(dashboard2026) },
+  setupProgress: {
+    query: () =>
+      Promise.resolve([
+        { step: 7, status: 'skipped' as const },
+        { step: 9, status: 'done' as const },
+      ]),
+  },
+  dashboardPage: { query: () => Promise.resolve(first ? firstMonth : dashboard2026) },
   forecastPage: { query: () => Promise.resolve(seededForecast) },
   weekPage: { query: () => Promise.resolve(week) },
   setBillPaid: {

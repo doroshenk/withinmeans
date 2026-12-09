@@ -4,6 +4,8 @@ import type { ForecastClient } from '../accounts/types';
 /** The calls the Dashboard makes. */
 export interface DashboardClient extends Pick<ForecastClient, 'forecastPage'>, WeekClient {
   dashboardPage: { query: (input: { year?: number }) => Promise<DashboardData> };
+  /** What setup has finished, for "Your first month". */
+  setupProgress: { query: () => Promise<{ step: number; status: 'done' | 'skipped' }[]> };
 }
 
 export type WeekData = Omit<HouseholdWeek, 'forecast'> & { today: string };

@@ -11,7 +11,7 @@ import { ordinal } from './recurringBills';
 import { BUCKETS } from './splits';
 
 /** Spec §5.13: how far ahead "This week" looks, and the cushion warning. */
-const DAYS_AHEAD = 7;
+export const DAYS_AHEAD = 7;
 const CUSHION_DAYS = 14;
 /** A statement is missing this many days after it usually arrives. */
 const STATEMENT_GRACE_DAYS = 3;

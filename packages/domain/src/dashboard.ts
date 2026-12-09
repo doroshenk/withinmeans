@@ -116,6 +116,8 @@ export interface DashboardYear {
   totals: YearTotals;
   chips: MonthChip[];
   bars: ChartBar[];
+  /** Money in vs. out has something to compare once a second month has started. */
+  chartReady: boolean;
   /** The chart's text equivalent, one line per started month. */
   chartText: string;
   /** The month the view opens on; null in an empty year. */
@@ -259,6 +261,7 @@ export function dashboardYear(data: DashboardData): DashboardYear {
       disabled: !row.started,
     })),
     bars,
+    chartReady: started.length > 1,
     chartText: bars.map((bar) => bar.text).join('\n'),
     defaultYm: openingMonth(data, totals),
     typeMonths,

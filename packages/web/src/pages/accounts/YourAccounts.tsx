@@ -27,6 +27,7 @@ export function YourAccounts({
   reload,
   changeable,
   onUpdate,
+  addSignal = 0,
 }: {
   data: BalancesData;
   summary: AccountsSummaryData;
@@ -34,9 +35,16 @@ export function YourAccounts({
   reload: () => Promise<void>;
   changeable: boolean;
   onUpdate: (accountId: string) => void;
+  /** Goes up each time something else on the page asks for the add form. */
+  addSignal?: number;
 }) {
   const id = useId();
   const [adding, setAdding] = useState(false);
+  const [seen, setSeen] = useState(addSignal);
+  if (addSignal !== seen) {
+    setSeen(addSignal);
+    setAdding(true);
+  }
   const { act, saving, problem, setProblem, notice } = useAct(reload);
 
   const cancelAdding = () => {

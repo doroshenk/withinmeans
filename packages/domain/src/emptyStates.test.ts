@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DashboardData, DashboardMonth } from './dashboard';
+import { dashboardYear, type DashboardData, type DashboardMonth } from './dashboard';
 import { caughtUpText, firstMonthChecklist, nothingRecorded } from './emptyStates';
 
 const month = (n: number, over: Partial<DashboardMonth> = {}): DashboardMonth => ({
@@ -231,5 +231,14 @@ describe('P6-06 "You’re all caught up"', () => {
     expect(caughtUpText('2026-11-18')).toBe(
       'Nothing due, expected or waiting to be moved through Wed, Nov 25.',
     );
+  });
+});
+
+describe('P6-06 money in vs. money out waits for a second month', () => {
+  it('is ready with two months started', () => {
+    expect(dashboardYear(year()).chartReady).toBe(false);
+    const two = year();
+    two.months[9] = month(10, { status: 'closed' });
+    expect(dashboardYear(two).chartReady).toBe(true);
   });
 });

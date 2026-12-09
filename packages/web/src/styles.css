@@ -5648,3 +5648,153 @@ button.category-swatch {
 .sheet-content .pay-received-form {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* Empty states and "Your first month" (P6-06, design/EmptyStates.png). */
+.preview-title {
+  margin: 0 0 8px;
+  font-family: var(--font-body);
+  font-size: 15px;
+}
+
+/* The Accounts tiles bring their own grid. */
+.empty-preview-tiles {
+  display: block;
+}
+
+.empty-preview-tiles .tile {
+  border-style: dashed;
+}
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.section-state {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px dashed var(--color-border-input);
+  border-radius: 14px;
+}
+
+.section-state h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 16px;
+}
+
+.section-state p {
+  margin: 0;
+  max-width: 560px;
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+
+.section-state-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+/* Good news is teal (spec §6.14). */
+.week-clear {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--color-primary-soft);
+}
+
+.week-clear p {
+  margin: 0;
+}
+
+.first-month {
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--color-sidebar);
+}
+
+.first-month-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.first-month-head h2 {
+  margin: 0;
+}
+
+.first-month ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.first-month li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.first-month small {
+  display: block;
+  color: var(--color-muted);
+}
+
+.first-month-done strong {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.first-month-box {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--color-border-input);
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.first-month-done .first-month-box {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+@media (max-width: 767px) {
+  .empty-preview:not(.empty-preview-tiles) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .first-month li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .first-month li .link-button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* Four figures preview in one row (design/EmptyStates.png). */
+@media (min-width: 768px) {
+  .empty-preview:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

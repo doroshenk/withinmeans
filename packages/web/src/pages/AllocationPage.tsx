@@ -1,10 +1,12 @@
 import {
   addMonths,
   applyFromLabels,
+  formatMoney,
   INCOME_TYPES,
   monthLabel,
   savedSplitsText,
   SPLIT_PRESETS,
+  SPLIT_TYPE_LABELS,
   splitError,
   splitSetFor,
   type ApplyFrom,
@@ -17,6 +19,7 @@ import { useNoteMovesChanged } from '../shell/movesCard';
 import { BucketLegend, SplitCard } from './allocation/SplitCard';
 import { SplitHistory } from './allocation/SplitHistory';
 import type { AllocationClient, AllocationData } from './allocation/types';
+import { EmptyPreview } from './EmptyPreview';
 
 const RELOAD_ERROR = 'Saved, but this page couldn’t refresh. Reload it before trying again.';
 
@@ -89,7 +92,24 @@ function Allocation({
   const first = data.settings.length === 0;
 
   if (first && !can.write) {
-    return <p>No splits yet. The owner or a full member will set them up.</p>;
+    return (
+      <>
+        <div className="card empty-main">
+          <span className="empty-icon" aria-hidden="true">
+            %
+          </span>
+          <h2>No splits yet</h2>
+          <p>No splits yet. The owner or a full member will set them up.</p>
+        </div>
+        <EmptyPreview
+          plain
+          tiles={INCOME_TYPES.map((type) => ({
+            label: SPLIT_TYPE_LABELS[type],
+            value: formatMoney(0),
+          }))}
+        />
+      </>
+    );
   }
 
   const addsUp = INCOME_TYPES.every((type) => splitError(draft[type]) === undefined);

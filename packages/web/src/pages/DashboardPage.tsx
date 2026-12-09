@@ -1,18 +1,25 @@
 import {
   dashboardMonth,
   dashboardYear,
+  firstMonthChecklist,
+  nothingRecorded,
   type DashboardData,
+  type FirstMonthItem,
+  type SetupProgress,
   type ForecastData,
   monthOfDate,
 } from '@withinmeans/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GENERIC_ERROR } from '../auth/errors';
+import { useCan } from '../permissions';
 import type { Route } from '../shell/Shell';
 import { PHONE_QUERY, useMediaQuery } from '../shell/useMediaQuery';
 import { MoneyChart, TypeChart, WhereItWent } from './dashboard/Charts';
+import { DashboardEmptyPanel, DashboardPreview, FirstMonth, NewYear } from './dashboard/Empty';
 import { ForecastLine } from './dashboard/ForecastLine';
 import { MonthView } from './dashboard/MonthView';
 import { MonthVerdictCard, PhoneGreeting } from './dashboard/PhoneHome';
+import { SectionState } from './dashboard/SectionState';
 import { CoveredCard, MonthTable } from './dashboard/Tables';
 import { ThisWeek } from './dashboard/ThisWeek';
 import type { DashboardClient, WeekData } from './dashboard/types';
@@ -25,6 +32,8 @@ export interface DashboardPageProps {
   name?: string | undefined;
   /** A link asked for another page. */
   onNavigate?: (route: Route) => void;
+  /** Opens the setup wizard. */
+  onStartSetup?: (() => void) | undefined;
 }
 
 type Load =
@@ -33,7 +42,15 @@ type Load =
   | { kind: 'ready'; data: DashboardData; pending: boolean };
 
 /** Spec §6.1: the year at a glance; on a phone, the §6.15 Home with the year behind a button. */
-export function DashboardPage({ client, name, onNavigate = () => {} }: DashboardPageProps) {
+export function DashboardPage({
+  client,
+  name,
+  onNavigate = () => {},
+  onStartSetup = () => {},
+}: DashboardPageProps) {
+  const can = useCan();
+  /** Null until read, and if it cannot be: the checklist is an extra. */
+  const [progress, setProgress] = useState<SetupProgress | null>(null);
   const phone = useMediaQuery(PHONE_QUERY);
   const [wholeYear, setWholeYear] = useState(false);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -77,6 +94,12 @@ export function DashboardPage({ client, name, onNavigate = () => {} }: Dashboard
     client.weekPage.query().then(
       (data) => !cancelled && setWeek(data),
       () => !cancelled && setWeek(null),
+    );
+    client.setupProgress.query().then(
+      (steps) =>
+        !cancelled &&
+        setProgress(Object.fromEntries(steps.map(({ step, status }) => [step, status]))),
+      () => {},
     );
     return () => {
       cancelled = true;
@@ -126,6 +149,36 @@ export function DashboardPage({ client, name, onNavigate = () => {} }: Dashboard
       phone={phone}
     />
   );
+  /** Spec §6.14: before anything is recorded, the year's figures give way to the empty state. */
+  const quiet = thisYear ? nothingRecorded(data) : null;
+  const list =
+    can.write && thisYear && week != null && progress !== null
+      ? firstMonthChecklist({ progress, data, week })
+      : null;
+  const openItem = (to: FirstMonthItem['to']) => (to === 'setup' ? onStartSetup() : onNavigate(to));
+  const checklist = list !== null && <FirstMonth checklist={list} onOpen={openItem} />;
+  const yearHeader = (
+    <YearHeader
+      year={data.year}
+      current={current}
+      onYear={fetchYear}
+      onReview={() => onNavigate('year-in-review')}
+      sub={phone}
+    />
+  );
+  if (quiet !== null) {
+    return (
+      <div className="dashboard" aria-busy={load.kind === 'ready' && load.pending}>
+        <StartBanner toStart={data.toStart} onStart={() => onNavigate('start-month')} />
+        {phone ? <PhoneGreeting today={data.today} name={name} /> : yearHeader}
+        <DashboardEmptyPanel month={quiet.month} onNavigate={onNavigate} />
+        {checklist}
+        {phone && forecast != null && <ForecastLine data={forecast} onNavigate={onNavigate} />}
+        {thisWeek}
+        <DashboardPreview />
+      </div>
+    );
+  }
   return (
     <div className="dashboard" aria-busy={load.kind === 'ready' && load.pending}>
       <StartBanner toStart={data.toStart} onStart={() => onNavigate('start-month')} />
@@ -135,6 +188,7 @@ export function DashboardPage({ client, name, onNavigate = () => {} }: Dashboard
           <MonthVerdictCard month={dashboardMonth(data, todayYm)} />
           {forecast != null && <ForecastLine data={forecast} onNavigate={onNavigate} />}
           {thisWeek}
+          {checklist}
           <button
             type="button"
             className="button button-quiet"
@@ -147,28 +201,46 @@ export function DashboardPage({ client, name, onNavigate = () => {} }: Dashboard
       )}
       {showYear && (
         <>
-          <YearHeader
-            year={data.year}
-            current={current}
-            onYear={fetchYear}
-            onReview={() => onNavigate('year-in-review')}
-            sub={phone}
-          />
-          {empty ? (
-            <section className="card" aria-label="Nothing started">
-              <h2>{`${data.year} hasn’t started yet.`}</h2>
-              <p className="help">
-                Months appear here once you start them. Switch back to a year with months to see it.
-              </p>
-            </section>
+          {yearHeader}
+          {empty && thisYear && data.toStart !== null ? (
+            <NewYear year={current} onNavigate={onNavigate} />
+          ) : empty ? (
+            <>
+              <section className="card empty-main" aria-label="Nothing started">
+                <h2>{`${data.year} hasn’t started yet.`}</h2>
+                <p className="help">
+                  Months appear here once you start them. Switch back to a year with months to see
+                  it.
+                </p>
+              </section>
+              {checklist}
+              <DashboardPreview />
+            </>
           ) : (
             <>
               <VerdictBanner year={year} />
+              {!phone && checklist}
               {!phone && thisWeek}
               <YearTiles year={year} />
               <MonthView year={year} month={month} onSelect={setSelected} />
-              <MoneyChart year={year} selected={selected} onSelect={setSelected} />
-              <CoveredCard month={month} covered={month.covered} year={year} />
+              {year.chartReady ? (
+                <MoneyChart year={year} selected={selected} onSelect={setSelected} />
+              ) : (
+                <section className="card" aria-label="Money in vs. money out chart">
+                  <SectionState
+                    mark="–"
+                    title="Not enough months yet"
+                    text="The chart starts with your second month. Until then, see this one on Bills & cash flow."
+                    action={{ label: 'Open this month →', onClick: () => onNavigate('bills') }}
+                  />
+                </section>
+              )}
+              <CoveredCard
+                month={month}
+                covered={month.covered}
+                year={year}
+                onMoves={() => onNavigate('money-moves')}
+              />
               <div className="dash-pair">
                 <TypeChart year={year} />
                 <WhereItWent year={year} />

@@ -88,6 +88,7 @@ const PAGES: Partial<Record<Route, View>> = {
   allocation: 'allocation',
   'start-month': 'start-month',
   'year-in-review': 'year-in-review',
+  'last-year-in-review': 'year-in-review',
 };
 
 /** The secret from an invite link (`/accept?token=…`); undefined on any other page. */
@@ -114,6 +115,8 @@ export function App({ auth, createClient, location = window.location }: AppProps
     section?: QuickAddSection | undefined;
     /** Open on the phone's Money moves screen. */
     moves?: boolean;
+    /** Open the Year in review on last year. */
+    previous?: boolean;
     visit: number;
   }>({ ym: undefined, visit: 0 });
 
@@ -121,10 +124,15 @@ export function App({ auth, createClient, location = window.location }: AppProps
   const startChoices = useRef<WrapUpChoices>({});
 
   const navigate = useCallback((route: Route) => {
+    if (route === 'last-year-in-review') {
+      setTarget((now) => ({ ym: undefined, previous: true, visit: now.visit + 1 }));
+      setView('year-in-review');
+      return;
+    }
     // A page opened at a "View" month is remade, so it goes back to this month.
     // Investment income is always remade: the sidebar's "Go to this week" means this month.
     setTarget((now) =>
-      now.ym === undefined && PAGES[route] !== 'investment-income'
+      now.ym === undefined && now.previous !== true && PAGES[route] !== 'investment-income'
         ? now
         : { ym: undefined, moves: route === 'money-moves', visit: now.visit + 1 },
     );
@@ -211,7 +219,14 @@ export function App({ auth, createClient, location = window.location }: AppProps
           />
         )}
         {view === 'allocation' && <AllocationPage client={client} />}
-        {view === 'year-in-review' && <YearReviewPage client={client} onNavigate={navigate} />}
+        {view === 'year-in-review' && (
+          <YearReviewPage
+            key={target.visit}
+            client={client}
+            onNavigate={navigate}
+            previous={target.previous ?? false}
+          />
+        )}
         {view === 'start-month' && (
           <StartMonthPage
             client={client}

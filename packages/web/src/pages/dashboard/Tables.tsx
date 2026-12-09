@@ -5,6 +5,7 @@ import {
   type DashboardYear,
   type YearRow,
 } from '@withinmeans/domain';
+import { SectionState } from './SectionState';
 
 const WHOLE = { whole: true };
 
@@ -21,10 +22,12 @@ export function CoveredCard({
   month,
   covered,
   year,
+  onMoves,
 }: {
   month: DashboardMonthView;
   covered: BillsCovered | null;
   year: DashboardYear;
+  onMoves: () => void;
 }) {
   return (
     <section className="card" aria-label="Recurring bills paid by your investments">
@@ -34,6 +37,13 @@ export function CoveredCard({
       </p>
       {covered === null || covered.count === 0 ? (
         <p className="help">No recurring bills this month.</p>
+      ) : covered.coveredCents === 0 ? (
+        <SectionState
+          mark="0"
+          title="Nothing moved to checking yet"
+          text="Coverage counts only what has actually been moved. Check off a move to checking and your smallest bill starts filling in."
+          action={{ label: 'Go to money moves →', onClick: onMoves }}
+        />
       ) : (
         <>
           <div className="covered-head">

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
 import { DashboardPage } from './DashboardPage';
+import type { WeekData } from './dashboard/types';
 import { dashboard2026 } from './dashboardFixture';
 import { dashboardStub, emptyDashboard } from './dashboardStub';
 import { emptyWeek } from './weekStub';
@@ -24,7 +25,7 @@ const week = {
   paychecks: [{ id: 'p1', name: 'Main job', expectedDate: '2026-11-20', expectedCents: 322_500 }],
 };
 
-function open(options: { data?: DashboardData; role?: Role; week?: typeof week } = {}) {
+function open(options: { data?: DashboardData; role?: Role; week?: WeekData } = {}) {
   const onNavigate = vi.fn();
   const onStartSetup = vi.fn();
   render(
