@@ -1,4 +1,5 @@
 import {
+  caughtUpText,
   dueSoon,
   dueWhenText,
   formatMoney,
@@ -204,7 +205,14 @@ export function ThisWeek({
       <Messages problem={problem} notice={notice} />
       {items.length === 0 ? (
         // The forecast can still add a warning, so wait for it before saying so.
-        forecast !== undefined && <p className="week-clear">Nothing due this week</p>
+        forecast !== undefined && (
+          <div className="week-clear">
+            <p>
+              <strong>Nothing due this week</strong>
+            </p>
+            <p>{caughtUpText(today)}</p>
+          </div>
+        )
       ) : (
         <ul className="week-list">
           {items.map((item) => (

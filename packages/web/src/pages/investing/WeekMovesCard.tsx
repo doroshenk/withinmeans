@@ -1,4 +1,5 @@
 import {
+  ADD_PRICES_TEXT,
   BUCKET_LABELS,
   BUCKETS,
   dollarText,
@@ -88,6 +89,9 @@ export function WeekMovesCard({ card, open, onToggle, reload, ...rows }: WeekMov
       {open && (
         <div id={`${id}-body`} className="move-week-body">
           <p className="move-week-new">{newThisWeekText(card.shown)}</p>
+          {card.isCurrent && card.state === 'nothing' && (
+            <p className="week-clear">Nothing to move this week</p>
+          )}
           <Messages problem={act.problem} notice={act.notice} />
           <table className="recurring-table moves-table">
             <thead>
@@ -213,7 +217,11 @@ function MoveRow({ ym, week, bucket, row, holdings, client, changeable, act }: M
         {formatMoney(row.carryOutCents)}
       </td>
       <td className="suggestion" data-label="Suggestion">
-        <span>{row.done ? 'Moved' : suggestion.text}</span>
+        <span
+          className={!row.done && suggestion.text === ADD_PRICES_TEXT ? 'needs-info' : undefined}
+        >
+          {row.done ? 'Moved' : suggestion.text}
+        </span>
         {changeable && !row.done && suggestion.canUse && (
           <button
             type="button"

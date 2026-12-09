@@ -209,3 +209,22 @@ describe('P5-02 the Year in review (spec §6.11)', () => {
     expect(screen.getByRole('button', { name: 'Open splits' })).toBeInTheDocument();
   });
 });
+
+describe('P6-06 "View last year in review" from a new year', () => {
+  it('opens on the year before this one', async () => {
+    render(
+      <YearReviewPage
+        previous
+        client={{
+          yearReviewPage: {
+            query: ({ year }) => Promise.resolve(year === 2025 ? yearReview2025 : yearReview2026),
+          },
+        }}
+      />,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Your 2025 in review' }),
+    ).toBeInTheDocument();
+  });
+});

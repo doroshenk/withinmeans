@@ -1,4 +1,4 @@
-import type { WeekClient, WeekData } from './dashboard/types';
+import type { DashboardClient, WeekClient, WeekData } from './dashboard/types';
 
 /** Nothing recorded, so nothing is due. */
 export const emptyWeek: WeekData = {
@@ -26,7 +26,8 @@ export const emptyWeek: WeekData = {
 const done = () => Promise.resolve({});
 
 /** Test helper: the This week calls of a client, for tests that are not about This week. */
-export const weekStub: WeekClient = {
+export const weekStub: WeekClient & Pick<DashboardClient, 'setupProgress'> = {
+  setupProgress: { query: () => Promise.resolve([]) },
   weekPage: { query: () => Promise.resolve(emptyWeek) },
   setBillPaid: { mutate: done },
   markCardPaid: { mutate: done },

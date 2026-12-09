@@ -1,4 +1,5 @@
 import {
+  ADD_PRICES_TEXT,
   BUCKET_LABELS,
   BUCKETS,
   defaultMoveCents,
@@ -146,7 +147,9 @@ function MoveCard({
         {!something && <p className="help">Nothing to move</p>}
         {!row.done && something && isReinvestBucket(bucket) && (
           <p className="move-card-suggestion">
-            <span>{`Suggested: ${suggestion.text}`}</span>
+            <span className={suggestion.text === ADD_PRICES_TEXT ? 'needs-info' : undefined}>
+              {`Suggested: ${suggestion.text}`}
+            </span>
             {changeable && suggestion.canUse && (
               <button
                 type="button"

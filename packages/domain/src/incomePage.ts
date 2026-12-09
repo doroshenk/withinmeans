@@ -203,6 +203,9 @@ export function weeksDoneText(cards: readonly MoveWeekCard[]): string {
   return `${cards.filter((card) => card.state === 'done').length} of ${cards.length} weeks done`;
 }
 
+/** Said instead of a suggestion when no payer in the bucket has a price. */
+export const ADD_PRICES_TEXT = 'Add prices to get suggestions';
+
 /** Spec §5.5 and §6.6: what a bucket's row suggests doing with its available cash. */
 export function moveSuggestion(
   bucket: Bucket,
@@ -214,7 +217,7 @@ export function moveSuggestion(
     return { text: `Move all ${formatMoney(availableCents)}`, canUse: true };
   const suggestion = reinvestSuggestion(bucket, holdings, availableCents);
   if (suggestion.eligibleCount === 0) {
-    return { text: 'Add prices to get suggestions', canUse: false };
+    return { text: ADD_PRICES_TEXT, canUse: false };
   }
   return { text: suggestionText(suggestion), canUse: suggestion.buys.length > 0 };
 }

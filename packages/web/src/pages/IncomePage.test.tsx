@@ -569,3 +569,23 @@ describe('P6-05 review findings at 390px', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Saved, but this page couldn’t refresh.');
   });
 });
+
+describe('P6-06 a week with nothing to move', () => {
+  it('says so, as good news', async () => {
+    open({ ...novemberIncome, trades: [], payments: [], moves: [], carryIn: emptyIncome.carryIn });
+    await loaded();
+
+    expect(within(weekCard(3)).getByText('Nothing to move this week')).toBeInTheDocument();
+  });
+});
+
+describe('P6-06 review findings: missing prices', () => {
+  it('marks "Add prices to get suggestions" as something still needed', async () => {
+    open({ ...novemberIncome, holdings: [] });
+    await loaded();
+
+    expect(within(weekCard(3)).getAllByText('Add prices to get suggestions')[0]).toHaveClass(
+      'needs-info',
+    );
+  });
+});

@@ -58,6 +58,13 @@ export function AccountsPage({ client }: AccountsPageProps) {
   const pick = (accountId: string) =>
     setPicked((last) => ({ accountId, turn: (last?.turn ?? 0) + 1 }));
   const first = load.kind === 'ready' ? load.data.balances.accounts[0] : undefined;
+  /** Counts the presses of the empty state's button. */
+  const [addSignal, setAddSignal] = useState(0);
+  const empty =
+    load.kind === 'ready' &&
+    load.data.balances.accounts.length === 0 &&
+    load.data.holdings.holdings.length === 0 &&
+    load.data.holdings.cashCents === 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -97,11 +104,41 @@ export function AccountsPage({ client }: AccountsPageProps) {
       {load.kind === 'error' && <p role="alert">{GENERIC_ERROR}</p>}
       {load.kind === 'ready' && (
         <>
-          <AccountTiles
-            summary={load.data.summary}
-            lowestCents={checkingForecast(load.data.forecast)?.month.cents}
-            primaryName={namedPrimary(load.data.balances)}
-          />
+          {empty && (
+            <section className="card empty-main" aria-labelledby="no-accounts">
+              <span className="empty-icon" aria-hidden="true">
+                $
+              </span>
+              <h2 id="no-accounts">No accounts yet</h2>
+              <p>
+                {can.write
+                  ? 'Add your bank accounts to see balances and where checking is heading.'
+                  : 'The owner or a full member will add the accounts.'}
+              </p>
+              {can.write && (
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => setAddSignal((n) => n + 1)}
+                  >
+                    Add your first account
+                  </button>
+                  <a className="button button-quiet" href="#holdings">
+                    Add your holdings
+                  </a>
+                </div>
+              )}
+            </section>
+          )}
+          {/* With nothing in them yet, the tiles are the preview. */}
+          <div className={empty ? 'empty-preview empty-preview-tiles' : undefined}>
+            <AccountTiles
+              summary={load.data.summary}
+              lowestCents={checkingForecast(load.data.forecast)?.month.cents}
+              primaryName={namedPrimary(load.data.balances)}
+            />
+          </div>
           <div className="accounts-columns">
             <ForecastCard
               data={load.data.forecast}
@@ -125,6 +162,7 @@ export function AccountsPage({ client }: AccountsPageProps) {
                 reload={reload}
                 changeable={can.write}
                 onUpdate={pick}
+                addSignal={addSignal}
               />
             </div>
           </div>

@@ -55,6 +55,7 @@ function open(options: { week?: WeekData; role?: Role; fail?: boolean } = {}) {
       <DashboardPage
         client={{
           ...forecastStub,
+          setupProgress: weekStub.setupProgress,
           dashboardPage: { query: dashboard },
           weekPage: { query: () => Promise.resolve(week) },
           setBillPaid: {
