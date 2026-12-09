@@ -31,13 +31,10 @@ export function useInstallPrompt(): { install: (() => void) | undefined } {
 
   const install = useCallback(() => {
     if (offer === null) return;
-    void offer
-      .prompt()
-      .then(() => offer.userChoice)
-      .then(({ outcome }) => {
-        // An event can be prompted once: after "not now" the browser fires a new one later.
-        if (outcome === 'accepted') setOffer(null);
-      });
+    // A prompt can be shown once, whatever the answer or if it fails: the browser fires a new
+    // `beforeinstallprompt` later, which the listener above picks up.
+    setOffer(null);
+    void offer.prompt().catch(() => {});
   }, [offer]);
 
   return { install: offer === null ? undefined : install };
