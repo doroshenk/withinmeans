@@ -6,6 +6,7 @@ export * from './invite';
 export * from './acceptInvite';
 export * from './setupWizard';
 export * from './categories';
+export * from './emptyStates';
 export * from './firstMonth';
 export * from './accounts';
 export * from './recurringBills';
