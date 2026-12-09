@@ -1069,7 +1069,15 @@ button.category-swatch {
 
 .empty-preview {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Faded, but only the sample figures: the words stay at full contrast (spec §7). */
+.empty-preview .tile-value {
   opacity: 0.6;
+}
+
+.empty-preview .account-tile-net .tile-value {
+  opacity: 1;
 }
 
 .empty-icon {
@@ -5048,6 +5056,11 @@ button.category-swatch {
 .review-down {
   justify-content: flex-start;
 }
+/* A month's figure is drawn from data-value: the button's name already says it (label in name). */
+.review-value[data-value]::before,
+.review-col .chart-label[data-value]::before {
+  content: attr(data-value);
+}
 .review-value {
   white-space: nowrap;
   font-size: 12px;
@@ -5805,4 +5818,21 @@ a.button {
   border-radius: 8px;
   background: var(--color-warning-bg-strong);
   color: var(--color-warning-text);
+}
+
+/* Touch targets are at least 44px on a phone (spec §7, P6-07). */
+@media (max-width: 767px) {
+  .seg button {
+    min-height: 44px;
+  }
+
+  .account-row a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+.install-app {
+  margin-top: 12px;
 }

@@ -63,6 +63,16 @@ describe('P5-02 the Year in review (spec §6.11)', () => {
     expect(region('Your balances').getByText('January 1 → today')).toBeInTheDocument();
   });
 
+  it('P6-07: each month bar carries its figure and name for the chart to draw', async () => {
+    open();
+    await loaded();
+    const october = chart().getByRole('button', { name: /^October/ });
+
+    expect(october.querySelector('.review-value')).toHaveAttribute('data-value', '$1.5k');
+    expect(october.querySelector('.chart-label')).toHaveAttribute('data-value', 'Oct');
+    expect(october).toHaveAccessibleName('October: kept $1,480');
+  });
+
   it('shows loading, then asks for this year', async () => {
     const { query } = open();
 

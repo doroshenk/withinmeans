@@ -130,7 +130,7 @@ export function KeptChart({ review }: { review: YearReview }) {
                 <span className="review-up" style={{ height: pixels(up) + 20 }}>
                   {!over && (
                     <>
-                      <span className="review-value">{label}</span>
+                      <span className="review-value" data-value={label} />
                       <span className={bar} style={style} />
                     </>
                   )}
@@ -142,11 +142,11 @@ export function KeptChart({ review }: { review: YearReview }) {
                   {over && (
                     <>
                       <span className={bar} style={style} />
-                      <span className="review-value">{label}</span>
+                      <span className="review-value" data-value={label} />
                     </>
                   )}
                 </span>
-                <span className="chart-label">{month.name.slice(0, 3)}</span>
+                <span className="chart-label" data-value={month.name.slice(0, 3)} />
               </button>
             );
           })}

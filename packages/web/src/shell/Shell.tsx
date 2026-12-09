@@ -3,6 +3,7 @@ import { useCan } from '../permissions';
 import { MovesCardPanel } from './movesCard';
 import { useQuickAdd } from './quickAdd/context';
 import { QuickAddDialog } from './quickAdd/QuickAddDialog';
+import { useInstallPrompt } from './useInstallPrompt';
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery';
 
 export type Route =
@@ -52,7 +53,8 @@ export function Shell({ route, onNavigate, children }: ShellProps) {
   const can = useCan();
   const quickAdd = useQuickAdd();
   const [adding, setAdding] = useState(false);
-  const nav = { route, onNavigate, onAdd: () => setAdding(true) };
+  const { install } = useInstallPrompt();
+  const nav = { route, onNavigate, onAdd: () => setAdding(true), install };
   return (
     <div className="shell">
       {phone ? null : <Sidebar {...nav} />}
@@ -65,9 +67,13 @@ export function Shell({ route, onNavigate, children }: ShellProps) {
   );
 }
 
-type NavProps = Pick<ShellProps, 'route' | 'onNavigate'> & { onAdd: () => void };
+type NavProps = Pick<ShellProps, 'route' | 'onNavigate'> & {
+  onAdd: () => void;
+  /** Undefined until the browser offers to install the app. */
+  install: (() => void) | undefined;
+};
 
-function Sidebar({ route, onNavigate, onAdd }: NavProps) {
+function Sidebar({ route, onNavigate, onAdd, install }: NavProps) {
   const can = useCan();
   // The Year in review is reached from the dashboard, and has no link of its own here.
   const shown = route === 'year-in-review' ? 'dashboard' : route;
@@ -99,11 +105,16 @@ function Sidebar({ route, onNavigate, onAdd }: NavProps) {
         </ul>
       </nav>
       <MovesCardPanel route={route} onNavigate={onNavigate} />
+      {install && (
+        <button type="button" className="button button-quiet install-app" onClick={install}>
+          Install app
+        </button>
+      )}
     </aside>
   );
 }
 
-function TabBar({ route, onNavigate, onAdd }: NavProps) {
+function TabBar({ route, onNavigate, onAdd, install }: NavProps) {
   const can = useCan();
   const [moreOpen, setMoreOpen] = useState(false);
   const go = (to: Route) => {
@@ -135,6 +146,19 @@ function TabBar({ route, onNavigate, onAdd }: NavProps) {
               {item.label}
             </button>
           ))}
+          {install && (
+            <button
+              type="button"
+              role="menuitem"
+              className="more-item"
+              onClick={() => {
+                setMoreOpen(false);
+                install();
+              }}
+            >
+              Install app
+            </button>
+          )}
         </div>
       )}
       <nav aria-label="Tabs" className="tab-bar">
