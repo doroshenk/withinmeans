@@ -10,6 +10,7 @@ import '@fontsource/fraunces/600.css';
 import type { DividendItem } from '@withinmeans/domain';
 import { createRoot } from 'react-dom/client';
 import { IncomePage } from '../src/pages/IncomePage';
+import { WeeklyAllocationPage } from '../src/pages/WeeklyAllocationPage';
 import { novemberIncome } from '../src/pages/incomeFixture';
 import { incomeStub } from '../src/pages/incomeStub';
 import type { IncomeClient } from '../src/pages/investing/types';
@@ -61,8 +62,15 @@ if (!root) throw new Error('Missing #root element');
 
 createRoot(root).render(
   <RoleProvider role="owner">
-    <Shell route="investment-income" onNavigate={() => {}}>
-      <IncomePage client={client} initialTab="weekly" />
-    </Shell>
+    {/* `?weekly`: the Weekly allocation page (F-02). */}
+    {new URLSearchParams(location.search).has('weekly') ? (
+      <Shell route="weekly-allocation" onNavigate={() => {}}>
+        <WeeklyAllocationPage client={client} />
+      </Shell>
+    ) : (
+      <Shell route="investment-income" onNavigate={() => {}}>
+        <IncomePage client={client} initialTab="weekly" />
+      </Shell>
+    )}
   </RoleProvider>,
 );

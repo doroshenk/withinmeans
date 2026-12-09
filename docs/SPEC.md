@@ -451,7 +451,7 @@ Design: `QuickAdd.dc.html`
 
 ## 6. Screens
 
-Desktop-first, with a left sidebar. The nav links are Dashboard, Bills & cash flow, Recurring bills, Paychecks & income, Accounts, Investment income and Allocation settings. Above them is the "+ Add" button; below them, the "This week's money moves" card. On phone the sidebar becomes a tab bar (§6.15). A month navigator (‹ Month › with a status chip) appears on Bills, Paychecks and Investment income.
+Desktop-first, with a left sidebar. The nav links, in this order, are Dashboard, Bills & cash flow, Paychecks & income, Investment income, Weekly allocation, Recurring bills, Accounts and Allocation settings. Above them is the "+ Add" button; below them, the "This week's money moves" card, whose "Go to this week" opens Weekly allocation. On phone the sidebar becomes a tab bar (§6.15). A month navigator (‹ Month › with a status chip) appears on Bills, Paychecks, Investment income and Weekly allocation.
 
 ### 6.1 Dashboard — `Main.dc.html`
 
@@ -508,7 +508,7 @@ Desktop-first, with a left sidebar. The nav links are Dashboard, Bills & cash fl
   - Columns: ticker, pays, shares (editable), price (editable, with updated date), value.
   - Buy/sell form and brokerage cash.
 
-### 6.6 Investment income & money moves — `Income.dc.html`
+### 6.6 Investment income — `Income.dc.html`
 
 - **Tabs:** Options (the default), Weekly & daily, Monthly.
   - **Options:** a trade list with status chips. "Log a trade" form: date, ticker, put/call, strike, expiration, contracts, premium. An action panel per open trade: expired, close (cost), roll (cost + new trade), assigned.
@@ -517,12 +517,19 @@ Desktop-first, with a left sidebar. The nav links are Dashboard, Bills & cash fl
     - Also a single-payment mode: date and amount.
     - Add a new ticker with its frequency.
   - **Monthly:** payments by ticker, with a "{n} of {m} paid this month" count.
+- **Past and future months:** summary stats; future months show a preview.
+- The month's money moves and the prices panel are on Weekly allocation (§6.6a).
+
+### 6.6a Weekly allocation — the money moves of `Income.dc.html`
+
+Its own screen since F-02 (owner, Dec 9, 2026); before, these were part of §6.6.
+
 - **Money moves:**
   - Carry-in from the previous month.
   - A card for each week (4 or 5), the current week open: 4 bucket rows, each with available, a suggestion, a "Use" button, an amount moved and a done checkbox. A total row.
   - Carry-out to the next month.
-- **Prices panel:** §5.5.
-- **Past and future months:** summary stats; future months show a preview.
+- **Prices panel:** §5.5, next to the suggestions it drives.
+- A month navigator; past and future months as in §6.6.
 
 ### 6.7 Allocation settings — `Settings.dc.html`
 
@@ -573,7 +580,7 @@ Tone rules:
 
 ### 6.15 Phone — `Phone.dc.html`
 
-- **Tab bar:** Home, Bills, Add (raised center button), Income, More. More holds Paychecks, Recurring bills, Accounts, Allocation settings and Year in review.
+- **Tab bar:** Home, Bills, Add (raised center button), Income, More. More holds Paychecks, Weekly allocation, Recurring bills, Accounts, Allocation settings and Year in review. Income opens Investment income; Weekly allocation in More opens straight to the Money moves screen below, which closes back to the Weekly allocation page.
 - **Phone-specific screens:**
   1. **Home:** the month verdict (in / out / kept, spent bar), the checking forecast line, and This week with inline actions.
   2. **Paychecks:** "It landed — mark received" opens a bottom sheet with a large amount field, the date (early or on time) and Mark received. Afterward it shows the new money-in total, the difference from expected, and Undo.

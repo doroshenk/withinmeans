@@ -117,7 +117,7 @@ function CardBody({
           <strong>{formatMoney(card.readyCents)}</strong>
           {' ready to move'}
         </p>
-        {link('investment-income', 'Go to this week →')}
+        {link('weekly-allocation', 'Go to this week →')}
       </>
     );
   }

@@ -188,7 +188,8 @@ describe('P6-01 phone Home (spec §6.15)', () => {
 describe('P6-04 Home’s money moves row', () => {
   it.each([
     [390, 'money-moves'],
-    [1440, 'investment-income'],
+    // F-02: Weekly allocation (was Investment income).
+    [1440, 'weekly-allocation'],
   ])('at %ipx, "Open" goes to %s', async (width, route) => {
     setWidth(width);
     const onNavigate = vi.fn();

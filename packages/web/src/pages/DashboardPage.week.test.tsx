@@ -196,7 +196,8 @@ describe('P4-05 This week on the dashboard (spec §5.13, §6.1)', () => {
       within(await panel()).getByRole('button', { name: 'Open Week 3 money moves' }),
     );
 
-    expect(calls.navigate).toHaveBeenCalledWith('investment-income');
+    // F-02: the moves are on Weekly allocation (was Investment income).
+    expect(calls.navigate).toHaveBeenCalledWith('weekly-allocation');
   });
 
   it('says why when marking fails, and keeps the row', async () => {

@@ -158,7 +158,7 @@ export function AddsUpCard({
       </ul>
       <a
         className="adds-up-link"
-        href="/investment-income"
+        href="/weekly-allocation"
         onClick={(event) => {
           event.preventDefault();
           onViewMoves();

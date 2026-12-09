@@ -1,9 +1,10 @@
+/** F-02: moved from `IncomePage.moves.phone.test.tsx`; only the page rendered changed. */
 import type { IncomeData, MoneyMoveItem } from '@withinmeans/domain';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RoleProvider, type Role } from '../permissions';
-import { IncomePage } from './IncomePage';
+import { WeeklyAllocationPage } from './WeeklyAllocationPage';
 import { novemberIncome } from './incomeFixture';
 import { incomeStub } from './incomeStub';
 import type { IncomeClient } from './investing/types';
@@ -59,7 +60,7 @@ function open(
   } satisfies IncomeClient;
   render(
     <RoleProvider role={options.role ?? 'owner'}>
-      <IncomePage
+      <WeeklyAllocationPage
         client={client}
         {...(options.initialMoves === true ? { initialMoves: true } : {})}
       />
@@ -74,7 +75,7 @@ const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const row = (name: string) => screen.getByRole('listitem', { name });
 const done = (name: string) => screen.getByRole('checkbox', { name: `Done: ${name}, week 3` });
 
-/** Opens the Money moves screen from the Income page. */
+/** Opens the Money moves screen from the Weekly allocation page. */
 async function movesScreen(options: Parameters<typeof open>[0] = {}) {
   const opened = open(options);
   await loaded();
@@ -237,7 +238,7 @@ describe('P6-04 phone Money moves', () => {
 });
 
 describe('P6-04 where Money moves opens from', () => {
-  it('has a card on the phone Income page, and closes back to it', async () => {
+  it('has a card on the phone Weekly allocation page, and closes back to it', async () => {
     const { user } = open();
     await loaded();
     expect(openButton()).toHaveTextContent('$277.14 left · 0 of 4 done');
