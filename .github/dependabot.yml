@@ -1,0 +1,23 @@
+# H-03: Dependabot keeps dependencies and GitHub Actions current. Security updates are separate
+# (Settings → Code security) and are not grouped, so each one arrives as its own PR.
+version: 2
+updates:
+  - package-ecosystem: npm # pnpm workspace: Dependabot reads pnpm-lock.yaml
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # TypeScript stays on ~5.9 until typescript-eslint supports 7.0 (CLAUDE.md): bump both by hand.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
