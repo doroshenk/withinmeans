@@ -106,7 +106,7 @@ A signed-in login that is in no household (for example one made outside sign-up)
 | # | Step | Required | Creates | Checks |
 |---|---|---|---|---|
 | 1 | Welcome | ✓ | First tracked month: this month (catch up from the 1st) or next month (start fresh) | — |
-| 2 | Bank accounts | ✓ | Accounts (name, type checking/savings/cash, balance today) and the checking cushion | At least one account; every account has a name and a balance |
+| 2 | Bank accounts | ✓ | Accounts (name, type checking/savings/cash, balance and the day it is as of: today by default, back to the first day of the first month) and the checking cushion | At least one account; every account has a name and a balance; the day is from the first month's first day through today |
 | 3 | Paychecks | optional | Pay schedules (name, frequency, a recent payday, usual take-home) | Name, take-home > 0, valid date. Show the monthly estimate, "2 months a year have 3 paydays" for biweekly, and the next 3 paydays |
 | 4 | Bill categories | ✓ | Categories (name, color) | At least one; names required and unique (case doesn't count as different) |
 | 5 | Recurring bills | ✓ | Recurring bills (name, estimate, due day 1–28, category, autopay) | Name and estimate > 0. Show the total per month and the share of take-home pay |
@@ -310,6 +310,7 @@ Trend: % of recurring total covered, per month of the year.
 ### 5.8 Accounts and the checking forecast
 
 - **Checking, savings and cash:** the balance is the latest BalanceSnapshot.
+- A setup balance (§3 step 2) may be dated earlier than the day it was entered, back to the first day of the first month. Flows dated after it count towards the expected balance by the usual "since" rule below.
 - **"Update balance"** compares the entered balance with the expected balance (the last snapshot plus recorded flows since). If they differ, it shows the gap, e.g. −$14.80, and offers two choices:
   - (a) log the gap as a one-time bill or one-time income;
   - (b) just accept the new balance.

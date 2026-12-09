@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatShortDate } from './dates';
+import { formatShortDate, monthStart, type YearMonth } from './dates';
 import { formatMoney, type Cents } from './money';
 
 export type SetupAccountType = 'checking' | 'savings' | 'cash';
@@ -12,6 +12,9 @@ export interface AccountDraft {
   type: SetupAccountType;
   /** The typed balance, e.g. "1,234.56". Empty means not entered. */
   balanceText: string;
+  /** F-01: the day the balance is as of, and today; both "YYYY-MM-DD". */
+  asOf?: string;
+  today?: string;
 }
 
 /** "1,234.56", "$900", "-14.80" → cents; undefined when it is not a dollar amount. */
@@ -36,8 +39,54 @@ export function dollarText(valueCents: Cents): string {
 /** Spec §3 step 2: every account has a name and a balance. */
 export function accountDraftError(draft: AccountDraft): string | undefined {
   if (draft.name.trim() === '') return 'Give the account a name.';
-  if (parseDollars(draft.balanceText) === undefined) return 'Enter the balance today.';
+  if (parseDollars(draft.balanceText) === undefined) {
+    if (draft.asOf === undefined || draft.asOf === draft.today) return 'Enter the balance today.';
+    // A cleared or unreadable day has no name to give; its own message comes after.
+    if (!z.iso.date().safeParse(draft.asOf).success) return 'Enter the balance.';
+    return `Enter the balance on ${formatShortDate(draft.asOf)}.`;
+  }
   return undefined;
+}
+
+/** F-01: the first day a setup balance may be dated: the first month's first day (ADR 0018). */
+export function earliestSetupBalanceDate(firstMonth: YearMonth): string {
+  return monthStart(firstMonth);
+}
+
+/** F-01: what is wrong with a setup balance's "as of" day, if anything. */
+export function setupBalanceDateError(
+  date: string,
+  today: string,
+  firstMonth: YearMonth,
+): string | undefined {
+  return balanceDayError(date, setupBalanceDays(firstMonth, today));
+}
+
+/**
+ * F-01: the days a setup balance may be dated: from the first month's first day, but never later
+ * than today, so a household starting next month can still enter today's balance.
+ */
+export function setupBalanceDays(
+  firstMonth: YearMonth,
+  today: string,
+): { today: string; earliest: string } {
+  const start = earliestSetupBalanceDate(firstMonth);
+  // "YYYY-MM-DD" strings sort in calendar order.
+  return { today, earliest: start < today ? start : today };
+}
+
+/** F-01: what is wrong with a balance's day, given the days allowed. */
+export function balanceDayError(
+  date: string,
+  days: { today: string; earliest: string },
+): string | undefined {
+  if (!z.iso.date().safeParse(date).success) return 'Pick the day of the balance.';
+  if (date < days.earliest) {
+    return days.earliest === days.today
+      ? 'Use today’s balance: earlier days come before your first month.'
+      : `Pick ${formatShortDate(days.earliest)} or later: your first month starts then.`;
+  }
+  return balanceDateError(date, days.today, null);
 }
 
 /** Spec §3 step 2: at least one account is required. */
@@ -103,6 +152,8 @@ export const addAccountInput = z.object({
   name: z.string().trim().min(1),
   type: z.enum(['checking', 'savings', 'cash']),
   balanceCents: z.number().int(),
+  /** F-01: the day the balance is as of; omitted means today. */
+  asOf: z.iso.date().optional(),
 });
 export const removeAccountInput = z.object({ id: z.uuid() });
 export const setCushionInput = z.object({ cushionCents: z.number().int().min(0) });

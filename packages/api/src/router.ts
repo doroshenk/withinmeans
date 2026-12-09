@@ -132,6 +132,7 @@ import {
   addSetupAccount,
   requireAccounts,
   listSetupAccounts,
+  setupBalanceDates,
   removeSetupAccount,
   saveCushion,
 } from './setupAccounts.js';
@@ -230,6 +231,9 @@ export const appRouter = t.router({
 
   /** Spec §3 step 2: accounts with their balance today, and the checking cushion. */
   setupAccounts: memberProcedure.query(({ ctx }) => listSetupAccounts(ctx)),
+
+  /** F-01: the days a setup balance may be dated: the first month's first day through today. */
+  setupBalanceDates: memberProcedure.query(({ ctx }) => setupBalanceDates(ctx)),
 
   addAccount: writeProcedure
     .input(addAccountInput)
