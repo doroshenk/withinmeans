@@ -3,7 +3,12 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTestDb, type TestDb } from './harness.js';
 import { sweepTestSchemas } from './sweep.js';
-import { SHARED_HOOK_BUDGET_MS, TEARDOWN_BUDGET_MS, type TeardownLog } from './teardown.js';
+import {
+  dropTestSchema,
+  SHARED_HOOK_BUDGET_MS,
+  TEARDOWN_BUDGET_MS,
+  type TeardownLog,
+} from './teardown.js';
 
 let t: TestDb;
 beforeAll(async () => {
@@ -155,6 +160,20 @@ describe('conformance teardown: its time budget', () => {
     // Longer than any pause between two tries.
     await pause(2_500);
     expect(seen.matched).toBe(tries);
+  });
+
+  it('#154: conflicts that outlast every retry leave the schema for the sweep, not a failed hook', async () => {
+    const own = await createTestDb();
+    const { log, warn } = recorder();
+    // What `runTestDdl` throws when all its tries conflicted, well inside the time budget.
+    const exhausted = () => Promise.reject(failure('OC001'));
+
+    await expect(dropTestSchema(own.db, own.schema, exhausted, { log })).resolves.toBeUndefined();
+
+    expect(warn.join('\n')).toMatch(/gave up.*conflict.*OC001.*sweep/s);
+    expect(warn.join('\n')).not.toContain('must not be logged');
+    expect(await exists(own.schema)).toBe(true);
+    expect(await sweepTestSchemas(t.db, [t.schema])).toContain(own.schema);
   });
 
   it('starts no further statement when the stuck one returns after all', async () => {
