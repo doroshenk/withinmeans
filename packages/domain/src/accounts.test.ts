@@ -174,6 +174,7 @@ describe('F-01: a setup balance has an "as of" date', () => {
     const draft = { name: 'Joint', type: 'checking' as const, balanceText: '' };
 
     expect(accountDraftError({ ...draft, asOf: today, today })).toBe('Enter the balance today.');
+    expect(accountDraftError({ ...draft, today })).toBe('Enter the balance today.');
     expect(accountDraftError({ ...draft, asOf: '2026-11-01', today })).toBe(
       'Enter the balance on Sun, Nov 1.',
     );

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatShortDate } from './dates';
+import { formatShortDate, monthStart, type YearMonth } from './dates';
 import { formatMoney, type Cents } from './money';
 
 export type SetupAccountType = 'checking' | 'savings' | 'cash';
@@ -39,22 +39,31 @@ export function dollarText(valueCents: Cents): string {
 /** Spec §3 step 2: every account has a name and a balance. */
 export function accountDraftError(draft: AccountDraft): string | undefined {
   if (draft.name.trim() === '') return 'Give the account a name.';
-  if (parseDollars(draft.balanceText) === undefined) return 'Enter the balance today.';
+  if (parseDollars(draft.balanceText) === undefined) {
+    return draft.asOf === undefined || draft.asOf === draft.today
+      ? 'Enter the balance today.'
+      : `Enter the balance on ${formatShortDate(draft.asOf)}.`;
+  }
   return undefined;
 }
 
-/** F-01: the first day a setup balance may be dated. Not implemented yet. */
-export function earliestSetupBalanceDate(_firstMonth: string): string {
-  throw new Error('not implemented');
+/** F-01: the first day a setup balance may be dated: the first month's first day (ADR 0018). */
+export function earliestSetupBalanceDate(firstMonth: YearMonth): string {
+  return monthStart(firstMonth);
 }
 
-/** F-01: what is wrong with a setup balance's date, if anything. Not implemented yet. */
+/** F-01: what is wrong with a setup balance's "as of" day, if anything. */
 export function setupBalanceDateError(
-  _date: string,
-  _today: string,
-  _firstMonth: string,
+  date: string,
+  today: string,
+  firstMonth: YearMonth,
 ): string | undefined {
-  throw new Error('not implemented');
+  const earliest = earliestSetupBalanceDate(firstMonth);
+  // "YYYY-MM-DD" strings sort in calendar order.
+  if (date < earliest) {
+    return `Pick ${formatShortDate(earliest)} or later: your first month starts then.`;
+  }
+  return balanceDateError(date, today, null);
 }
 
 /** Spec §3 step 2: at least one account is required. */
@@ -120,6 +129,8 @@ export const addAccountInput = z.object({
   name: z.string().trim().min(1),
   type: z.enum(['checking', 'savings', 'cash']),
   balanceCents: z.number().int(),
+  /** F-01: the day the balance is as of; omitted means today. */
+  asOf: z.iso.date().optional(),
 });
 export const removeAccountInput = z.object({ id: z.uuid() });
 export const setCushionInput = z.object({ cushionCents: z.number().int().min(0) });

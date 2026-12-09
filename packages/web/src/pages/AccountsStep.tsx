@@ -3,7 +3,10 @@ import {
   accountDraftError,
   dollarText,
   formatMoney,
+  formatShortDate,
+  monthOfDate,
   parseDollars,
+  setupBalanceDateError,
   type SetupAccountType,
 } from '@withinmeans/domain';
 import { useCallback, useEffect, useState } from 'react';
@@ -42,6 +45,12 @@ export interface AccountsClient {
 
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: SetupAccountsData };
 
+/** F-01: the days a balance may be dated. */
+interface BalanceDates {
+  today: string;
+  earliest: string;
+}
+
 const TYPE_LABEL: Record<AccountRow['type'], string> = {
   checking: 'Checking',
   savings: 'Savings',
@@ -49,13 +58,16 @@ const TYPE_LABEL: Record<AccountRow['type'], string> = {
   brokerage: 'Brokerage',
 };
 
-/** Spec §3 step 2: bank accounts (name, type, balance today) and the checking cushion. */
+/** Spec §3 step 2: bank accounts (name, type, balance and the day it is as of) and the checking cushion. */
 export function AccountsStep({ client }: { client: AccountsClient }) {
   const can = useCan();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [name, setName] = useState('');
   const [type, setType] = useState<SetupAccountType>('checking');
   const [balance, setBalance] = useState('');
+  const [dates, setDates] = useState<BalanceDates | null>(null);
+  /** F-01: the day the balance is as of; today until changed. */
+  const [asOf, setAsOf] = useState('');
   const [cushionDraft, setCushionDraft] = useState<string | undefined>(undefined);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -67,8 +79,13 @@ export function AccountsStep({ client }: { client: AccountsClient }) {
 
   useEffect(() => {
     let cancelled = false;
-    client.setupAccounts.query().then(
-      (data) => !cancelled && setLoad({ kind: 'ready', data }),
+    Promise.all([client.setupAccounts.query(), client.setupBalanceDates.query()]).then(
+      ([data, days]) => {
+        if (cancelled) return;
+        setDates(days);
+        setAsOf(days.today);
+        setLoad({ kind: 'ready', data });
+      },
       () => !cancelled && setLoad({ kind: 'error' }),
     );
     return () => {
@@ -92,7 +109,13 @@ export function AccountsStep({ client }: { client: AccountsClient }) {
   };
 
   const add = async () => {
-    const error = accountDraftError({ name, type, balanceText: balance });
+    const today = dates?.today ?? asOf;
+    const error =
+      accountDraftError({ name, type, balanceText: balance, asOf, today }) ??
+      (asOf === '' ? 'Pick the day of the balance.' : undefined) ??
+      (dates === null
+        ? undefined
+        : setupBalanceDateError(asOf, dates.today, monthOfDate(dates.earliest)));
     if (error !== undefined) {
       setProblem(error);
       return;
@@ -102,9 +125,12 @@ export function AccountsStep({ client }: { client: AccountsClient }) {
         name: name.trim(),
         type,
         balanceCents: parseDollars(balance) ?? 0,
+        // Today is the server's default: only another day is sent.
+        ...(asOf !== today && { asOf }),
       });
       setName('');
       setBalance('');
+      setAsOf(today);
     });
   };
 
@@ -166,6 +192,8 @@ export function AccountsStep({ client }: { client: AccountsClient }) {
       {can.write && (
         <form
           className="account-add"
+          // The app says what is wrong, in its own words (the date has a min and max).
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void add();
@@ -191,7 +219,19 @@ export function AccountsStep({ client }: { client: AccountsClient }) {
             </select>
           </label>
           <label>
-            Balance today
+            Balance as of
+            <input
+              type="date"
+              value={asOf}
+              min={dates?.earliest}
+              max={dates?.today}
+              onChange={(e) => setAsOf(e.target.value)}
+            />
+          </label>
+          <label>
+            {asOf === '' || asOf === dates?.today
+              ? 'Balance today'
+              : `Balance on ${formatShortDate(asOf)}`}
             <input
               type="text"
               inputMode="decimal"
