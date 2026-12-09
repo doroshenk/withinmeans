@@ -180,3 +180,88 @@ describe('P6-06 the dashboard’s smaller states', () => {
     expect(onNavigate).toHaveBeenCalledWith('last-year-in-review');
   });
 });
+
+describe('P6-06 review findings: a household that has been here before', () => {
+  /** January, just started; December was wrapped up and is in last year's figures. */
+  const january: DashboardData = {
+    ...emptyDashboard,
+    today: '2027-01-06',
+    year: 2027,
+    months: emptyDashboard.months.map((m, i) => ({
+      ...m,
+      ym: m.ym.replace('2026', '2027'),
+      status: i === 0 ? ('open' as const) : m.status,
+    })),
+  };
+  const history = { ...emptyWeek, today: '2027-01-06', closedYms: ['2026-12'] };
+
+  it('shows the year and its chart, not the first-time screen', async () => {
+    open({ data: january, week: history });
+
+    expect(await screen.findByRole('figure', { name: 'Money in vs. money out' })).toBeVisible();
+    expect(screen.queryByText(/dashboard fills in|Not enough months/)).not.toBeInTheDocument();
+  });
+
+  it('greets a new year for a view-only member too', async () => {
+    open({
+      role: 'view',
+      week: { ...history, closedYms: [], openLastMonth: '2026-12' },
+      data: { ...january, months: january.months.map((m) => ({ ...m, status: 'not-started' })) },
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: 'A fresh year starts here' }),
+    ).toBeInTheDocument();
+  });
+
+  const nothingMoved = (status: 'open' | 'closed'): DashboardData => ({
+    ...january,
+    months: january.months.map((m, i) =>
+      i === 0
+        ? {
+            ...m,
+            status,
+            bills: [{ name: 'Water', estimateCents: 6_800, actualCents: 6_800, kind: 'recurring' }],
+          }
+        : m,
+    ),
+  });
+  const covered = () =>
+    screen.findByRole('region', { name: 'Recurring bills paid by your investments' });
+
+  it('keeps the bill ladder beside "Nothing moved to checking yet"', async () => {
+    open({ data: nothingMoved('open'), week: history });
+
+    expect(await covered()).toHaveTextContent('Nothing moved to checking yet');
+    expect(
+      within(await covered()).getByRole('table', { name: 'Recurring bills, smallest first' }),
+    ).toBeInTheDocument();
+  });
+
+  it('does not ask for moves in a closed month, or of a view-only member', async () => {
+    open({ data: nothingMoved('closed'), week: history });
+    expect(await covered()).not.toHaveTextContent('Nothing moved to checking yet');
+  });
+
+  it('gives a view-only member no link to money moves', async () => {
+    open({ data: nothingMoved('open'), week: history, role: 'view' });
+
+    expect(await covered()).toHaveTextContent('Nothing moved to checking yet');
+    expect(screen.queryByRole('button', { name: 'Go to money moves →' })).not.toBeInTheDocument();
+  });
+
+  it('lists the checklist once on a phone showing the whole year', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width: 767px'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const { user } = open({ data: emptyDashboard, week: emptyWeek });
+
+    await user.click(await screen.findByRole('button', { name: 'See the whole year' }));
+
+    expect(screen.getAllByRole('region', { name: 'Your first month' })).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+});

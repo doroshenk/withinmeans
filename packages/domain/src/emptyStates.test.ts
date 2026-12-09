@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dashboardYear, type DashboardData, type DashboardMonth } from './dashboard';
-import { caughtUpText, firstMonthChecklist, nothingRecorded } from './emptyStates';
+import type { DashboardData, DashboardMonth } from './dashboard';
+import { caughtUpText, firstMonthChecklist, nothingRecorded, onlyMonth } from './emptyStates';
 
 const month = (n: number, over: Partial<DashboardMonth> = {}): DashboardMonth => ({
   ym: `2026-${String(n).padStart(2, '0')}`,
@@ -195,9 +195,33 @@ describe('P6-06 "Your first month" checklist (spec §6.14)', () => {
   });
 });
 
+const empty = (data: DashboardData) => nothingRecorded(data, week());
+
 describe('P6-06 whether the dashboard has anything to show yet', () => {
+  it.each([
+    ['a month wrapped up last year', { closedYms: ['2025-12'] }],
+    ['last month still open', { openLastMonth: '2026-10' }],
+  ])('is never the first-time screen for a household with %s', (_, history) => {
+    expect(nothingRecorded(year(), week(history))).toBeNull();
+  });
+
+  it.each([
+    ['a one-time bill', [{ name: 'Vet', estimateCents: 1, actualCents: null, kind: 'one_time' }]],
+    ['a bill paid', [{ name: 'Water', estimateCents: 1, actualCents: 1, kind: 'recurring' }]],
+  ] as const)('is not empty with %s', (_, bills) => {
+    expect(empty(year({ bills: [...bills] }))).toBeNull();
+  });
+
+  it('is still empty with the recurring bills the month started with', () => {
+    const bills = [
+      { name: 'Water', estimateCents: 1, actualCents: null, kind: 'recurring' as const },
+    ];
+
+    expect(empty(year({ bills }))).toEqual({ month: 'November' });
+  });
+
   it('names the month while nothing has been recorded in it', () => {
-    expect(nothingRecorded(year())).toEqual({ month: 'November' });
+    expect(empty(year())).toEqual({ month: 'November' });
   });
 
   it.each([
@@ -207,22 +231,22 @@ describe('P6-06 whether the dashboard has anything to show yet', () => {
     ['a card balance', { cards: [{ cardId: 'a', name: 'Gas card', plannedPaymentCents: 0 }] }],
     ['a closed month', { status: 'closed' as const }],
   ])('is not empty with %s', (_, november) => {
-    expect(nothingRecorded(year(november))).toBeNull();
+    expect(empty(year(november))).toBeNull();
   });
 
   it('is empty with a card whose balance is not entered', () => {
     const cards = [{ cardId: 'a', name: 'Gas card', plannedPaymentCents: null }];
 
-    expect(nothingRecorded(year({ cards }))).toEqual({ month: 'November' });
+    expect(empty(year({ cards }))).toEqual({ month: 'November' });
   });
 
   it('is not the empty state with no month started, or with investment income', () => {
-    expect(nothingRecorded(year({ status: 'not-started' }))).toBeNull();
+    expect(empty(year({ status: 'not-started' }))).toBeNull();
     const payments = [
       { id: 'd', ticker: 'Q', date: '2026-11-17', amountCents: 1, incomeType: 'weekly' as const },
     ];
-    expect(nothingRecorded(year({}, { payments }))).toBeNull();
-    expect(nothingRecorded(year({}, { trades: [{} as never] }))).toBeNull();
+    expect(empty(year({}, { payments }))).toBeNull();
+    expect(empty(year({}, { trades: [{} as never] }))).toBeNull();
   });
 });
 
@@ -234,11 +258,18 @@ describe('P6-06 "You’re all caught up"', () => {
   });
 });
 
-describe('P6-06 money in vs. money out waits for a second month', () => {
-  it('is ready with two months started', () => {
-    expect(dashboardYear(year()).chartReady).toBe(false);
+describe('P6-06 money in vs. money out waits only in the household’s first month', () => {
+  it('knows the one month a new household has', () => {
+    expect(onlyMonth(year(), week())?.ym).toBe('2026-11');
+  });
+
+  it('is not the first month with history, a second month or another year', () => {
+    expect(onlyMonth(year(), week({ closedYms: ['2025-12'] }))).toBeNull();
     const two = year();
-    two.months[9] = month(10, { status: 'closed' });
-    expect(dashboardYear(two).chartReady).toBe(true);
+    two.months[11] = month(12, { status: 'open' });
+    expect(onlyMonth(two, week())).toBeNull();
+    expect(onlyMonth(year({}, { year: 2025 }), week())).toBeNull();
+    const none = year({ status: 'not-started' });
+    expect(onlyMonth(none, week())).toBeNull();
   });
 });

@@ -156,3 +156,7 @@ export function caughtUpText(today: string): string {
   const through = formatShortDate(shiftDays(today, DAYS_AHEAD));
   return `Nothing due, expected or waiting to be moved through ${through}.`;
 }
+
+export function onlyMonth(_data: DashboardData, _week: Week): DashboardMonth | null {
+  throw new Error('not implemented');
+}
