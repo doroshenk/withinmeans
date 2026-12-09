@@ -71,7 +71,8 @@ export function BrokerageHoldings({ data, client, changeable, reload }: Brokerag
       await reload();
       if (saved !== undefined) setNotice(saved);
     } catch {
-      report(RELOAD_ERROR);
+      // On the card, not in the form: a phone's sheet closes once the change is saved.
+      setTableProblem(RELOAD_ERROR);
     }
     setSaving(false);
     return true;

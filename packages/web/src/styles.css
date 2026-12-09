@@ -5629,8 +5629,14 @@ button.category-swatch {
   display: none;
 }
 
+.sheet-content > .trade-form h3 {
+  display: none;
+}
+
 .sheet-content > .card,
-.sheet-content > .trade-panel {
+.sheet-content > .trade-panel,
+.sheet-content > .trade-form,
+.sheet-content > .holding-add {
   margin: 0;
   padding: 0;
   border: 0;

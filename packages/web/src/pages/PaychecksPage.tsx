@@ -300,6 +300,8 @@ export function PaychecksPage({
               () => client.addOtherIncome.mutate(input),
               'income-form',
               `Added ${formatMoney(input.amountCents)} to ${monthLabel(monthOfDate(input.date))}.`,
+              // The sheet closes once the entry is saved, so the page says a reload failed.
+              incomeSheet ? 'month' : 'income-form',
             );
             if (saved) done();
             return saved;
@@ -333,7 +335,9 @@ export function PaychecksPage({
             <button
               type="button"
               className="button"
-              onClick={() => (phone ? setIncomeSheet(true) : sourceRef.current?.focus())}
+              onClick={() =>
+                sourceRef.current === null ? setIncomeSheet(true) : sourceRef.current.focus()
+              }
             >
               Add one-time income
             </button>

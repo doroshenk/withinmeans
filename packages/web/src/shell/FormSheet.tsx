@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery';
 import { useModal } from './useModal';
 
@@ -54,23 +54,28 @@ export function FormOnDemand({
   onClose?: () => void;
 }) {
   const phone = useMediaQuery(PHONE_QUERY);
+  // Decided once: a window that changes width must not remake a form someone is typing in.
+  const [onPhone] = useState(phone);
   const [own, setOwn] = useState(false);
   const shown = open ?? own;
   const show = (next: boolean) => {
     setOwn(next);
     onOpenChange?.(next);
-    if (!next) sheet.onClose?.();
+  };
+  /** Closed by the person, not by a save: whatever the form was saying goes with it. */
+  const dismiss = () => {
+    show(false);
+    sheet.onClose?.();
   };
 
-  // An open sheet stays when the phone is turned on its side.
-  if (!phone && !shown) return children(() => {});
+  if (!onPhone && !shown) return children(() => {});
   return (
     <>
       <button type="button" className="add-dashed" onClick={() => show(true)}>
         {label}
       </button>
       {shown && (
-        <Sheet {...sheet} onClose={() => show(false)}>
+        <Sheet {...sheet} onClose={dismiss}>
           {children(() => show(false))}
         </Sheet>
       )}
@@ -84,6 +89,16 @@ function Sheet({ title, onClose, saving = false, problem = null, children }: She
     if (!saving) onClose();
   };
   const dialog = useModal(close, '.sheet-content input, .sheet-content select', true);
+  /** The problem last brought into view. */
+  const seen = useRef('');
+  // The save button can be a screen below the problem, the form's own or the page's.
+  useEffect(() => {
+    const alert = dialog.current?.querySelector('[role="alert"]');
+    const text = alert?.textContent ?? '';
+    // jsdom has no scrolling.
+    if (text !== '' && text !== seen.current) alert?.scrollIntoView?.({ block: 'nearest' });
+    seen.current = text;
+  });
   return (
     <div className="sheet-backdrop">
       <div

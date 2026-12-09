@@ -8,7 +8,7 @@ import {
   type DividendIncomeType,
   type TickerPayments,
 } from '@withinmeans/domain';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HoldingForm } from '../accounts/HoldingForm';
 import { ConfirmDelete } from './ConfirmDelete';
 import { Messages } from './Messages';
@@ -18,6 +18,7 @@ import type { NewDividendInput } from './types';
 import { useAct } from './useAct';
 import { WeekGrid } from './WeekGrid';
 import { closing, FormOnDemand } from '../../shell/FormSheet';
+import { PHONE_QUERY, useMediaQuery } from '../../shell/useMediaQuery';
 
 const TITLE: Record<DividendIncomeType, string> = {
   weekly: 'Weekly & daily dividends',
@@ -39,6 +40,8 @@ export function DividendTab({
 }) {
   const { act, saving, problem, setProblem, notice } = useAct(reload);
   const adding = useAct(reload);
+  const [addSheet, setAddSheet] = useState(false);
+  const phone = useMediaQuery(PHONE_QUERY);
   const tickers = tickerPayments(data, type);
   const payers = payingTickers(data, type);
   const addTicker = useRef<HTMLDivElement>(null);
@@ -134,6 +137,8 @@ export function DividendTab({
           <FormOnDemand
             label="+ Add a new ticker"
             title="Add a new ticker"
+            open={addSheet}
+            onOpenChange={setAddSheet}
             onClose={() => adding.setProblem(null)}
             saving={adding.saving}
           >
@@ -146,6 +151,8 @@ export function DividendTab({
               />
             )}
           </FormOnDemand>
+          {/* The sheet closes once saved; what the form was still saying is said here. */}
+          {phone && !addSheet && <Messages problem={adding.problem} notice={null} />}
         </div>
       )}
     </>

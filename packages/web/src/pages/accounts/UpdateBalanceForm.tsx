@@ -27,6 +27,7 @@ export function UpdateBalanceForm({
   destination,
   initialAccountId,
   cancelable = false,
+  onCancel,
 }: {
   /** At least one. */
   accounts: BalanceAccount[];
@@ -44,6 +45,8 @@ export function UpdateBalanceForm({
   /** Picked from elsewhere on the page: starts on it, ready to type. */
   initialAccountId?: string;
   cancelable?: boolean;
+  /** Also closes whatever holds the form. */
+  onCancel?: () => void;
 }) {
   const id = useId();
   const [chosen, setChosen] = useState(initialAccountId ?? '');
@@ -166,6 +169,7 @@ export function UpdateBalanceForm({
               onProblem(null);
               setBalance('');
               setDate(today);
+              onCancel?.();
             }}
           >
             Cancel

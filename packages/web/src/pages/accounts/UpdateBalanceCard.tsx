@@ -27,13 +27,14 @@ export function UpdateBalanceCard({
 }) {
   const id = useId();
   const { act, saving, problem, setProblem, notice } = useAct(reload);
-  const phone = useMediaQuery(PHONE_QUERY);
+  // As the form decides it: once, when the page opens.
+  const [onPhone] = useState(useMediaQuery(PHONE_QUERY));
   const [open, setOpen] = useState(false);
   // "Update" beside an account opens the sheet on it.
   const [seen, setSeen] = useState(picked?.turn);
   if (picked !== null && picked.turn !== seen) {
     setSeen(picked.turn);
-    if (phone) setOpen(true);
+    if (onPhone) setOpen(true);
   }
 
   return (
@@ -57,6 +58,7 @@ export function UpdateBalanceCard({
               key={picked?.turn ?? 0}
               {...(picked !== null && { initialAccountId: picked.accountId })}
               cancelable
+              onCancel={done}
               accounts={data.accounts}
               categories={data.categories}
               today={data.today}
