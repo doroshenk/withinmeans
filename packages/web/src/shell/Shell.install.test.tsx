@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RoleProvider } from '../permissions';
@@ -86,13 +86,32 @@ describe('P6-07: installing the app (spec §8, "Installable as a PWA")', () => {
     expect(screen.queryByRole('button', { name: 'Install app' })).not.toBeInTheDocument();
   });
 
-  it('keeps offering it after "not now"', async () => {
+  it('takes the offer down after any answer: a used prompt cannot be shown again', async () => {
     setWidth(1440);
     renderShell();
     offerInstall('dismissed');
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Install app' }));
-    expect(await screen.findByRole('button', { name: 'Install app' })).toBeInTheDocument();
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Install app' })).not.toBeInTheDocument(),
+    );
+    // The browser offers again later, with a fresh event.
+    offerInstall();
+    expect(screen.getByRole('button', { name: 'Install app' })).toBeInTheDocument();
+  });
+
+  it('takes the offer down if the prompt cannot be shown', async () => {
+    setWidth(1440);
+    renderShell();
+    const event = offerInstall();
+    event.prompt.mockRejectedValueOnce(new Error('InvalidStateError'));
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Install app' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Install app' })).not.toBeInTheDocument(),
+    );
   });
 });
