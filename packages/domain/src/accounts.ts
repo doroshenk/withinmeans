@@ -40,9 +40,10 @@ export function dollarText(valueCents: Cents): string {
 export function accountDraftError(draft: AccountDraft): string | undefined {
   if (draft.name.trim() === '') return 'Give the account a name.';
   if (parseDollars(draft.balanceText) === undefined) {
-    return draft.asOf === undefined || draft.asOf === draft.today
-      ? 'Enter the balance today.'
-      : `Enter the balance on ${formatShortDate(draft.asOf)}.`;
+    if (draft.asOf === undefined || draft.asOf === draft.today) return 'Enter the balance today.';
+    // A cleared or unreadable day has no name to give; its own message comes after.
+    if (!z.iso.date().safeParse(draft.asOf).success) return 'Enter the balance.';
+    return `Enter the balance on ${formatShortDate(draft.asOf)}.`;
   }
   return undefined;
 }
