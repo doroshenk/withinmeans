@@ -544,3 +544,28 @@ describe('P6-05 income forms as bottom sheets at 390px', () => {
     expect(within(sheet(title)).getAllByRole('textbox').length).toBeGreaterThan(0);
   });
 });
+
+describe('P6-05 review findings at 390px', () => {
+  onAPhone();
+
+  it('keeps saying a new ticker was saved when the page couldn’t refresh', async () => {
+    let loads = 0;
+    const { user } = open(novemberIncome, 'owner', {
+      incomePage: {
+        query: () =>
+          ++loads === 1 ? Promise.resolve(novemberIncome) : Promise.reject(new Error('boom')),
+      },
+    });
+    await loaded();
+    await user.click(screen.getByRole('tab', { name: 'Weekly & daily dividends' }));
+    await user.click(screen.getByRole('button', { name: '+ Add a new ticker' }));
+    const form = within(screen.getByRole('dialog', { name: 'Add a new ticker' }));
+    await user.type(form.getByLabelText('Ticker'), 'SPYI');
+    await user.type(form.getByLabelText(/Shares/), '2');
+    await user.type(form.getByLabelText(/price/i), '50');
+    await user.click(form.getByRole('button', { name: /^Add/ }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('alert')).toHaveTextContent('Saved, but this page couldn’t refresh.');
+  });
+});

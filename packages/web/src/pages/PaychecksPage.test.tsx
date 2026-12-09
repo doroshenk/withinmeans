@@ -364,3 +364,23 @@ describe('P6-05 paycheck page forms as bottom sheets at 390px', () => {
     gone();
   });
 });
+
+describe('P6-05 review findings at 390px', () => {
+  onAPhone();
+
+  it('keeps saying the page couldn’t refresh once the sheet has closed', async () => {
+    const { client } = fakeClient();
+    const load = client.otherIncome.query;
+    let loads = 0;
+    client.otherIncome.query = (input) =>
+      ++loads === 1 ? load(input) : Promise.reject(new Error('boom'));
+    const user = await open(client);
+    await user.click(screen.getByRole('button', { name: '+ Log one-time income' }));
+    await user.type(field('Source'), 'Birthday');
+    await user.type(field('Amount'), '25');
+    await user.click(submit());
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('alert')).toHaveTextContent('Saved, but this page couldn’t refresh.');
+  });
+});
