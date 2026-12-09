@@ -29,6 +29,10 @@ const REVIEW_STEP = SETUP_STEPS.length;
 const started = (data: DashboardData): DashboardMonth[] =>
   data.months.filter((month) => month.status !== 'not-started');
 
+/** A month wrapped up, or last month still waiting to be: the household has been here before. */
+export const hasHistory = (week: Pick<Week, 'closedYms' | 'openLastMonth'>): boolean =>
+  week.closedYms.length > 0 || week.openLastMonth !== null;
+
 /** No month has been wrapped up yet, and at most one has been started. */
 function inFirstMonth(data: DashboardData, week: Week): boolean {
   const months = started(data);
@@ -36,9 +40,13 @@ function inFirstMonth(data: DashboardData, week: Week): boolean {
     data.year === Number(monthOfDate(data.today).slice(0, 4)) &&
     months.length <= 1 &&
     months.every((month) => month.status === 'open') &&
-    week.closedYms.length === 0 &&
-    week.openLastMonth === null
+    !hasHistory(week)
   );
+}
+
+/** The one month a new household has started; null once it has a history. */
+export function onlyMonth(data: DashboardData, week: Week): DashboardMonth | null {
+  return inFirstMonth(data, week) ? (started(data)[0] ?? null) : null;
 }
 
 function setupItem(progress: SetupProgress): FirstMonthItem {
@@ -134,29 +142,24 @@ export function firstMonthChecklist(facts: {
 
 /** Something has actually happened in a month, beyond what setup put there. */
 const recorded = (month: DashboardMonth): boolean =>
-  month.status === 'closed' ||
+  month.bills.some((bill) => bill.kind !== 'recurring' || bill.actualCents !== null) ||
   month.paychecks.some((p) => p.receivedCents !== null) ||
   month.otherIncome.length > 0 ||
   month.checkingMovedCents !== 0 ||
   month.cards.some((card) => card.plannedPaymentCents !== null);
 
 /**
- * Spec §6.14: the dashboard's empty state, naming the month that is set up; null once anything has
- * been recorded, or with no month started.
+ * Spec §6.14: the dashboard's empty state, naming the month that is set up. Only for a new
+ * household's first month, and only until anything has been recorded in it.
  */
-export function nothingRecorded(data: DashboardData): { month: string } | null {
-  const months = started(data);
-  const [first] = months;
-  if (first === undefined || months.some(recorded) || hasInvestmentIncome(data)) return null;
-  return { month: monthName(first.ym) };
+export function nothingRecorded(data: DashboardData, week: Week): { month: string } | null {
+  const month = onlyMonth(data, week);
+  if (month === null || recorded(month) || hasInvestmentIncome(data)) return null;
+  return { month: monthName(month.ym) };
 }
 
 /** Spec §6.14: the good news under "Nothing due this week". */
 export function caughtUpText(today: string): string {
   const through = formatShortDate(shiftDays(today, DAYS_AHEAD));
   return `Nothing due, expected or waiting to be moved through ${through}.`;
-}
-
-export function onlyMonth(_data: DashboardData, _week: Week): DashboardMonth | null {
-  throw new Error('not implemented');
 }

@@ -2,7 +2,9 @@ import {
   dashboardMonth,
   dashboardYear,
   firstMonthChecklist,
+  hasHistory,
   nothingRecorded,
+  onlyMonth,
   type DashboardData,
   type FirstMonthItem,
   type SetupProgress,
@@ -149,8 +151,14 @@ export function DashboardPage({
       phone={phone}
     />
   );
+  // A year with one month may be a new household's first: wait to know before drawing it.
+  const oneMonth = year.totals.rows.filter((row) => row.started).length === 1;
+  if (thisYear && oneMonth && week === undefined) return <p role="status">Loading…</p>;
   /** Spec §6.14: before anything is recorded, the year's figures give way to the empty state. */
-  const quiet = thisYear ? nothingRecorded(data) : null;
+  const quiet = week != null ? nothingRecorded(data, week) : null;
+  const waitingForChart = week != null && onlyMonth(data, week) !== null;
+  const newYear =
+    empty && thisYear && (data.toStart !== null || (week != null && hasHistory(week)));
   const list =
     can.write && thisYear && week != null && progress !== null
       ? firstMonthChecklist({ progress, data, week })
@@ -202,7 +210,7 @@ export function DashboardPage({
       {showYear && (
         <>
           {yearHeader}
-          {empty && thisYear && data.toStart !== null ? (
+          {newYear ? (
             <NewYear year={current} onNavigate={onNavigate} />
           ) : empty ? (
             <>
@@ -213,7 +221,8 @@ export function DashboardPage({
                   it.
                 </p>
               </section>
-              {checklist}
+              {/* The phone Home already lists it. */}
+              {!home && checklist}
               <DashboardPreview />
             </>
           ) : (
@@ -223,7 +232,7 @@ export function DashboardPage({
               {!phone && thisWeek}
               <YearTiles year={year} />
               <MonthView year={year} month={month} onSelect={setSelected} />
-              {year.chartReady ? (
+              {!waitingForChart ? (
                 <MoneyChart year={year} selected={selected} onSelect={setSelected} />
               ) : (
                 <section className="card" aria-label="Money in vs. money out chart">
@@ -239,7 +248,7 @@ export function DashboardPage({
                 month={month}
                 covered={month.covered}
                 year={year}
-                onMoves={() => onNavigate('money-moves')}
+                onMoves={can.write ? () => onNavigate('money-moves') : undefined}
               />
               <div className="dash-pair">
                 <TypeChart year={year} />

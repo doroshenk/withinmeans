@@ -1,4 +1,5 @@
 import {
+  ADD_PRICES_TEXT,
   BUCKET_LABELS,
   BUCKETS,
   dollarText,
@@ -216,7 +217,11 @@ function MoveRow({ ym, week, bucket, row, holdings, client, changeable, act }: M
         {formatMoney(row.carryOutCents)}
       </td>
       <td className="suggestion" data-label="Suggestion">
-        <span>{row.done ? 'Moved' : suggestion.text}</span>
+        <span
+          className={!row.done && suggestion.text === ADD_PRICES_TEXT ? 'needs-info' : undefined}
+        >
+          {row.done ? 'Moved' : suggestion.text}
+        </span>
         {changeable && !row.done && suggestion.canUse && (
           <button
             type="button"

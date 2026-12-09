@@ -5798,3 +5798,11 @@ a.button {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Information still to be entered is amber (spec §6.14). */
+.needs-info {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--color-warning-bg-strong);
+  color: var(--color-warning-text);
+}
