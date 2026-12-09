@@ -42,9 +42,6 @@ function open(data: IncomeData = novemberIncome, role: Role = 'owner', overrides
 }
 
 const loaded = () => screen.findByRole('heading', { level: 1, name: 'November 2026' });
-const weekCard = (n: number) => screen.getByRole('region', { name: `Week ${n}` });
-const weekHead = (n: number) =>
-  within(weekCard(n)).getByRole('button', { name: new RegExp(`^Week ${n}`) });
 
 describe('P3-09 summary tiles and tabs', () => {
   it('shows the month’s income by type and its total', async () => {
