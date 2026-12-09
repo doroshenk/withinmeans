@@ -66,6 +66,22 @@ export function setupBalanceDateError(
   return balanceDateError(date, today, null);
 }
 
+/** F-01: the days a setup balance may be dated. Not implemented yet. */
+export function setupBalanceDays(
+  _firstMonth: YearMonth,
+  _today: string,
+): { today: string; earliest: string } {
+  throw new Error('not implemented');
+}
+
+/** F-01: what is wrong with a balance's day, given the days allowed. Not implemented yet. */
+export function balanceDayError(
+  _date: string,
+  _days: { today: string; earliest: string },
+): string | undefined {
+  throw new Error('not implemented');
+}
+
 /** Spec §3 step 2: at least one account is required. */
 export function setupAccountsError(accountCount: number): string | undefined {
   return accountCount < 1 ? 'Add at least one account.' : undefined;

@@ -318,4 +318,40 @@ describe('F-01 the balance "as of" a past day', () => {
 
     expect(screen.queryByLabelText('Balance as of')).not.toBeInTheDocument();
   });
+
+  it('a household starting next month can add today’s balance (review fix)', async () => {
+    const { client, calls } = fakeClient();
+    client.setupBalanceDates = {
+      query: () => Promise.resolve({ today: '2026-11-18', earliest: '2026-11-18' }),
+    };
+    const user = open(client);
+    await screen.findByRole('textbox', { name: 'Account name' });
+
+    await fillAndAdd(user, { name: 'Checking', balance: '10' });
+
+    expect(calls.add).toHaveBeenCalledWith({
+      name: 'Checking',
+      type: 'checking',
+      balanceCents: 1_000,
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('takes the earliest day from the API as it is (review fix)', async () => {
+    const { client, calls } = fakeClient();
+    client.setupBalanceDates = {
+      query: () => Promise.resolve({ today: '2026-11-18', earliest: '2026-11-10' }),
+    };
+    const user = open(client);
+    await screen.findByRole('textbox', { name: 'Account name' });
+
+    await user.clear(asOf());
+    await user.type(asOf(), '2026-11-09');
+    await user.type(screen.getByRole('textbox', { name: 'Account name' }), 'Joint');
+    await user.type(screen.getByRole('textbox', { name: 'Balance on Mon, Nov 9' }), '10');
+    await user.click(screen.getByRole('button', { name: 'Add account' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pick Tue, Nov 10 or later');
+    expect(calls.add).not.toHaveBeenCalled();
+  });
 });

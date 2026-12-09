@@ -3,7 +3,9 @@ import {
   accountDraftError,
   addAccountInput,
   balanceDateError,
+  balanceDayError,
   balanceDraftError,
+  setupBalanceDays,
   earliestSetupBalanceDate,
   setupBalanceDateError,
   lastBalanceText,
@@ -186,5 +188,25 @@ describe('F-01: a setup balance has an "as of" date', () => {
     expect(addAccountInput.parse({ ...base, asOf: '2026-11-01' }).asOf).toBe('2026-11-01');
     expect(addAccountInput.parse(base).asOf).toBeUndefined();
     expect(addAccountInput.safeParse({ ...base, asOf: 'Nov 1' }).success).toBe(false);
+  });
+
+  it('a household starting next month can still enter today’s balance, and nothing earlier', () => {
+    expect(setupBalanceDays('2026-12', today)).toEqual({ today, earliest: today });
+    expect(setupBalanceDays('2026-11', today)).toEqual({ today, earliest: '2026-11-01' });
+    expect(setupBalanceDateError(today, today, '2026-12')).toBeUndefined();
+    expect(setupBalanceDateError('2026-11-17', today, '2026-12')).toBe(
+      'Use today’s balance: earlier days come before your first month.',
+    );
+  });
+
+  it('checks a day against the days the API gave', () => {
+    const days = { today, earliest: '2026-11-01' };
+
+    expect(balanceDayError('2026-11-01', days)).toBeUndefined();
+    expect(balanceDayError('2026-10-31', days)).toBe(
+      'Pick Sun, Nov 1 or later: your first month starts then.',
+    );
+    expect(balanceDayError('2026-11-19', days)).toBe('That day hasn’t come yet.');
+    expect(balanceDayError('', days)).toBe('Pick the day of the balance.');
   });
 });
