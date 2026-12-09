@@ -176,6 +176,6 @@ describe('P6-06 the dashboard’s smaller states', () => {
       await screen.findByRole('heading', { name: 'A fresh year starts here' }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'View 2026 in review →' }));
-    expect(onNavigate).toHaveBeenCalledWith('year-in-review');
+    expect(onNavigate).toHaveBeenCalledWith('last-year-in-review');
   });
 });
