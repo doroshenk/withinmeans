@@ -51,6 +51,9 @@ const retried = ({ retries, lastCode }: Step): string =>
 
 class GaveUp extends Error {}
 
+/** DSQL's catalog conflicts (and Postgres's serialization failure): what `withRetry` retries. */
+const isConflict = (error: unknown): boolean => ['40001', 'OC000', 'OC001'].includes(codeOf(error));
+
 /**
  * Drops a test schema: its tables one at a time (DSQL allows one DDL statement per transaction),
  * then the schema, then closes `db`. Each step is timed and its retries counted, and a step that
@@ -139,9 +142,18 @@ export async function dropTestSchema(
   const expired = new Promise<'expired'>((resolve) => {
     timer = setTimeout(() => resolve('expired'), budgetMs);
   });
-  const outcome = await Promise.race([drop().then(() => 'done' as const), expired]).finally(() =>
-    clearTimeout(timer),
+  // Conflicts that outlast every retry are the same as running out of time: the schema is left
+  // for the sweep. A different error still fails.
+  let conflictCode = '';
+  const dropped = drop().then(
+    () => 'done' as const,
+    (error: unknown) => {
+      if (!isConflict(error)) throw error;
+      conflictCode = codeOf(error);
+      return 'conflicts' as const;
+    },
   );
+  const outcome = await Promise.race([dropped, expired]).finally(() => clearTimeout(timer));
   if (outcome === 'done') return;
 
   gaveUp = true;
@@ -150,10 +162,12 @@ export async function dropTestSchema(
     clearInterval(current.heartbeat);
     stuck = `, stuck on ${current.name} (running ${since(current.startedAt)} ms, ${retried(current)})`;
   }
+  const why =
+    outcome === 'conflicts' ? `every retry conflicted (last ${conflictCode})` : `${budgetMs} ms`;
   const left = schemaDropped
     ? 'The schema is already dropped.'
     : "Leaving the schema for the next run's sweep; it counts against DSQL's 10-schema limit until then.";
-  log.warn(say(`gave up after ${budgetMs} ms${stuck}. ${left}`));
+  log.warn(say(`gave up after ${why}${stuck}. ${left}`));
   // Not awaited: closing waits for the stuck statement's connection.
   if (!closing) db.destroy().catch(() => undefined);
 }
