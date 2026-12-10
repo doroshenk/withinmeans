@@ -4,6 +4,7 @@
  * `?signedout` starts on the sign-in page; `?empty` uses the empty data instead of the fixtures.
  * `pnpm e2e:local` builds and serves it.
  */
+import '../src/jitless';
 import '@fontsource/dm-sans/400.css';
 import '@fontsource/dm-sans/500.css';
 import '@fontsource/dm-sans/700.css';

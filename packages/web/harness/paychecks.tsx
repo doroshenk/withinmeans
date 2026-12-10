@@ -2,6 +2,7 @@
  * The Paychecks page on fixed data (today = Wed Nov 18, 2026), for the browser test of the phone's
  * "It landed" sheet. Not part of the app: no sign-in, no API. `pnpm e2e:local` builds and serves it.
  */
+import '../src/jitless';
 import '@fontsource/dm-sans/400.css';
 import '@fontsource/dm-sans/500.css';
 import '@fontsource/dm-sans/700.css';
