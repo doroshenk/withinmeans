@@ -4,6 +4,7 @@
  * `?signedout` starts on the sign-in page; `?empty` uses the empty data instead of the fixtures.
  * `pnpm e2e:local` builds and serves it.
  */
+import '../src/jitless';
 import '@fontsource/dm-sans/400.css';
 import '@fontsource/dm-sans/500.css';
 import '@fontsource/dm-sans/700.css';
@@ -29,11 +30,10 @@ import { startDecember } from '../src/pages/startMonthFixture';
 import { startMonthStub } from '../src/pages/startMonthStub';
 import { welcomeStub } from '../src/pages/welcomeStub';
 import '../src/styles.css';
-import { tokensToCss } from '../src/theme/tokens';
+import { startUnderCsp } from '../src/csp';
 
-const tokenStyle = document.createElement('style');
-tokenStyle.textContent = `:root {\n${tokensToCss()}\n}`;
-document.head.appendChild(tokenStyle);
+// H-02: as in main.tsx, so the CSP browser test sees what the site does.
+startUnderCsp(document);
 
 const params = new URLSearchParams(location.search);
 const signedOut = params.has('signedout');

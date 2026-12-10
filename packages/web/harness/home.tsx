@@ -3,6 +3,7 @@
  * part of the app: no sign-in, no API. Marking something takes it off the list. `pnpm e2e:local`
  * builds and serves it.
  */
+import '../src/jitless';
 import '@fontsource/dm-sans/400.css';
 import '@fontsource/dm-sans/500.css';
 import '@fontsource/dm-sans/700.css';
@@ -17,11 +18,10 @@ import { emptyWeek } from '../src/pages/weekStub';
 import { RoleProvider } from '../src/permissions';
 import { Shell } from '../src/shell/Shell';
 import '../src/styles.css';
-import { tokensToCss } from '../src/theme/tokens';
+import { startUnderCsp } from '../src/csp';
 
-const tokenStyle = document.createElement('style');
-tokenStyle.textContent = `:root {\n${tokensToCss()}\n}`;
-document.head.appendChild(tokenStyle);
+// H-02: as in main.tsx, so the CSP browser test sees what the site does.
+startUnderCsp(document);
 
 const bill = (id: string, name: string, dueDate: string, amountCents: number, autopay = false) => ({
   id,
