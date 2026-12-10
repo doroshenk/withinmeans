@@ -25,15 +25,22 @@ export const testClock = fixedClock(Temporal.Instant.from('2026-11-18T12:00:00Z'
 export interface FakeIdentityProvider extends IdentityProvider {
   logins: Map<string, { sub: string; password: string }>;
   deleted: string[];
+  /** H-01: emails not confirmed yet; every other email counts as confirmed. */
+  unverified: Set<string>;
 }
 
 /** In-memory login provider: the sub is `sub:<email>`, so `good:sub:<email>` is a valid token. */
 export function fakeIdentityProvider(): FakeIdentityProvider {
   const logins = new Map<string, { sub: string; password: string }>();
   const deleted: string[] = [];
+  const unverified = new Set<string>();
   return {
     logins,
     deleted,
+    unverified,
+    isEmailVerified(email) {
+      return Promise.resolve(!unverified.has(email));
+    },
     async createLogin(email, password) {
       if (logins.has(email)) return 'exists';
       const sub = `sub:${email}`;

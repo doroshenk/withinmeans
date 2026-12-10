@@ -97,3 +97,44 @@ describe('P0-09: context', () => {
     expect((await make(undefined)).auth).toBeUndefined();
   });
 });
+
+describe('H-01: household data waits for a confirmed email', () => {
+  function unverified(email: string) {
+    const { logger } = captureLogger();
+    const identityProvider = fakeIdentityProvider();
+    identityProvider.unverified.add(email);
+    return createContextFactory({
+      db: t.db,
+      verifier: fakeVerifier,
+      logger,
+      identityProvider,
+      clock: testClock,
+      invites: fakeInviteDeps(),
+    });
+  }
+
+  it('refuses a member whose email is not confirmed, with a message to act on', async () => {
+    const owner = appRouter.createCaller(
+      await unverified('owner@example.test')('Bearer good:sub-owner'),
+    );
+
+    await expect(owner.setupProgress()).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'Confirm your email first.',
+    });
+  });
+
+  it('still answers "me", so the app knows who is signed in', async () => {
+    const owner = appRouter.createCaller(
+      await unverified('owner@example.test')('Bearer good:sub-owner'),
+    );
+
+    expect((await owner.me()).user).toEqual({ name: 'Olive', email: 'owner@example.test' });
+  });
+
+  it('lets the member in once confirmed', async () => {
+    const owner = appRouter.createCaller(await factory()('Bearer good:sub-owner'));
+
+    await expect(owner.setupProgress()).resolves.toBeDefined();
+  });
+});

@@ -12,6 +12,8 @@ export interface IdentityProvider {
   createLogin(email: string, password: string): Promise<{ sub: string } | 'exists'>;
   /** Undoes createLogin when the database step fails. */
   deleteLogin(email: string): Promise<void>;
+  /** H-01: has this login confirmed its email with a code? */
+  isEmailVerified(email: string): Promise<boolean>;
 }
 
 /**
@@ -29,6 +31,9 @@ export function createCognitoIdentityProvider(opts: {
   };
   return {
     deleteLogin,
+    isEmailVerified() {
+      throw new Error('not implemented');
+    },
     async createLogin(email, password) {
       let sub: string | undefined;
       try {

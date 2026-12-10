@@ -204,3 +204,76 @@ describe('P2-15: the email of the saved session', () => {
     expect(await auth().getEmail?.()).toBeUndefined();
   });
 });
+
+describe('H-01: confirming the email of the saved session', () => {
+  type Callbacks = { onSuccess: () => void; onFailure: (e: Error) => void };
+  const calls: unknown[][] = [];
+  let outcome: 'ok' | Error = 'ok';
+  const answer = (cb: Callbacks) => (outcome === 'ok' ? cb.onSuccess() : cb.onFailure(outcome));
+
+  const saved = (payload: Record<string, unknown>) =>
+    state.currentUser.set(localStorage, {
+      getSession: (cb: (e: Error | null, s: unknown) => void) =>
+        cb(null, {
+          isValid: () => true,
+          getIdToken: () => ({ payload }),
+          getRefreshToken: () => 'refresh-token',
+        }),
+      getAttributeVerificationCode: (name: string, cb: Callbacks) => {
+        calls.push(['send', name]);
+        answer(cb);
+      },
+      verifyAttribute: (name: string, code: string, cb: Callbacks) => {
+        calls.push(['verify', name, code]);
+        answer(cb);
+      },
+      refreshSession: (token: unknown, cb: (e: Error | null) => void) => {
+        calls.push(['refresh', token]);
+        cb(null);
+      },
+    });
+
+  beforeEach(() => {
+    calls.length = 0;
+    outcome = 'ok';
+  });
+
+  it.each([
+    [true, true],
+    ['true', true],
+    [false, false],
+    [undefined, false],
+  ])('reads email_verified %s from the ID token as %s', async (claim, verified) => {
+    saved(claim === undefined ? {} : { email_verified: claim });
+
+    expect(await auth().isEmailVerified?.()).toBe(verified);
+  });
+
+  it('asks Cognito to email a code for the email', async () => {
+    saved({ email_verified: false });
+
+    await auth().sendEmailCode?.();
+
+    expect(calls).toEqual([['send', 'email']]);
+  });
+
+  it('confirms the code, then refreshes the session so the new tokens say so', async () => {
+    saved({ email_verified: false });
+
+    await auth().confirmEmail?.('123456');
+
+    expect(calls).toEqual([
+      ['verify', 'email', '123456'],
+      ['refresh', 'refresh-token'],
+    ]);
+  });
+
+  it('rejects with the Cognito error for a wrong code', async () => {
+    saved({ email_verified: false });
+    outcome = Object.assign(new Error('bad'), { name: 'CodeMismatchException' });
+
+    await expect(auth().confirmEmail?.('000000')).rejects.toMatchObject({
+      name: 'CodeMismatchException',
+    });
+  });
+});

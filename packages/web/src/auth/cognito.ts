@@ -78,6 +78,18 @@ export function createCognitoAuth(config: CognitoConfig): AuthClient {
       return fromSession((session) => session.getAccessToken().getJwtToken());
     },
 
+    isEmailVerified() {
+      throw new Error('not implemented');
+    },
+
+    sendEmailCode() {
+      throw new Error('not implemented');
+    },
+
+    confirmEmail() {
+      throw new Error('not implemented');
+    },
+
     getEmail() {
       return fromSession((session) => {
         const email: unknown = session.getIdToken().payload['email'];
