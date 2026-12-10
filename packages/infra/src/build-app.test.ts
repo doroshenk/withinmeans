@@ -190,6 +190,44 @@ describe.each(['dev', 'prod'] as const)('H-05: the app database role (%s)', (sta
     );
   });
 
+  it("H-05: each function role may connect to this stage's cluster only, and do nothing else here", () => {
+    const resources = (
+      template('DataStack') as {
+        Resources: Record<string, { Type: string; Properties: Record<string, unknown> }>;
+      }
+    ).Resources;
+    const clusterId = Object.keys(resources).find(
+      (id) => resources[id]?.Type === 'AWS::DSQL::Cluster',
+    );
+    for (const name of ['ApiFunctionRole', 'ExportFunctionRole']) {
+      const statements = Object.values(resources)
+        .filter(
+          (r) =>
+            r.Type === 'AWS::IAM::Policy' && JSON.stringify(r.Properties['Roles']).includes(name),
+        )
+        .flatMap(
+          (r) => (r.Properties['PolicyDocument'] as { Statement: PolicyStatementJson[] }).Statement,
+        );
+      expect(statements, name).toEqual([
+        expect.objectContaining({
+          Action: 'dsql:DbConnect',
+          Resource: { 'Fn::GetAtt': [clusterId, 'ResourceArn'] },
+        }),
+      ]);
+    }
+  });
+
+  it('H-05: still exports the cluster ARN the live API and jobs stacks import, until they stop', () => {
+    const outputs = Object.values(
+      (template('DataStack') as { Outputs: Record<string, { Export?: { Name: string } }> }).Outputs,
+    );
+    expect(outputs.map((o) => o.Export?.Name ?? '')).toContainEqual(
+      expect.stringMatching(
+        new RegExp(`^DataStack-${stage}:ExportsOutputFnGetAttClusterResourceArn`),
+      ),
+    );
+  });
+
   it('H-05: the deploy role may connect as the app role too (the conformance run tests it)', () => {
     const deploy = grants(template('DataStack')).filter((g) =>
       JSON.stringify(g.roles).includes('withinmeans-github-deploy'),

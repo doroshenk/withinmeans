@@ -24,17 +24,23 @@ describe('H-05: the app database role', () => {
   });
 
   it('H-05: may read and write every table of the app, and not the migration record', async () => {
-    const { rows } = await sql<{ table_name: string; granted: boolean }>`
+    // has_table_privilege with a list is true when ANY is held, so each privilege is checked alone.
+    const { rows } = await sql<{ table_name: string; granted: boolean; any: boolean }>`
       SELECT table_name,
+             has_table_privilege(${APP_ROLE}, quote_ident(table_schema) || '.' || quote_ident(table_name), 'SELECT')
+             AND has_table_privilege(${APP_ROLE}, quote_ident(table_schema) || '.' || quote_ident(table_name), 'INSERT')
+             AND has_table_privilege(${APP_ROLE}, quote_ident(table_schema) || '.' || quote_ident(table_name), 'UPDATE')
+             AND has_table_privilege(${APP_ROLE}, quote_ident(table_schema) || '.' || quote_ident(table_name), 'DELETE')
+               AS granted,
              has_table_privilege(${APP_ROLE}, quote_ident(table_schema) || '.' || quote_ident(table_name),
-                                 'SELECT,INSERT,UPDATE,DELETE') AS granted
+                                 'SELECT,INSERT,UPDATE,DELETE') AS any
       FROM information_schema.tables
       WHERE table_schema = ${t.schema} AND table_type = 'BASE TABLE'
       ORDER BY table_name`.execute(t.db);
     expect(rows.length).toBeGreaterThan(20);
     const missing = rows.filter((r) => r.table_name !== 'schema_migrations' && !r.granted);
     expect(missing.map((r) => r.table_name)).toEqual([]);
-    expect(rows.find((r) => r.table_name === 'schema_migrations')?.granted).toBe(false);
+    expect(rows.find((r) => r.table_name === 'schema_migrations')?.any).toBe(false);
   });
 
   it('H-05: connected as the app role, reads and writes work and DDL is refused', async () => {
