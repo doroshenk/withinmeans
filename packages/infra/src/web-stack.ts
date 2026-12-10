@@ -135,7 +135,7 @@ export class WebStack extends Stack {
     // Console: each upload runs as a Lambda-backed custom resource; the files appear in the S3
     // bucket, and each file's Cache-Control is under its Properties → Metadata.
     // H-14: two uploads of the same build, one per cache rule. Each skips what the other uploads,
-    // so pruning one never deletes the other's files.
+    // so the pages' pruning never deletes assets.
     if (props.siteAssetPath !== undefined) {
       // Vite puts a hash of the content in every file name under assets/, so a file never changes:
       // browsers keep it for a year without asking again.
@@ -145,7 +145,9 @@ export class WebStack extends Stack {
         exclude: ['*'],
         include: ['assets/*'],
         cacheControl: [CacheControl.fromString(ASSETS_CACHE_CONTROL)],
-        prune: true,
+        // Never deleted: a page opened before a deploy still names the old build's files (the PDF
+        // download loads one only when asked). Hashed names never clash, and they are small.
+        prune: false,
       });
       // index.html (which names this build's assets), the manifest and the icons keep their names:
       // browsers check for a new version on every load. They go up after the assets, so a new
