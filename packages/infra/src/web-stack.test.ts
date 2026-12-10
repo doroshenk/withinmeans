@@ -230,9 +230,10 @@ describe('H-02: security headers on every response', () => {
 
     for (const directive of [
       "default-src 'self'",
-      "script-src 'self'",
+      // Whole directives, so loosening either one needs a change here.
+      "script-src 'self' 'wasm-unsafe-eval';",
       "style-src 'self'",
-      "connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com",
+      "connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com data:;",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
