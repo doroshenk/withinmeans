@@ -1,12 +1,13 @@
 import {
+  parseDollars,
+  parsePayDays,
+  payDraftError,
   dollarText,
   formatShortDate,
   isPayDate,
+  NAME_MAX_LENGTH,
   nextPaydays,
-  parseDollars,
-  parsePayDays,
   PAY_FREQUENCIES,
-  payDraftError,
   type PayFrequency,
 } from '@withinmeans/domain';
 import { useId, useState } from 'react';
@@ -103,6 +104,7 @@ export function ScheduleForm({
         <div className="field">
           <label htmlFor={`${id}-name`}>Paycheck name</label>
           <input
+            maxLength={NAME_MAX_LENGTH}
             id={`${id}-name`}
             type="text"
             // The form opens below the paychecks: focus brings it into view.

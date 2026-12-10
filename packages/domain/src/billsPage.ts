@@ -8,6 +8,7 @@ import { monthLabel } from './firstMonth';
 import { billsForMonth, type MonthBill, type RecurringBillTemplate } from './monthBills';
 import { formatMoney, percentOf, subCents, sumCents, type Cents } from './money';
 import { otherIncomeTotalCents } from './otherIncome';
+import { NAME_MAX_LENGTH, tooLongMessage } from './textLimits';
 
 export type BillKind = 'recurring' | 'one_time';
 
@@ -257,7 +258,7 @@ export function billEditDraftError(
 const ym = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const id = z.uuid();
 const billFields = {
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH, tooLongMessage(NAME_MAX_LENGTH)),
   amountCents: z.number().int().min(0).max(MAX_BILL_CENTS),
   dueDate: z.iso.date(),
   categoryId: id,

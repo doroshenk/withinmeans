@@ -1,10 +1,11 @@
 import {
   accountDraftError,
-  formatMoney,
   parseDollars,
+  formatMoney,
+  NAME_MAX_LENGTH,
   SETUP_ACCOUNT_TYPES,
-  updatedText,
   type SetupAccountType,
+  updatedText,
 } from '@withinmeans/domain';
 import { useId, useState } from 'react';
 import { Field } from '../investing/Field';
@@ -158,7 +159,7 @@ function AddAccountForm({
       }}
     >
       <div className="income-fields">
-        <Field label="Name" value={name} onValue={setName} />
+        <Field maxLength={NAME_MAX_LENGTH} label="Name" value={name} onValue={setName} />
         <div className="field">
           <label htmlFor={`${id}-type`}>Type</label>
           <select

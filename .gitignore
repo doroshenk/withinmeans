@@ -10,3 +10,4 @@ design/*.zip
 reports/
 test-results/
 playwright-report/
+.vitest/

@@ -1,8 +1,12 @@
 import {
-  invitePartnerInput,
   partnerEmailProblem,
-  signUpInput,
+  EMAIL_MAX_LENGTH,
   type InvitePartnerInput,
+  invitePartnerInput,
+  NAME_MAX_LENGTH,
+  NOTE_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  signUpInput,
   type SignUpInput,
 } from '@withinmeans/domain';
 import { useState, type FormEvent } from 'react';
@@ -242,11 +246,17 @@ export function SignUp({
           <p>They get their own login and see the same household.</p>
           <label>
             Partner&apos;s first name
-            <input name="partnerName" autoComplete="off" required />
+            <input maxLength={NAME_MAX_LENGTH} name="partnerName" autoComplete="off" required />
           </label>
           <label>
             Partner&apos;s email
-            <input name="partnerEmail" type="email" autoComplete="off" required />
+            <input
+              maxLength={EMAIL_MAX_LENGTH}
+              name="partnerEmail"
+              type="email"
+              autoComplete="off"
+              required
+            />
           </label>
           <div role="radiogroup" aria-label="Access level" className="modes">
             {ROLES.map((option) => (
@@ -267,7 +277,7 @@ export function SignUp({
           </div>
           <label>
             Note (optional)
-            <textarea name="note" rows={3} maxLength={500} />
+            <textarea name="note" rows={3} maxLength={NOTE_MAX_LENGTH} />
           </label>
           {error && (
             <p role="alert" className="error">
@@ -334,20 +344,27 @@ export function SignUp({
         {mode === 'partner' && (
           <label>
             Household name
-            <input name="householdName" autoComplete="off" required />
+            <input maxLength={NAME_MAX_LENGTH} name="householdName" autoComplete="off" required />
           </label>
         )}
         <label>
           First name
-          <input name="name" autoComplete="given-name" required />
+          <input maxLength={NAME_MAX_LENGTH} name="name" autoComplete="given-name" required />
         </label>
         <label>
           Email
-          <input name="email" type="email" autoComplete="username" required />
+          <input
+            maxLength={EMAIL_MAX_LENGTH}
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+          />
         </label>
         <label>
           Password
           <input
+            maxLength={PASSWORD_MAX_LENGTH}
             name="password"
             type="password"
             autoComplete="new-password"

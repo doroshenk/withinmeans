@@ -1,9 +1,10 @@
 import {
+  tickerError,
   normalizeTicker,
   OPTION_KINDS,
-  optionTermsError,
-  tickerError,
   type OptionKind,
+  optionTermsError,
+  TICKER_MAX_LENGTH,
 } from '@withinmeans/domain';
 import { useId, useState, type ReactNode } from 'react';
 import { contractCount, positiveCents } from './amounts';
@@ -74,7 +75,7 @@ export function TradeLogForm({
     >
       <div className="income-fields">
         <Field label="Date" type="date" value={openDate} onValue={setOpenDate} />
-        <Field label="Ticker" maxLength={12} value={ticker} onValue={setTicker} />
+        <Field label="Ticker" maxLength={TICKER_MAX_LENGTH} value={ticker} onValue={setTicker} />
         <div className="field">
           <label htmlFor={`${id}-kind`}>Put or call</label>
           <select

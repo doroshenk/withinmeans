@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { parseDollars } from './accounts';
 import { percentOf, sumCents, type Cents } from './money';
+import { NAME_MAX_LENGTH, tooLongMessage } from './textLimits';
 
 /** Spec §3 step 5: one-tap additions. */
 export const SUGGESTED_BILLS: readonly string[] = [
@@ -77,7 +78,7 @@ export function dueDayLabel(day: number): string {
 const dueDay = z.number().int().min(MIN_DUE_DAY).max(MAX_DUE_DAY);
 
 export const addRecurringBillInput = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH, tooLongMessage(NAME_MAX_LENGTH)),
   estimateCents: z.number().int().positive(),
   dueDay,
   categoryId: z.uuid(),

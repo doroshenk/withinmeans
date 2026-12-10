@@ -1,5 +1,5 @@
 import { CfnOutput, Duration, RemovalPolicy, Stack, Tags, type StackProps } from 'aws-cdk-lib';
-import { HttpApi } from 'aws-cdk-lib/aws-apigatewayv2';
+import { CfnStage, HttpApi } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
@@ -9,6 +9,14 @@ import type { Stage } from './data-stack.js';
 import { domainForStage } from './domains.js';
 import { MAIL_DOMAIN } from './email-stack.js';
 import { nodeLambdaDefaults } from './node-lambda.js';
+
+/**
+ * H-04: requests per second the API accepts, across everyone, and the burst above that. One or
+ * two people make a few requests a second at most, so this leaves headroom while capping what a
+ * flood of requests can cost.
+ */
+export const API_RATE_LIMIT = 10;
+export const API_BURST_LIMIT = 50;
 
 export interface ApiStackProps extends StackProps {
   readonly stage: Stage;
@@ -94,6 +102,14 @@ export class ApiStack extends Stack {
     const api = (this.api = new HttpApi(this, 'HttpApi', {
       defaultIntegration: new HttpLambdaIntegration('ApiIntegration', fn),
     }));
+    // H-04: throttle every route on the default stage. Over the limits, API Gateway answers
+    // 429 itself and the function never runs.
+    // Console: API Gateway → APIs → the stage's HTTP API → Throttling (under Protect) → $default.
+    const stage = api.defaultStage?.node.defaultChild as CfnStage;
+    stage.defaultRouteSettings = {
+      throttlingRateLimit: API_RATE_LIMIT,
+      throttlingBurstLimit: API_BURST_LIMIT,
+    };
     Tags.of(this).add('Stage', props.stage);
 
     new CfnOutput(this, 'ApiUrl', { value: api.apiEndpoint });

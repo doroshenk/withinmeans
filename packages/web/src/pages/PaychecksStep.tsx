@@ -1,14 +1,15 @@
 import {
-  MAX_TAKE_HOME_CENTS,
-  PAY_FREQUENCIES,
-  formatMoney,
-  formatMonthDay,
-  isPayDate,
-  monthlyPayCents,
-  nextPaydays,
   parseDollars,
   parsePayDays,
   payDraftError,
+  formatMoney,
+  formatMonthDay,
+  isPayDate,
+  MAX_TAKE_HOME_CENTS,
+  monthlyPayCents,
+  NAME_MAX_LENGTH,
+  nextPaydays,
+  PAY_FREQUENCIES,
   type PayFrequency,
 } from '@withinmeans/domain';
 import { useCallback, useEffect, useState } from 'react';
@@ -197,6 +198,7 @@ export function PaychecksStep({ client }: { client: PaychecksClient }) {
           <label>
             Paycheck name
             <input
+              maxLength={NAME_MAX_LENGTH}
               type="text"
               placeholder="e.g. Main job"
               value={name}

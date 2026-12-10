@@ -2,6 +2,7 @@ import { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
 import { parseDollars } from './accounts';
 import { addCents, formatMoney, permilleOf, subCents, sumCents, type Cents } from './money';
+import { TICKER_MAX_LENGTH, tooLongMessage } from './textLimits';
 
 export const HOLDING_PAY_FREQUENCIES = ['daily', 'weekly', 'monthly', 'none'] as const;
 export type HoldingPayFrequency = (typeof HOLDING_PAY_FREQUENCIES)[number];
@@ -260,14 +261,17 @@ export function priceUpdatedText(updatedOn: string | null, today: string): strin
   return days === 1 ? 'Updated yesterday' : `Updated ${days} days ago`;
 }
 
-export const tickerInput = z.string().transform((value, ctx) => {
-  const stored = normalizeTicker(value);
-  if (stored === undefined) {
-    ctx.addIssue({ code: 'custom', message: TICKER_MESSAGE });
-    return z.NEVER;
-  }
-  return stored;
-});
+export const tickerInput = z
+  .string()
+  .max(TICKER_MAX_LENGTH, tooLongMessage(TICKER_MAX_LENGTH))
+  .transform((value, ctx) => {
+    const stored = normalizeTicker(value);
+    if (stored === undefined) {
+      ctx.addIssue({ code: 'custom', message: TICKER_MESSAGE });
+      return z.NEVER;
+    }
+    return stored;
+  });
 const sharesInput = z.number().int().min(0).max(MAX_SHARES_MICRO);
 const priceInput = z.number().int().min(0).max(MAX_SHARE_PRICE_CENTS);
 

@@ -1,11 +1,12 @@
 import {
-  SETUP_ACCOUNT_TYPES,
   accountDraftError,
+  parseDollars,
+  balanceDayError,
   dollarText,
   formatMoney,
-  balanceDayError,
   formatShortDate,
-  parseDollars,
+  NAME_MAX_LENGTH,
+  SETUP_ACCOUNT_TYPES,
   type SetupAccountType,
 } from '@withinmeans/domain';
 import { useCallback, useEffect, useState } from 'react';
@@ -198,6 +199,7 @@ export function AccountsStep({ client }: { client: AccountsClient }) {
           <label>
             Account name
             <input
+              maxLength={NAME_MAX_LENGTH}
               type="text"
               placeholder="e.g. Joint checking"
               value={name}

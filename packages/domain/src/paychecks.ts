@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { parseYm, type YearMonth } from './dates';
 import { sumCents, type Cents } from './money';
 import { paydaysForMonth, type PaySchedule } from './paydays';
+import { NAME_MAX_LENGTH, tooLongMessage } from './textLimits';
 
 export const PAY_FREQUENCIES = ['weekly', 'biweekly', 'semimonthly', 'monthly'] as const;
 export type PayFrequency = (typeof PAY_FREQUENCIES)[number];
@@ -86,7 +87,7 @@ const positiveCents = z.number().int().positive();
 export const MAX_TAKE_HOME_CENTS = 10_000_000_000;
 
 export const payScheduleFields = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH, tooLongMessage(NAME_MAX_LENGTH)),
   frequency: z.enum(PAY_FREQUENCIES),
   anchorDate: z.iso.date(),
   semimonthlyDays: z.tuple([payDay, payDay]).optional(),
