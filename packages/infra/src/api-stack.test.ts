@@ -1,7 +1,7 @@
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from 'vitest';
-import { ApiStack } from './api-stack.js';
+import { API_BURST_LIMIT, API_RATE_LIMIT, ApiStack } from './api-stack.js';
 import type { Stage } from './data-stack.js';
 
 const POOL_ARN = 'arn:aws:cognito-idp:us-east-2:111111111111:userpool/us-east-2_Example';
@@ -136,4 +136,21 @@ describe('P0-09: ApiStack', () => {
   it('P0-09: outputs the API URL', () => {
     expect(Object.keys(synth('dev').findOutputs('*'))).toContain('ApiUrl');
   });
+
+  it.each(['dev', 'prod'] as const)(
+    'H-04: %s throttles the API at a rate and burst sized for a household',
+    (s) => {
+      synth(s).hasResourceProperties('AWS::ApiGatewayV2::Stage', {
+        StageName: '$default',
+        DefaultRouteSettings: {
+          ThrottlingRateLimit: API_RATE_LIMIT,
+          ThrottlingBurstLimit: API_BURST_LIMIT,
+        },
+      });
+      expect({ API_RATE_LIMIT, API_BURST_LIMIT }).toEqual({
+        API_RATE_LIMIT: 10,
+        API_BURST_LIMIT: 50,
+      });
+    },
+  );
 });

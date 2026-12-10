@@ -10,6 +10,14 @@ import { domainForStage } from './domains.js';
 import { MAIL_DOMAIN } from './email-stack.js';
 import { nodeLambdaDefaults } from './node-lambda.js';
 
+/**
+ * H-04: requests per second the API accepts, across everyone, and the burst above that. One or
+ * two people make a few requests a second at most, so this leaves headroom while capping what a
+ * flood of requests can cost.
+ */
+export const API_RATE_LIMIT = 10;
+export const API_BURST_LIMIT = 50;
+
 export interface ApiStackProps extends StackProps {
   readonly stage: Stage;
   /** The stage's DSQL cluster: the only thing the function is allowed to connect to. */
