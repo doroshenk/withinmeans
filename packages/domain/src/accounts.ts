@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { formatShortDate, monthStart, type YearMonth } from './dates';
 import { formatMoney, type Cents } from './money';
+import { NAME_MAX_LENGTH, tooLongMessage } from './textLimits';
 
 export type SetupAccountType = 'checking' | 'savings' | 'cash';
 
@@ -149,7 +150,7 @@ export const updateBalanceInput = z.object({
 });
 
 export const addAccountInput = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH, tooLongMessage(NAME_MAX_LENGTH)),
   type: z.enum(['checking', 'savings', 'cash']),
   balanceCents: z.number().int(),
   /** F-01: the day the balance is as of; omitted means today. */

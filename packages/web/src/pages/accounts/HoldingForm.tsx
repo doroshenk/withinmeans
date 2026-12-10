@@ -1,12 +1,13 @@
 import {
-  HOLDING_PAY_FREQUENCIES,
-  HOLDING_PAY_LABELS,
-  MAX_SHARE_PRICE_CENTS,
   parseDollars,
   parseShares,
-  tickerError,
-  normalizeTicker,
+  HOLDING_PAY_FREQUENCIES,
+  HOLDING_PAY_LABELS,
   type HoldingPayFrequency,
+  tickerError,
+  MAX_SHARE_PRICE_CENTS,
+  normalizeTicker,
+  TICKER_MAX_LENGTH,
 } from '@withinmeans/domain';
 import { useId, useState } from 'react';
 import type { NewHoldingInput } from './types';
@@ -78,7 +79,7 @@ export function HoldingForm({ saving, problem, onProblem, onSave }: HoldingFormP
             type="text"
             placeholder="e.g. JEPQ"
             autoComplete="off"
-            maxLength={12}
+            maxLength={TICKER_MAX_LENGTH}
             value={ticker}
             onChange={(e) => setTicker(e.target.value)}
           />

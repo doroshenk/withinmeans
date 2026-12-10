@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { parseDollars } from './accounts';
 import { parseYm, type YearMonth, monthOfDate } from './dates';
 import { sumCents, type Cents } from './money';
+import { NAME_MAX_LENGTH, NOTE_MAX_LENGTH, tooLongMessage } from './textLimits';
 
 export const OTHER_INCOME_TYPES = [
   'side_work',
@@ -87,13 +88,14 @@ export function otherIncomeDraftError(draft: OtherIncomeDraft): string | undefin
 
 export const addOtherIncomeInput = z.object({
   date: z.iso.date(),
-  source: z.string().trim().min(1),
+  source: z.string().trim().min(1).max(NAME_MAX_LENGTH, tooLongMessage(NAME_MAX_LENGTH)),
   type: z.enum(OTHER_INCOME_TYPES),
   amountCents: z.number().int().positive().max(MAX_OTHER_INCOME_CENTS),
   accountId: z.uuid().optional(),
   note: z
     .string()
     .trim()
+    .max(NOTE_MAX_LENGTH, tooLongMessage(NOTE_MAX_LENGTH))
     .transform((note) => (note === '' ? undefined : note))
     .optional(),
 });

@@ -1,4 +1,10 @@
-import { acceptInviteInput, type AcceptInviteInput } from '@withinmeans/domain';
+import {
+  type AcceptInviteInput,
+  acceptInviteInput,
+  EMAIL_MAX_LENGTH,
+  NAME_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+} from '@withinmeans/domain';
 import { useEffect, useState, type FormEvent } from 'react';
 import { apiErrorMessage } from '../auth/errors';
 import { passwordStrength } from '../auth/strength';
@@ -138,11 +144,18 @@ export function Accept({
         </p>
         <label>
           First name
-          <input name="name" autoComplete="given-name" defaultValue={invite.inviteeName} required />
+          <input
+            maxLength={NAME_MAX_LENGTH}
+            name="name"
+            autoComplete="given-name"
+            defaultValue={invite.inviteeName}
+            required
+          />
         </label>
         <label>
           Email
           <input
+            maxLength={EMAIL_MAX_LENGTH}
             name="email"
             type="email"
             autoComplete="username"
@@ -153,6 +166,7 @@ export function Accept({
         <label>
           Password
           <input
+            maxLength={PASSWORD_MAX_LENGTH}
             name="password"
             type="password"
             autoComplete="new-password"

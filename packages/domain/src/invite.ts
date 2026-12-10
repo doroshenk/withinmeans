@@ -1,6 +1,7 @@
 import type { Temporal } from 'temporal-polyfill';
 import { z } from 'zod';
 import type { Clock } from './clock';
+import { EMAIL_MAX_LENGTH, NAME_MAX_LENGTH, NOTE_MAX_LENGTH, tooLongMessage } from './textLimits';
 
 /** Spec §3: an invite lasts 7 days; Resend starts a fresh 7. */
 export const INVITE_TTL_DAYS = 7;
@@ -10,10 +11,19 @@ const HOURS_PER_DAY = 24;
 
 /** Spec §3 step 3: the partner's first name, email, access level and an optional note. */
 export const invitePartnerInput = z.object({
-  name: z.string().trim().min(1, "Enter your partner's first name."),
-  email: z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address.')),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Enter your partner's first name.")
+    .max(NAME_MAX_LENGTH, tooLongMessage(NAME_MAX_LENGTH)),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(EMAIL_MAX_LENGTH, tooLongMessage(EMAIL_MAX_LENGTH))
+    .pipe(z.email('Enter a valid email address.')),
   role: z.enum(['full', 'view']),
-  note: z.string().trim().max(500, 'Keep the note under 500 characters.').default(''),
+  note: z.string().trim().max(NOTE_MAX_LENGTH, 'Keep the note under 500 characters.').default(''),
 });
 
 export type InvitePartnerInput = z.infer<typeof invitePartnerInput>;

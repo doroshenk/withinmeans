@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import {
+  EMAIL_MAX_LENGTH,
+  NAME_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  TIME_ZONE_MAX_LENGTH,
+  tooLongMessage,
+} from './textLimits';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
@@ -13,14 +20,29 @@ function isTimeZone(value: string): boolean {
 
 /** The login fields shared by sign-up and accepting an invite. */
 export const loginFields = {
-  name: z.string().trim().min(1, 'Enter your first name.'),
-  email: z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address.')),
-  password: z.string().min(MIN_PASSWORD_LENGTH, 'Your password needs at least 8 characters.'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter your first name.')
+    .max(NAME_MAX_LENGTH, tooLongMessage(NAME_MAX_LENGTH)),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(EMAIL_MAX_LENGTH, tooLongMessage(EMAIL_MAX_LENGTH))
+    .pipe(z.email('Enter a valid email address.')),
+  password: z
+    .string()
+    .min(MIN_PASSWORD_LENGTH, 'Your password needs at least 8 characters.')
+    .max(PASSWORD_MAX_LENGTH, tooLongMessage(PASSWORD_MAX_LENGTH)),
 };
 
 const base = {
   ...loginFields,
-  timeZone: z.string().refine(isTimeZone, 'Unknown time zone.'),
+  timeZone: z
+    .string()
+    .max(TIME_ZONE_MAX_LENGTH, tooLongMessage(TIME_ZONE_MAX_LENGTH))
+    .refine(isTimeZone, 'Unknown time zone.'),
 };
 
 /**
@@ -31,7 +53,11 @@ export const signUpInput = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('solo'), ...base }),
   z.object({
     mode: z.literal('partner'),
-    householdName: z.string().trim().min(1, 'Give your household a name.'),
+    householdName: z
+      .string()
+      .trim()
+      .min(1, 'Give your household a name.')
+      .max(NAME_MAX_LENGTH, tooLongMessage(NAME_MAX_LENGTH)),
     ...base,
   }),
 ]);

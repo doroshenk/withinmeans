@@ -1,4 +1,9 @@
-import { SUGGESTED_CATEGORIES, categoryNameError, nextColorIndex } from '@withinmeans/domain';
+import {
+  categoryNameError,
+  NAME_MAX_LENGTH,
+  nextColorIndex,
+  SUGGESTED_CATEGORIES,
+} from '@withinmeans/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { GENERIC_ERROR, apiErrorMessage } from '../auth/errors';
 import { useCan } from '../permissions';
@@ -148,6 +153,7 @@ export function CategoriesStep({ client }: { client: CategoriesClient }) {
               />
             )}
             <input
+              maxLength={NAME_MAX_LENGTH}
               className="category-name"
               type="text"
               aria-label={`Name of ${row.name}`}
@@ -196,6 +202,7 @@ export function CategoriesStep({ client }: { client: CategoriesClient }) {
           >
             <label htmlFor="new-category">New category</label>
             <input
+              maxLength={NAME_MAX_LENGTH}
               id="new-category"
               type="text"
               placeholder="e.g. Pets"

@@ -1,8 +1,10 @@
 import {
+  parseDollars,
+  NAME_MAX_LENGTH,
+  NOTE_MAX_LENGTH,
   OTHER_INCOME_TYPE_LABELS,
   OTHER_INCOME_TYPES,
   otherIncomeDraftError,
-  parseDollars,
   type OtherIncomeType,
 } from '@withinmeans/domain';
 import { useId, useState, type ReactNode, type Ref } from 'react';
@@ -87,6 +89,7 @@ export function OtherIncomeForm({
         <div className="field income-wide">
           <label htmlFor={`${id}-source`}>Source</label>
           <input
+            maxLength={NAME_MAX_LENGTH}
             ref={sourceRef}
             id={`${id}-source`}
             type="text"
@@ -167,6 +170,7 @@ export function OtherIncomeForm({
         <div className="field income-wide">
           <label htmlFor={`${id}-note`}>Note (optional)</label>
           <input
+            maxLength={NOTE_MAX_LENGTH}
             id={`${id}-note`}
             type="text"
             placeholder="e.g. Invoice #14"

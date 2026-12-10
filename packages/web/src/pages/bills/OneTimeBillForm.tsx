@@ -1,11 +1,12 @@
 import {
+  parseDollars,
   billAmountCents,
   billEditDraftError,
   dollarText,
   monthName,
-  oneTimeBillDraftError,
-  parseDollars,
   monthOfDate,
+  NAME_MAX_LENGTH,
+  oneTimeBillDraftError,
 } from '@withinmeans/domain';
 import { useId, useState, type ReactNode } from 'react';
 import type { BillFields, BillsData, BillsPageRow } from './types';
@@ -90,6 +91,7 @@ export function OneTimeBillForm({
         <div className="field">
           <label htmlFor={`${id}-name`}>Bill name</label>
           <input
+            maxLength={NAME_MAX_LENGTH}
             id={`${id}-name`}
             type="text"
             autoFocus={autoFocus}

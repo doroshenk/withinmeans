@@ -3,6 +3,7 @@ import {
   categoryNameError,
   categoryTotals,
   formatMoney,
+  NAME_MAX_LENGTH,
   nextColorIndex,
   type RecurringBillItem,
 } from '@withinmeans/domain';
@@ -193,6 +194,7 @@ export function CategoryManager({
                   <div className="field">
                     <label htmlFor={`${id}-rename`}>Category name</label>
                     <input
+                      maxLength={NAME_MAX_LENGTH}
                       id={`${id}-rename`}
                       type="text"
                       value={draftName}
@@ -270,6 +272,7 @@ export function CategoryManager({
         <div className="field">
           <label htmlFor={`${id}-new`}>New category</label>
           <input
+            maxLength={NAME_MAX_LENGTH}
             id={`${id}-new`}
             type="text"
             placeholder="e.g. Medical, Pets, Travel"

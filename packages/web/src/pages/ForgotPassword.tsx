@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { authErrorMessage } from '../auth/errors';
 import type { AuthClient } from '../auth/types';
 import { AuthLayout } from './AuthLayout';
+import { EMAIL_MAX_LENGTH, PASSWORD_MAX_LENGTH } from '@withinmeans/domain';
 
 export interface ForgotPasswordProps {
   auth: AuthClient;
@@ -69,7 +70,13 @@ export function ForgotPassword({ auth, onBack }: ForgotPasswordProps) {
           <p>Enter your email and we&apos;ll send you a code.</p>
           <label>
             Email
-            <input name="email" type="email" autoComplete="username" required />
+            <input
+              maxLength={EMAIL_MAX_LENGTH}
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+            />
           </label>
           {alert}
           <button type="submit" className="button" disabled={busy}>
@@ -90,7 +97,13 @@ export function ForgotPassword({ auth, onBack }: ForgotPasswordProps) {
           </label>
           <label>
             New password
-            <input name="password" type="password" autoComplete="new-password" required />
+            <input
+              maxLength={PASSWORD_MAX_LENGTH}
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+            />
           </label>
           {alert}
           <button type="submit" className="button" disabled={busy}>

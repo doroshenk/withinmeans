@@ -1,5 +1,6 @@
 import {
   cardDraftError,
+  MAX_NICKNAME_LENGTH,
   USUAL_PLAN_LABELS,
   USUAL_PLANS,
   type UsualPlan,
@@ -68,6 +69,7 @@ export function CardForm({ saving, problem, onProblem, onSave, onCancel }: CardF
         <div className="field">
           <label htmlFor={`${id}-nickname`}>Nickname</label>
           <input
+            maxLength={MAX_NICKNAME_LENGTH}
             id={`${id}-nickname`}
             type="text"
             placeholder="e.g. Travel card"

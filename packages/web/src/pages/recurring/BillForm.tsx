@@ -1,4 +1,4 @@
-import { billDraftError, dollarText, parseDollars } from '@withinmeans/domain';
+import { parseDollars, billDraftError, dollarText, NAME_MAX_LENGTH } from '@withinmeans/domain';
 import type { RecurringBillItem } from '@withinmeans/domain';
 import { useId, useState } from 'react';
 import type { CategoryRow } from '../CategoriesStep';
@@ -71,6 +71,7 @@ export function BillForm({
         <div className="field">
           <label htmlFor={`${id}-name`}>Bill name</label>
           <input
+            maxLength={NAME_MAX_LENGTH}
             id={`${id}-name`}
             type="text"
             // The form opens above the list: focus brings it into view.

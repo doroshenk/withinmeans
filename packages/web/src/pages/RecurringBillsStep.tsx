@@ -1,11 +1,12 @@
 import {
-  SUGGESTED_BILLS,
+  parseDollars,
   billDraftError,
   dueDayLabel,
   formatMoney,
   isSuggestionUsed,
-  parseDollars,
+  NAME_MAX_LENGTH,
   shareOfTakeHome,
+  SUGGESTED_BILLS,
 } from '@withinmeans/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { GENERIC_ERROR, apiErrorMessage } from '../auth/errors';
@@ -194,6 +195,7 @@ export function RecurringBillsStep({ client }: { client: RecurringBillsClient })
             <label>
               Bill name
               <input
+                maxLength={NAME_MAX_LENGTH}
                 type="text"
                 placeholder="e.g. Electric"
                 value={name}

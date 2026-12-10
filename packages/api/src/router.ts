@@ -1,6 +1,7 @@
 import { initTRPC, TRPCError } from '@trpc/server';
 import {
   acceptInviteInput,
+  inviteTokenInput,
   addAccountInput,
   addHoldingInput,
   updateBalanceInput,
@@ -202,7 +203,7 @@ export const appRouter = t.router({
 
   /** Spec §3, accepting an invite: what the accept screen shows. The token is the credential. */
   inviteDetails: publicProcedure
-    .input(z.object({ token: z.string().min(1) }))
+    .input(inviteTokenInput)
     .query(({ ctx, input }) => inviteDetails(ctx, input.token)),
 
   /** Spec §3, accepting an invite: the partner's own login and Membership. */

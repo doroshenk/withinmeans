@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NAME_MAX_LENGTH, tooLongMessage } from './textLimits';
 
 /** Spec §7 category colors, in order. A category stores its index into this list. */
 export const CATEGORY_COLORS: readonly string[] = [
@@ -62,7 +63,7 @@ export function deletedCategoryMessage(movedCount: number, toName: string): stri
   return `Moved ${movedCount} ${movedCount === 1 ? 'bill' : 'bills'} to ${toName}.`;
 }
 
-const name = z.string().trim().min(1);
+const name = z.string().trim().min(1).max(NAME_MAX_LENGTH, tooLongMessage(NAME_MAX_LENGTH));
 const id = z.uuid();
 const colorIndex = z.number().int().min(0).max(LAST_COLOR);
 

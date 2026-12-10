@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { authErrorMessage } from '../auth/errors';
 import type { AuthClient } from '../auth/types';
 import { AuthLayout } from './AuthLayout';
+import { EMAIL_MAX_LENGTH, PASSWORD_MAX_LENGTH } from '@withinmeans/domain';
 
 export interface SignInProps {
   auth: AuthClient;
@@ -39,11 +40,23 @@ export function SignIn({ auth, onSignedIn, onShowSignUp, onForgotPassword }: Sig
         <h1>Welcome back</h1>
         <label>
           Email
-          <input name="email" type="email" autoComplete="username" required />
+          <input
+            maxLength={EMAIL_MAX_LENGTH}
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+          />
         </label>
         <label>
           Password
-          <input name="password" type="password" autoComplete="current-password" required />
+          <input
+            maxLength={PASSWORD_MAX_LENGTH}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
         </label>
         <label className="check">
           <input name="keep" type="checkbox" />

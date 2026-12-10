@@ -1,26 +1,27 @@
 import {
+  payingTickers,
+  defaultLogDay,
   dividendDateError,
+  type DividendIncomeType,
   dollarText,
   formatMoney,
   formatMonthDay,
   formatShortDate,
-  defaultLogDay,
+  tickerError,
+  type IncomeData,
+  type IncomeType,
   logSplitPreview,
   logWeek,
   logWeekStart,
   newPaymentDate,
   normalizeTicker,
   OPTION_KINDS,
+  type OptionKind,
   optionTermsError,
-  payingTickers,
   recentOptionTickers,
   sameAsChoices,
   shiftWeeks,
-  tickerError,
-  type DividendIncomeType,
-  type IncomeData,
-  type IncomeType,
-  type OptionKind,
+  TICKER_MAX_LENGTH,
 } from '@withinmeans/domain';
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { contractCount, positiveCents } from './amounts';
@@ -397,7 +398,14 @@ function LogPremium({ data, client, reload }: FormProps) {
       )}
       <Messages problem={problem} notice={notice} />
       <SaveForm label="Next: strike and expiration" saving={saving} onSave={next}>
-        {typing && <Field label="Ticker" maxLength={12} value={other ?? ''} onValue={setOther} />}
+        {typing && (
+          <Field
+            label="Ticker"
+            maxLength={TICKER_MAX_LENGTH}
+            value={other ?? ''}
+            onValue={setOther}
+          />
+        )}
         <Field label="Opened on" type="date" value={openDate} onValue={setOpenDate} />
         <BigAmount
           inputRef={premiumBox}
