@@ -1,3 +1,5 @@
+// First, so Zod is jitless before any schema below is built (H-02, see validation.ts).
+export * from './validation';
 export * from './clock';
 export * from './dates';
 export * from './money';
@@ -41,4 +43,3 @@ export * from './startMonth';
 export * from './yearReview';
 export * from './yearBalances';
 export * from './yearReviewText';
-export * from './validation';

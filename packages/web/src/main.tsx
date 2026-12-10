@@ -9,14 +9,11 @@ import { createCognitoAuth } from './auth/cognito';
 import { loadConfig } from './config';
 import { ConfigMissing } from './pages/ConfigMissing';
 import './styles.css';
-import { tokensToCss } from './theme/tokens';
+import { startUnderCsp } from './csp';
 import { createApiClient } from './trpc';
 
-const tokenStyle = document.createElement('style');
-tokenStyle.textContent = `:root {
-${tokensToCss()}
-}`;
-document.head.appendChild(tokenStyle);
+// H-02: no inline <style>, and no Zod eval probe, under the site's Content-Security-Policy.
+startUnderCsp(document);
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');

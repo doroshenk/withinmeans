@@ -17,11 +17,10 @@ import { emptyWeek } from '../src/pages/weekStub';
 import { RoleProvider } from '../src/permissions';
 import { Shell } from '../src/shell/Shell';
 import '../src/styles.css';
-import { tokensToCss } from '../src/theme/tokens';
+import { startUnderCsp } from '../src/csp';
 
-const tokenStyle = document.createElement('style');
-tokenStyle.textContent = `:root {\n${tokensToCss()}\n}`;
-document.head.appendChild(tokenStyle);
+// H-02: as in main.tsx, so the CSP browser test sees what the site does.
+startUnderCsp(document);
 
 const bill = (id: string, name: string, dueDate: string, amountCents: number, autopay = false) => ({
   id,

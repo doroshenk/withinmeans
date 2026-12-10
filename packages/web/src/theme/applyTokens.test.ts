@@ -27,8 +27,7 @@ describe('H-02: the theme colours under a strict Content-Security-Policy', () =>
   });
 
   it('falls back to a <style> element in a browser without constructed stylesheets', () => {
-    // jsdom has none.
-    Reflect.deleteProperty(document, 'adoptedStyleSheets');
+    vi.stubGlobal('CSSStyleSheet', undefined);
 
     applyTokens(document);
 

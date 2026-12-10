@@ -240,8 +240,9 @@ describe('H-02: security headers on every response', () => {
     ]) {
       expect(csp).toContain(directive);
     }
-    expect(csp).not.toContain('unsafe-inline');
-    expect(csp).not.toContain('unsafe-eval');
+    expect(csp).not.toContain("'unsafe-inline'");
+    // 'wasm-unsafe-eval' (the PDF export's WebAssembly) is allowed; JavaScript eval is not.
+    expect(csp).not.toContain("'unsafe-eval'");
   });
 
   it('turns off the camera, microphone, location and payment features', () => {
