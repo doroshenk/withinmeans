@@ -266,3 +266,26 @@ describe('P1-04: acceptInvite', () => {
     expect(await real.inviteDetails({ token: TOKEN })).toBeDefined();
   });
 });
+
+describe('H-01: accepting with an email left unconfirmed', () => {
+  it('replaces a login unconfirmed for more than 24 hours, and the household it was alone in', async () => {
+    await (
+      await caller()
+    ).signUp({
+      mode: 'solo',
+      name: 'Squatter',
+      email: 'pat@example.test',
+      password: 'abcd1234',
+      timeZone: 'America/Chicago',
+    });
+    provider.unverified.add('pat@example.test');
+    provider.createdAt.set('pat@example.test', new Date(Date.UTC(2026, 10, 17, 11)));
+    await invitePat();
+
+    expect(await (await caller()).acceptInvite(accept)).toEqual({ status: 'joined' });
+
+    expect(provider.deleted).toContain('pat@example.test');
+    const names = await t.db.selectFrom('households').select('name').execute();
+    expect(names.map((h) => h.name)).toEqual(['The Examples']);
+  });
+});

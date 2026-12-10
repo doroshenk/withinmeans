@@ -105,3 +105,24 @@ describe('P0-08: AuthStack', () => {
     );
   });
 });
+
+describe('H-01: the email that confirms a login', () => {
+  it('sends a code in our words, from Cognito (works while SES is in its sandbox)', () => {
+    synth('dev').hasResourceProperties('AWS::Cognito::UserPool', {
+      VerificationMessageTemplate: Match.objectLike({
+        DefaultEmailOption: 'CONFIRM_WITH_CODE',
+        EmailSubject: 'Your Within Means code',
+        EmailMessage: Match.stringLikeRegexp('\{####\}'),
+      }),
+    });
+  });
+
+  it('uses Cognito’s own sender, not SES', () => {
+    const pool = Object.values(synth('dev').findResources('AWS::Cognito::UserPool'))[0] as {
+      Properties: { EmailConfiguration?: { EmailSendingAccount?: string } };
+    };
+    expect(pool.Properties.EmailConfiguration?.EmailSendingAccount ?? 'COGNITO_DEFAULT').toBe(
+      'COGNITO_DEFAULT',
+    );
+  });
+});

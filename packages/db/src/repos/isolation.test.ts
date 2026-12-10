@@ -815,6 +815,8 @@ const cases: Case[] = [
 /**
  * `signUp.createHousehold` is deliberately not in this table: it runs before any household
  * exists, takes no HouseholdContext and only inserts brand-new rows (see repos/signUp.ts).
+ * Nor is `signUp.removeUnconfirmed` (H-01): it acts on a login, by email, that could never reach
+ * household data, and is tested in repos/signUp.test.ts.
  */
 
 /**

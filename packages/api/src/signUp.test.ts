@@ -147,3 +147,56 @@ describe('P1-02: signUp', () => {
     expect(provider.deleted).toEqual(['sam@example.test']);
   });
 });
+
+describe('H-01: an email that already has a login', () => {
+  /** 25 or 23 hours before the test clock's now, Nov 18, 2026, noon UTC. */
+  const hoursAgo = (hours: number) => new Date(Date.UTC(2026, 10, 18, 12 - hours));
+
+  it('sign-up gives the same answer with no login, a confirmed one or an unconfirmed one', async () => {
+    const api = await caller();
+    expect(await api.signUp(solo)).toEqual({ status: 'created' });
+    // Confirmed (the fake counts a login as confirmed until marked otherwise).
+    expect(await api.signUp(solo)).toEqual({ status: 'created' });
+    provider.unverified.add(solo.email);
+    expect(await api.signUp(solo)).toEqual({ status: 'created' });
+    // Resend and confirm need a signed-in session, so they can't be asked about other addresses.
+  });
+
+  it('replaces a login left unconfirmed for more than 24 hours, with the household it made', async () => {
+    const api = await caller();
+    await api.signUp(solo);
+    provider.unverified.add(solo.email);
+    provider.createdAt.set(solo.email, hoursAgo(25));
+
+    expect(await api.signUp({ ...solo, name: 'Samantha' })).toEqual({ status: 'created' });
+
+    expect(provider.deleted).toEqual([solo.email]);
+    const users = await t.db.selectFrom('users').select('name').execute();
+    expect(users.map((u) => u.name)).toEqual(['Samantha']);
+    const households = await t.db.selectFrom('households').select('name').execute();
+    expect(households.map((h) => h.name)).toEqual(["Samantha's household"]);
+  });
+
+  it('keeps one unconfirmed for less than 24 hours: a sign-up may be in progress', async () => {
+    const api = await caller();
+    await api.signUp(solo);
+    provider.unverified.add(solo.email);
+    provider.createdAt.set(solo.email, hoursAgo(23));
+
+    await api.signUp({ ...solo, name: 'Samantha' });
+
+    expect(provider.deleted).toEqual([]);
+    const users = await t.db.selectFrom('users').select('name').execute();
+    expect(users.map((u) => u.name)).toEqual(['Sam']);
+  });
+
+  it('never replaces a confirmed login, however old', async () => {
+    const api = await caller();
+    await api.signUp(solo);
+    provider.createdAt.set(solo.email, hoursAgo(24 * 30));
+
+    await api.signUp({ ...solo, name: 'Samantha' });
+
+    expect(provider.deleted).toEqual([]);
+  });
+});

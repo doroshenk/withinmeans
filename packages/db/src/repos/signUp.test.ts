@@ -76,3 +76,47 @@ describe('P1-02: signUp.createHousehold', () => {
     expect(u?.email).toBe('sam@example.test');
   });
 });
+
+describe('H-01: signUp.removeUnconfirmed (a login that never confirmed its email)', () => {
+  it('removes the user, its membership and the household it was alone in', async () => {
+    await signUp.createHousehold(t.db, sam);
+
+    await signUp.removeUnconfirmed(t.db, 'SAM@example.test');
+
+    expect(await t.db.selectFrom('users').selectAll().execute()).toEqual([]);
+    expect(await t.db.selectFrom('memberships').selectAll().execute()).toEqual([]);
+    expect(await t.db.selectFrom('households').selectAll().execute()).toEqual([]);
+  });
+
+  it('keeps a household that has another member', async () => {
+    const { householdId } = await signUp.createHousehold(t.db, {
+      ...sam,
+      email: 'owner@example.test',
+      cognitoSub: 'sub-owner',
+    });
+    const partner = await t.db
+      .insertInto('users')
+      .values({ email: 'pat@example.test', name: 'Pat', cognito_sub: 'sub-pat' })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await t.db
+      .insertInto('memberships')
+      .values({ household_id: householdId, user_id: partner.id, role: 'full' })
+      .execute();
+
+    await signUp.removeUnconfirmed(t.db, 'pat@example.test');
+
+    expect((await t.db.selectFrom('users').select('email').execute()).map((u) => u.email)).toEqual([
+      'owner@example.test',
+    ]);
+    expect(await t.db.selectFrom('households').select('id').execute()).toHaveLength(1);
+  });
+
+  it('does nothing for an email with no user', async () => {
+    await signUp.createHousehold(t.db, sam);
+
+    await signUp.removeUnconfirmed(t.db, 'nobody@example.test');
+
+    expect(await t.db.selectFrom('users').selectAll().execute()).toHaveLength(1);
+  });
+});

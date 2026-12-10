@@ -9,4 +9,10 @@ export interface AuthClient {
   getAccessToken(): Promise<string | undefined>;
   /** The email of the signed-in session. Only for showing who is signed in. */
   getEmail?(): Promise<string | undefined>;
+  /** H-01: has the signed-in login confirmed its email? Undefined means it isn't asked. */
+  isEmailVerified?(): Promise<boolean>;
+  /** H-01: emails the signed-in login a code that confirms its email. */
+  sendEmailCode?(): Promise<void>;
+  /** H-01: confirms the email with that code. */
+  confirmEmail?(code: string): Promise<void>;
 }

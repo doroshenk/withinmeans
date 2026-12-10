@@ -8,6 +8,8 @@ import type {
 } from '@withinmeans/domain';
 import type { AuthClient } from './auth/types';
 import { Accept, type InviteDetails } from './pages/Accept';
+import { AuthLayout } from './pages/AuthLayout';
+import { ConfirmEmail } from './pages/ConfirmEmail';
 import type { AccountsPageCalls, BalancesClient, ForecastClient } from './pages/accounts/types';
 import { AccountsPage } from './pages/AccountsPage';
 import { AllocationPage } from './pages/AllocationPage';
@@ -62,6 +64,8 @@ export interface AppProps {
 
 type View =
   | 'checking'
+  /** H-01: signed in, but the email isn't confirmed yet. */
+  | 'confirm-email'
   | 'forgot'
   | 'sign-in'
   | 'sign-up'
@@ -106,11 +110,35 @@ export function App({ auth, createClient, location = window.location }: AppProps
   const [view, setView] = useState<View>(token === undefined ? 'checking' : 'accept');
   const client = useMemo(() => createClient(auth), [auth, createClient]);
 
+  /** H-01: a code is emailed as "Check your email" opens only right after signing in. */
+  const [freshSignIn, setFreshSignIn] = useState(false);
+  /** H-01: signed in; the app opens once the login's email is confirmed. */
+  const signedIn = useCallback(
+    async (fresh: boolean) => {
+      const confirmed = auth.isEmailVerified === undefined || (await auth.isEmailVerified());
+      setFreshSignIn(fresh);
+      setView(confirmed ? 'hello' : 'confirm-email');
+    },
+    [auth],
+  );
+  const onSignedIn = () => void signedIn(true);
+
   // Already signed in (a saved session)? Go straight to the app.
   useEffect(() => {
     if (token !== undefined) return;
-    void auth.getAccessToken().then((token) => setView(token ? 'hello' : 'sign-in'));
-  }, [auth, token]);
+    void auth.getAccessToken().then((token) => (token ? signedIn(false) : setView('sign-in')));
+  }, [auth, token, signedIn]);
+
+  /** The session's email, for "Check your email". */
+  const [sessionAddress, setSessionAddress] = useState<string>();
+  useEffect(() => {
+    if (view !== 'confirm-email') return;
+    let cancelled = false;
+    void auth.getEmail?.().then((found) => !cancelled && setSessionAddress(found));
+    return () => {
+      cancelled = true;
+    };
+  }, [auth, view]);
 
   /** The month "View" in Quick Add, or a link to a month, asked for; `visit` remakes the page to show it. */
   const [target, setTarget] = useState<{
@@ -162,6 +190,20 @@ export function App({ auth, createClient, location = window.location }: AppProps
   );
 
   if (view === 'checking') return <p role="status">Loading…</p>;
+  if (view === 'confirm-email' && auth.sendEmailCode && auth.confirmEmail) {
+    return (
+      <AuthLayout>
+        <ConfirmEmail
+          email={sessionAddress}
+          sendCode={auth.sendEmailCode}
+          confirm={auth.confirmEmail}
+          onConfirmed={() => setView('hello')}
+          onSignOut={signOut}
+          sendOnOpen={freshSignIn}
+        />
+      </AuthLayout>
+    );
+  }
   if (view === 'accept' && token !== undefined) {
     return (
       <Accept
@@ -169,7 +211,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
         token={token}
         inviteDetails={(input) => client.inviteDetails.query(input)}
         acceptInvite={(input) => client.acceptInvite.mutate(input)}
-        onSignedIn={() => setView('hello')}
+        onSignedIn={onSignedIn}
         onShowSignIn={() => setView('sign-in')}
       />
     );
@@ -181,7 +223,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
         signUp={(input) => client.signUp.mutate(input)}
         invitePartner={(input) => client.invitePartner.mutate(input)}
         resendInvite={(input) => client.resendInvite.mutate(input)}
-        onSignedIn={() => setView('hello')}
+        onSignedIn={onSignedIn}
         onShowSignIn={() => setView('sign-in')}
       />
     );
@@ -258,7 +300,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
     return (
       <SignIn
         auth={auth}
-        onSignedIn={() => setView('hello')}
+        onSignedIn={onSignedIn}
         onShowSignUp={() => setView('sign-up')}
         onForgotPassword={() => setView('forgot')}
       />

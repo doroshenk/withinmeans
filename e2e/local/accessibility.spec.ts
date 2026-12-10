@@ -112,6 +112,14 @@ const PAGES: { name: string; url: string; go: Step; ready: string; once?: true }
     ready: 'managing the money',
   },
   {
+    // H-01: signed in, email not yet confirmed.
+    name: 'Check your email',
+    url: '/app.html?unconfirmed',
+    once: true,
+    go: async () => {},
+    ready: 'Check your email',
+  },
+  {
     name: 'Forgot password',
     once: true,
     url: '/app.html?signedout',

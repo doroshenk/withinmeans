@@ -3,6 +3,7 @@ import { acceptInvite as acceptInviteRepo, Conflict, NotFound } from '@withinmea
 import type { InvitePreview } from '@withinmeans/db';
 import type { AcceptInviteInput } from '@withinmeans/domain';
 import type { Context } from './context.js';
+import { createLoginReplacingUnconfirmed } from './signUp.js';
 
 export const INVITE_GONE_MESSAGE = 'This invite link has expired or was already used.';
 /** The same words whether the email has a login, or only our database knows it. */
@@ -29,7 +30,7 @@ export async function acceptInvite(
 ): Promise<{ status: 'joined' }> {
   // Check the link first so a dead link never creates a login.
   await inviteDetails(ctx, input.token);
-  const login = await ctx.identityProvider.createLogin(input.email, input.password);
+  const login = await createLoginReplacingUnconfirmed(ctx, input.email, input.password);
   if (login === 'exists') {
     throw new TRPCError({ code: 'CONFLICT', message: ACCEPT_FAILED_MESSAGE });
   }
