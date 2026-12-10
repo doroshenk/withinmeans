@@ -1,6 +1,7 @@
 import {
   AdminCreateUserCommand,
   AdminDeleteUserCommand,
+  AdminGetUserCommand,
   AdminSetUserPasswordCommand,
   UsernameExistsException,
   type CognitoIdentityProviderClient,
@@ -18,21 +19,32 @@ export interface IdentityProvider {
 
 /**
  * Sign-up goes through our API, not the pool's public SignUp, so the answer never reveals
- * whether an email has an account. The login is created already confirmed (no email is sent);
- * a "confirm your email" step is a later decision. Console: Cognito → User pools → Users.
+ * whether an email has an account. The login can sign in with its password, but its email is
+ * not verified until it enters the code Cognito emails (H-01). Console: Cognito → User pools → Users.
  */
 export function createCognitoIdentityProvider(opts: {
   userPoolId: string;
   client: Pick<CognitoIdentityProviderClient, 'send'>;
 }): IdentityProvider {
   const { userPoolId, client } = opts;
+  /** Emails already confirmed: asked once per Lambda instance. */
+  const verified = new Set<string>();
   const deleteLogin = async (email: string) => {
     await client.send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: email }));
   };
   return {
     deleteLogin,
-    isEmailVerified() {
-      throw new Error('not implemented');
+    async isEmailVerified(email) {
+      if (verified.has(email)) return true;
+      const user = await client.send(
+        new AdminGetUserCommand({ UserPoolId: userPoolId, Username: email }),
+      );
+      const yes = user.UserAttributes?.some(
+        (a) => a.Name === 'email_verified' && a.Value === 'true',
+      );
+      // A confirmed email stays confirmed, so it is remembered for this Lambda's life.
+      if (yes === true) verified.add(email);
+      return yes === true;
     },
     async createLogin(email, password) {
       let sub: string | undefined;
@@ -42,10 +54,8 @@ export function createCognitoIdentityProvider(opts: {
             UserPoolId: userPoolId,
             Username: email,
             MessageAction: 'SUPPRESS',
-            UserAttributes: [
-              { Name: 'email', Value: email },
-              { Name: 'email_verified', Value: 'true' },
-            ],
+            // H-01: not verified here. The login confirms it with an emailed code after sign-in.
+            UserAttributes: [{ Name: 'email', Value: email }],
           }),
         );
         sub = created.User?.Attributes?.find((a) => a.Name === 'sub')?.Value;

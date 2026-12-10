@@ -38,6 +38,8 @@ document.head.appendChild(tokenStyle);
 const params = new URLSearchParams(location.search);
 const signedOut = params.has('signedout');
 const filled = !params.has('empty');
+/** `?unconfirmed`: signed in, with the email not yet confirmed (H-01). */
+const unconfirmed = params.has('unconfirmed');
 
 const unused = () => Promise.reject(new Error('not used in this harness'));
 const auth: AuthClient = {
@@ -47,6 +49,9 @@ const auth: AuthClient = {
   resetPassword: () => Promise.resolve(),
   getAccessToken: () => Promise.resolve(signedOut ? undefined : 'token'),
   getEmail: () => Promise.resolve('sam@example.com'),
+  isEmailVerified: () => Promise.resolve(!unconfirmed),
+  sendEmailCode: () => Promise.resolve(),
+  confirmEmail: () => Promise.resolve(),
 };
 
 const client = {

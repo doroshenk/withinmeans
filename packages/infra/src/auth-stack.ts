@@ -1,5 +1,11 @@
 import { CfnOutput, Duration, RemovalPolicy, Stack, Tags, type StackProps } from 'aws-cdk-lib';
-import { AccountRecovery, FeaturePlan, UserPool, UserPoolClient } from 'aws-cdk-lib/aws-cognito';
+import {
+  AccountRecovery,
+  FeaturePlan,
+  UserPool,
+  UserPoolClient,
+  VerificationEmailStyle,
+} from 'aws-cdk-lib/aws-cognito';
 import type { Construct } from 'constructs';
 import type { Stage } from './data-stack.js';
 
@@ -40,6 +46,15 @@ export class AuthStack extends Stack {
         requireSymbols: false,
       },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
+      // H-01: the code that confirms a new login's email. Cognito sends it (its own sender, so it
+      // works while SES is in its sandbox; about 50 emails a day). Console: Cognito → User pools →
+      // Messaging → Message templates → Verification message.
+      userVerification: {
+        emailStyle: VerificationEmailStyle.CODE,
+        emailSubject: 'Your Within Means code',
+        emailBody:
+          'Your Within Means code is {####}. Enter it on the "Check your email" screen to confirm this email address.',
+      },
       removalPolicy: isProd ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
     Tags.of(pool).add('Stage', props.stage);

@@ -67,7 +67,8 @@ Design: `SignIn.dc.html`, `Setup.dc.html`
    - **Just me:** one member, and no partner can be added later.
    - **Me and a partner:** the user names the household and invites the partner during sign-up.
 2. **Create your login:** first name, email, password. The password needs at least 8 characters; show a 4-step strength meter. Partner mode also asks for the household name.
-3. **Invite your partner** (partner mode only):
+   - **Check your email** (H-01, owner's decision Dec 9, 2026: sign-up stays open to anyone, but every email is verified). A 6-digit code is emailed to the address; the login reaches no household data until it is entered. "Send a new code" sends another. Sign-up's answer never says whether the address already had a login. The household is created with the login and stays out of reach until the email is confirmed; a login that never confirms is left as it is.
+3. **Invite your partner** (partner mode only, after the email is confirmed):
    - Fields: partner's first name, email, access level and an optional note.
    - Access is either **Full access** (add, edit, delete) or **View only**.
    - Reject the partner's email if it matches the user's own.
@@ -77,7 +78,7 @@ Design: `SignIn.dc.html`, `Setup.dc.html`
 ### The partner accepting an invite
 
 - The invite email links to an accept screen. It shows who invited them, the household name, the note and the access level.
-- The partner creates their own login: name, email (prefilled with the invited address, but editable) and password.
+- The partner creates their own login: name, email (prefilled with the invited address, but editable) and password. Like any new login, it confirms its email with a code before it sees the household (§3, Check your email).
 - On joining they see the same household data. Their login and password are their own.
 
 ### Sign in
