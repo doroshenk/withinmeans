@@ -184,7 +184,8 @@ describe('P0-13: WebStack uploads the built web app', () => {
       Exclude: ['*'],
       Include: ['assets/*'],
       SystemMetadata: { 'cache-control': 'public, max-age=31536000, immutable' },
-      Prune: true,
+      // Old builds' files stay: a page opened before a deploy can still load its lazy chunks.
+      Prune: false,
     });
   });
 
