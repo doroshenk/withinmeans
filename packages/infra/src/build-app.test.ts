@@ -93,6 +93,25 @@ describe('P0-07: buildApp data stacks', () => {
     }
   });
 
+  it("H-06: only a stage's own deploy role may reach its database and backups", () => {
+    const assembly = buildApp('111111111111', undefined, { bundle: false }).synth();
+    const json = (name: string): string =>
+      JSON.stringify(assembly.stacks.find((s) => s.stackName === name)?.template);
+    for (const [stage, other] of [
+      ['dev', 'prod'],
+      ['prod', 'dev'],
+    ] as const) {
+      const data = json(`DataStack-${stage}`);
+      expect(data).toContain(`"withinmeans-github-deploy-${stage}"`);
+      for (const stack of assembly.stacks.filter((s) => s.stackName.endsWith(`-${stage}`))) {
+        const text = JSON.stringify(stack.template);
+        expect(text, stack.stackName).not.toContain(`withinmeans-github-deploy-${other}`);
+        // The old shared role (removed in H-06b) gets nothing from any stage.
+        expect(text, stack.stackName).not.toContain('"withinmeans-github-deploy"');
+      }
+    }
+  });
+
   it('P0-07: the entry file reads --context stage from CDK_CONTEXT_JSON', async () => {
     const { stageFromContext } = await import('./app.js');
     expect(stageFromContext('{"stage":"dev"}')).toBe('dev');

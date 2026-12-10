@@ -109,8 +109,29 @@ describe('P0-13: deploy.yml (shared by both stages)', () => {
   it('P0-13: authenticates with OIDC only; no stored AWS keys', () => {
     expect(text()).toContain('id-token: write');
     expect(text()).toContain('aws-actions/configure-aws-credentials');
-    expect(text()).toContain('vars.AWS_DEPLOY_ROLE_ARN');
     expect(text()).not.toMatch(/AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID/);
+  });
+
+  it('H-06: assumes the prod deploy role for prod and the dev deploy role for dev', () => {
+    const creds = steps(file).filter((s) =>
+      (s.uses ?? '').startsWith('aws-actions/configure-aws-credentials'),
+    );
+    expect(creds).toHaveLength(1);
+    expect(creds[0]?.with?.['role-to-assume']).toBe(
+      "${{ inputs.stage == 'prod' && vars.AWS_PROD_DEPLOY_ROLE_ARN || vars.AWS_DEV_DEPLOY_ROLE_ARN }}",
+    );
+  });
+
+  it('H-06: stops with a clear message before signing in if the stage has no role variable', () => {
+    const all = steps(file);
+    const guard = all.findIndex((s) => (s.run ?? '').includes('AWS_PROD_DEPLOY_ROLE_ARN'));
+    const creds = all.findIndex((s) =>
+      (s.uses ?? '').startsWith('aws-actions/configure-aws-credentials'),
+    );
+    expect(guard).toBeGreaterThanOrEqual(0);
+    expect(guard).toBeLessThan(creds);
+    expect(all[guard]?.run).toContain('AWS_DEV_DEPLOY_ROLE_ARN');
+    expect(all[guard]?.run).toContain('exit 1');
   });
 
   it('P0-13: runs one deploy per stage at a time and never cancels one midway', () => {
@@ -264,7 +285,33 @@ describe('P2-12: conformance.yml (the release waits for it to be green)', () => 
     expect(`${run?.run ?? ''}${JSON.stringify(run?.env ?? {})}`).toContain(
       'DSQL_APP_ROLE_PRINCIPAL',
     );
-    expect(JSON.stringify(run?.env ?? {})).toContain('vars.AWS_DEPLOY_ROLE_ARN');
+    expect(JSON.stringify(run?.env ?? {})).toContain('vars.AWS_DEV_DEPLOY_ROLE_ARN');
+  });
+
+  it('H-06: runs on the dev database as the dev deploy role', () => {
+    const creds = steps('conformance.yml').find((s) =>
+      (s.uses ?? '').startsWith('aws-actions/configure-aws-credentials'),
+    );
+    expect(creds?.with?.['role-to-assume']).toBe('${{ vars.AWS_DEV_DEPLOY_ROLE_ARN }}');
+  });
+});
+
+describe('H-06: every workflow uses a per-stage deploy role', () => {
+  it('H-06: the identity check signs in as the dev deploy role (it runs from main)', () => {
+    const creds = steps('aws-identity.yml').find((s) =>
+      (s.uses ?? '').startsWith('aws-actions/configure-aws-credentials'),
+    );
+    expect(creds?.with?.['role-to-assume']).toBe('${{ vars.AWS_DEV_DEPLOY_ROLE_ARN }}');
+  });
+
+  it.each([
+    'aws-identity.yml',
+    'conformance.yml',
+    'deploy.yml',
+    'deploy-dev.yml',
+    'deploy-prod.yml',
+  ])('H-06: %s no longer uses the old shared role variable', (file) => {
+    expect(read(`.github/workflows/${file}`)).not.toContain('AWS_DEPLOY_ROLE_ARN');
   });
 });
 
