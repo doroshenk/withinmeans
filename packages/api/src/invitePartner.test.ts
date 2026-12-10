@@ -2,6 +2,7 @@ import type { Database } from '@withinmeans/db';
 import { createTestDb, type TestDb } from '@withinmeans/db/testing';
 import { fixedClock } from '@withinmeans/domain';
 import { Temporal } from 'temporal-polyfill';
+import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createContextFactory } from './context.js';
 import { appRouter } from './router.js';
@@ -12,6 +13,9 @@ import {
   fakeVerifier,
   testClock,
 } from './testing.js';
+
+const hashOf = (token: string): string =>
+  `sha256:${createHash('sha256').update(token, 'utf8').digest('hex')}`;
 
 let t: TestDb;
 let invites: ReturnType<typeof fakeInviteDeps>;
@@ -94,7 +98,7 @@ describe('P1-03: invitePartner', () => {
       email: 'pat@example.test',
       role: 'view',
       note: 'Welcome!',
-      token: 'token-1',
+      token: hashOf('token-1'),
       accepted_at: null,
     });
     expect(row?.expires_at.toISOString()).toBe('2026-11-25T12:00:00.000Z');
@@ -215,6 +219,20 @@ describe('P1-03: invitePartner', () => {
   });
 });
 
+describe('H-11: the emailed link and the stored hash', () => {
+  it('H-11: a new invite stores only the hash; the emailed link still works', async () => {
+    await signUp();
+    await (await caller(SAM)).invitePartner(pat);
+
+    const [row] = await t.db.selectFrom('invites').select('token').execute();
+    expect(row?.token).toBe(hashOf('token-1'));
+    const link = new URL(invites.emailSender.sent[0]?.acceptUrl ?? '');
+    const token = link.searchParams.get('token') ?? '';
+    expect(token).toBe('token-1');
+    expect(await (await caller()).inviteDetails({ token })).toMatchObject({ inviteeName: 'Pat' });
+  });
+});
+
 describe('P1-03: resendInvite', () => {
   it('P1-03: Resend issues a new token and a fresh 7 days, and the old token stops working', async () => {
     await signUp();
@@ -229,7 +247,8 @@ describe('P1-03: resendInvite', () => {
 
     expect(again).toMatchObject({ id: first.id, status: 'pending', daysLeft: 7 });
     const [row] = await t.db.selectFrom('invites').selectAll().execute();
-    expect(row?.token).toBe('token-2');
+    // H-11: the database holds the new link's hash, never the link.
+    expect(row?.token).toBe(hashOf('token-2'));
     expect(row?.expires_at.toISOString()).toBe('2026-11-28T12:00:00.000Z');
     const stale = await t.db
       .selectFrom('invites')

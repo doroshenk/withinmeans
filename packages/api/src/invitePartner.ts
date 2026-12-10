@@ -40,7 +40,8 @@ function statusOf(invite: Invite, ctx: Pick<MemberContext, 'clock'>): InviteStat
   };
 }
 
-async function sendEmail(ctx: MemberContext, invite: Invite): Promise<void> {
+/** `token` is the link's secret: the invite row holds only its hash. */
+async function sendEmail(ctx: MemberContext, invite: Invite, token: string): Promise<void> {
   await ctx.invites.emailSender.sendInvite({
     to: invite.email,
     inviteeName: invite.name,
@@ -48,7 +49,7 @@ async function sendEmail(ctx: MemberContext, invite: Invite): Promise<void> {
     householdName: ctx.identity.membership.householdName,
     role: invite.role,
     note: invite.note,
-    acceptUrl: `${ctx.invites.appUrl}/accept?token=${encodeURIComponent(invite.token)}`,
+    acceptUrl: `${ctx.invites.appUrl}/accept?token=${encodeURIComponent(token)}`,
     expiresAt: expiryOf(invite),
   });
 }
@@ -79,16 +80,17 @@ export function invitePartner(
         message: 'An invite is already waiting. Use Resend instead.',
       });
     }
+    const token = ctx.invites.newToken();
     const invite = await invites.create(ctx.db, ctx.household, {
       name: input.name,
       email: input.email,
       role: input.role,
       note: input.note,
-      token: ctx.invites.newToken(),
+      token,
       expiresAt: freshExpiry(ctx),
     });
     try {
-      await sendEmail(ctx, invite);
+      await sendEmail(ctx, invite, token);
     } catch (err) {
       await invites.revoke(ctx.db, ctx.household, invite.id);
       throw err;
@@ -100,11 +102,12 @@ export function invitePartner(
 /** Resend: a new token and a fresh 7 days; the old link stops working. */
 export function resendInvite(ctx: MemberContext, inviteId: string): Promise<InviteStatus> {
   return translated(async () => {
+    const token = ctx.invites.newToken();
     const invite = await invites.reissue(ctx.db, ctx.household, inviteId, {
-      token: ctx.invites.newToken(),
+      token,
       expiresAt: freshExpiry(ctx),
     });
-    await sendEmail(ctx, invite);
+    await sendEmail(ctx, invite, token);
     return statusOf(invite, ctx);
   });
 }

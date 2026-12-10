@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Conflict, InvalidInput, NotFound } from '../context.js';
 import { clearAll, seedHousehold, type Seeded } from '../testing/fixtures.js';
@@ -268,7 +269,12 @@ describe('P1-03 invite reissue (Resend)', () => {
 
   it('P1-03: Resend swaps in a new token and expiry; the old token no longer finds the invite', async () => {
     const reissued = await invites.reissue(t.db, A.ctx(), A.inviteId, next);
-    expect(reissued).toMatchObject({ id: A.inviteId, token: 'tok-new', accepted_at: null });
+    // H-11: the row holds the new token's hash.
+    expect(reissued).toMatchObject({
+      id: A.inviteId,
+      token: `sha256:${createHash('sha256').update('tok-new').digest('hex')}`,
+      accepted_at: null,
+    });
     expect(reissued.expires_at).toEqual(next.expiresAt);
     expect(await invites.findByToken(t.db, A.inviteToken)).toBeUndefined();
     expect((await invites.findByToken(t.db, 'tok-new'))?.id).toBe(A.inviteId);
