@@ -129,10 +129,27 @@ describe('P0-13: deploy.yml (shared by both stages)', () => {
     expect(text()).not.toMatch(/DataStack-(dev|prod)\b/);
   });
 
-  it("P1-14: deploys the stage's scheduled jobs, before the migrations", () => {
+  it("P1-14: deploys the stage's scheduled jobs (H-05: after the migrations)", () => {
     const jobs = at(file, 'JobsStack-${{ inputs.stage }}');
     expect(steps(file)[jobs]?.run).toContain('cdk deploy');
-    expect(jobs).toBeLessThan(at(file, 'pnpm migrate'));
+    expect(jobs).toBeGreaterThan(at(file, 'pnpm migrate'));
+  });
+
+  it('H-05: the database and its access come first; the API and jobs that use them after', () => {
+    const first = at(file, 'DataStack-${{ inputs.stage }}');
+    const firstRun = steps(file)[first]?.run ?? '';
+    expect(firstRun).toContain('cdk deploy');
+    expect(firstRun).toContain('AuthStack-${{ inputs.stage }}');
+    expect(firstRun).not.toContain('ApiStack-');
+    expect(firstRun).not.toContain('JobsStack-');
+    const migrate = at(file, 'pnpm migrate');
+    expect(migrate).toBeGreaterThan(first);
+    expect(at(file, 'scripts/backup-now.sh')).toBeLessThan(migrate);
+    const api = at(file, 'ApiStack-${{ inputs.stage }}');
+    expect(steps(file)[api]?.run).toContain('cdk deploy');
+    expect(steps(file)[api]?.run).toContain('JobsStack-${{ inputs.stage }}');
+    expect(api).toBeGreaterThan(migrate);
+    expect(at(file, 'WebStack-${{ inputs.stage }}')).toBeGreaterThan(api);
   });
 
   it('P0-13: builds the web app with the stage Cognito pool before the website stack uploads it', () => {
@@ -240,6 +257,14 @@ describe('P2-12: conformance.yml (the release waits for it to be green)', () => 
   it('P2-12: gives the suite on real DSQL at least 45 minutes (it has outgrown 20)', () => {
     const job = Object.values(load('conformance.yml').jobs)[0];
     expect(job?.['timeout-minutes']).toBeGreaterThanOrEqual(45);
+  });
+
+  it('H-05: tells the suite which IAM role it runs as, so it can test connecting as the app role', () => {
+    const run = steps('conformance.yml').find((s) => (s.run ?? '').includes('conformance'));
+    expect(`${run?.run ?? ''}${JSON.stringify(run?.env ?? {})}`).toContain(
+      'DSQL_APP_ROLE_PRINCIPAL',
+    );
+    expect(JSON.stringify(run?.env ?? {})).toContain('vars.AWS_DEPLOY_ROLE_ARN');
   });
 });
 

@@ -2,12 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Database } from '../db.js';
 import { runMigrateCli, type MigrateCliDeps } from './migrateCli.js';
 
+const API_ROLE = 'arn:aws:iam::111111111111:role/DataStack-dev-ApiFunctionRole';
+const EXPORT_ROLE = 'arn:aws:iam::111111111111:role/DataStack-dev-ExportFunctionRole';
+
 function deps(overrides: Partial<MigrateCliDeps> = {}) {
   const destroy = vi.fn().mockResolvedValue(undefined);
   const db = { destroy } as unknown as Database;
   const d = {
     lookupEndpoint: vi.fn().mockResolvedValue('abc.dsql.us-east-2.on.aws'),
     connect: vi.fn().mockReturnValue(db),
+    lookupFunctionRoles: vi.fn().mockResolvedValue([API_ROLE, EXPORT_ROLE]),
+    prepareAppRole: vi.fn().mockResolvedValue(undefined),
     migrate: vi.fn().mockResolvedValue(['0001_core.sql']),
     log: vi.fn(),
     env: {},
@@ -25,6 +30,24 @@ describe('P0-07: pnpm migrate --stage', () => {
     expect(d.migrate).toHaveBeenCalledWith(db);
     expect(destroy).toHaveBeenCalledOnce();
     expect(d.log).toHaveBeenCalledWith(expect.stringContaining('0001_core.sql'));
+  });
+
+  it('H-05: first makes the app role and maps the function roles of DataStack-<stage> to it', async () => {
+    const order: string[] = [];
+    const { d, db } = deps({
+      prepareAppRole: vi.fn(() => {
+        order.push('prepare');
+        return Promise.resolve();
+      }),
+      migrate: vi.fn(() => {
+        order.push('migrate');
+        return Promise.resolve([]);
+      }),
+    });
+    await runMigrateCli(['--stage', 'dev'], d);
+    expect(d.lookupFunctionRoles).toHaveBeenCalledWith('DataStack-dev');
+    expect(d.prepareAppRole).toHaveBeenCalledWith(db, [API_ROLE, EXPORT_ROLE]);
+    expect(order).toEqual(['prepare', 'migrate']);
   });
 
   it('P0-07: says so when there is nothing to apply', async () => {

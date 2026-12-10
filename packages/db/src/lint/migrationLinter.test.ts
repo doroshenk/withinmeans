@@ -43,6 +43,19 @@ describe('migration linter: rejects what DSQL cannot do', () => {
   });
 });
 
+describe('H-05: GRANT and REVOKE are schema changes', () => {
+  it('H-05: a migration mixing GRANT with DML is rejected', () => {
+    expect(rules('GRANT SELECT ON t TO r; INSERT INTO t (a) VALUES (1);')).toContain(
+      'no-mixed-ddl-dml',
+    );
+    expect(rules('REVOKE SELECT ON t FROM r; DELETE FROM t;')).toContain('no-mixed-ddl-dml');
+  });
+
+  it('H-05: GRANT alongside CREATE is fine', () => {
+    expect(rules('CREATE TABLE t (a int); GRANT SELECT ON t TO r;')).toEqual([]);
+  });
+});
+
 describe('migration linter: avoids false positives', () => {
   it('accepts LANGUAGE sql functions', () => {
     expect(rules('CREATE FUNCTION f() RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql;')).toEqual([]);

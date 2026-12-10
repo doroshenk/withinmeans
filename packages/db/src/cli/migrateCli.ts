@@ -4,6 +4,10 @@ export interface MigrateCliDeps {
   /** Reads the ClusterEndpoint output of a CloudFormation stack. */
   lookupEndpoint(stack: string): Promise<string>;
   connect(endpoint: string): Database;
+  /** H-05: the ARNs of the IAM roles the API and export functions run as (DataStack outputs). */
+  lookupFunctionRoles(stack: string): Promise<string[]>;
+  /** H-05: creates the app database role if missing and maps the given IAM roles to it. */
+  prepareAppRole(db: Database, iamRoleArns: string[]): Promise<void>;
   migrate(db: Database): Promise<string[]>;
   log(line: string): void;
   /** The process environment; says whether this is the tag workflow. */

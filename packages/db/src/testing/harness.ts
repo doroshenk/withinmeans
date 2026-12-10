@@ -13,6 +13,8 @@ import { dropTestSchema, type TeardownOptions } from './teardown.js';
 export interface TestDb {
   db: Database;
   schema: string;
+  /** H-05: a new connection to the same schema as the app's database role. Destroy it. */
+  openAsApp(): Database;
   destroy(options?: TeardownOptions): Promise<void>;
 }
 
@@ -89,5 +91,8 @@ export async function createTestDb(): Promise<TestDb> {
     await destroy().catch(() => undefined);
     throw error;
   }
-  return { db, schema, destroy };
+  const openAsApp = (): Database => {
+    throw new Error('not implemented');
+  };
+  return { db, schema, destroy, openAsApp };
 }
