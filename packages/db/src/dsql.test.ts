@@ -15,12 +15,19 @@ vi.mock('@aws/aurora-dsql-node-postgres-connector', () => ({
   },
 }));
 
-import { createDsqlDb, dsqlPoolConfig } from './dsql.js';
+import { createDsqlAppDb, createDsqlDb, dsqlPoolConfig } from './dsql.js';
 
 const ENDPOINT = 'abcdefghijklmnopqrstuvwxyz.dsql.us-east-2.on.aws';
 
 beforeEach(() => {
   pools.length = 0;
+});
+
+describe('H-05: connecting as the app role', () => {
+  it('H-05: createDsqlAppDb signs in as withinmeans_app (a regular IAM token, not admin)', () => {
+    createDsqlAppDb(ENDPOINT);
+    expect(pools[0]?.config).toMatchObject({ host: ENDPOINT, user: 'withinmeans_app' });
+  });
 });
 
 describe('P0-07: DSQL connection', () => {

@@ -25,3 +25,8 @@ export function createDsqlDb(endpoint: string, schema?: string): Database {
   }
   return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
 }
+
+/** H-05: the API and the export connect as the app role, which can only read and write rows. */
+export function createDsqlAppDb(endpoint: string): Database {
+  throw new Error('not implemented');
+}
