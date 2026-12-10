@@ -43,7 +43,7 @@ function policyStatements(template: Template, name: string): Statement[] {
       Properties: { PolicyDocument: PolicyDoc; Roles: unknown[] };
     }[]
   )
-    .filter((p) => JSON.stringify(p.Properties.Roles) === JSON.stringify([{ Ref: id }]))
+    .filter((p) => p.Properties.Roles.some((r) => (r as { Ref?: string }).Ref === id))
     .flatMap((p) => p.Properties.PolicyDocument.Statement);
 }
 
@@ -83,6 +83,10 @@ describe('P0-05: CiStack GitHub OIDC provider', () => {
       .map((r) => (r as { Properties: RoleProps }).Properties.RoleName)
       .sort();
     expect(names).toEqual([LEGACY, DEV, PROD]);
+  });
+
+  it('H-06: each role has its own one policy, and there are no others', () => {
+    synth().resourceCountIs('AWS::IAM::Policy', 3);
   });
 
   it('P0-05: no policy or trust condition uses a bare wildcard', () => {

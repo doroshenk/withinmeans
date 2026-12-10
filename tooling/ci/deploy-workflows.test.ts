@@ -132,6 +132,11 @@ describe('P0-13: deploy.yml (shared by both stages)', () => {
     expect(guard).toBeLessThan(creds);
     expect(all[guard]?.run).toContain('AWS_DEV_DEPLOY_ROLE_ARN');
     expect(all[guard]?.run).toContain('exit 1');
+    // `a && b || c` falls back to c when b is empty: a missing prod variable must not become the
+    // dev ARN, or the guard passes and the run fails later with a confusing STS error.
+    expect(all[guard]?.env?.['ROLE_ARN']).toBe(
+      "${{ inputs.stage == 'prod' && vars.AWS_PROD_DEPLOY_ROLE_ARN || inputs.stage != 'prod' && vars.AWS_DEV_DEPLOY_ROLE_ARN || '' }}",
+    );
   });
 
   it('P0-13: runs one deploy per stage at a time and never cancels one midway', () => {
