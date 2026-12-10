@@ -110,17 +110,23 @@ export function App({ auth, createClient, location = window.location }: AppProps
   const [view, setView] = useState<View>(token === undefined ? 'checking' : 'accept');
   const client = useMemo(() => createClient(auth), [auth, createClient]);
 
+  /** H-01: a code is emailed as "Check your email" opens only right after signing in. */
+  const [freshSignIn, setFreshSignIn] = useState(false);
   /** H-01: signed in; the app opens once the login's email is confirmed. */
-  const signedIn = useCallback(async () => {
-    const confirmed = auth.isEmailVerified === undefined || (await auth.isEmailVerified());
-    setView(confirmed ? 'hello' : 'confirm-email');
-  }, [auth]);
-  const onSignedIn = () => void signedIn();
+  const signedIn = useCallback(
+    async (fresh: boolean) => {
+      const confirmed = auth.isEmailVerified === undefined || (await auth.isEmailVerified());
+      setFreshSignIn(fresh);
+      setView(confirmed ? 'hello' : 'confirm-email');
+    },
+    [auth],
+  );
+  const onSignedIn = () => void signedIn(true);
 
   // Already signed in (a saved session)? Go straight to the app.
   useEffect(() => {
     if (token !== undefined) return;
-    void auth.getAccessToken().then((token) => (token ? signedIn() : setView('sign-in')));
+    void auth.getAccessToken().then((token) => (token ? signedIn(false) : setView('sign-in')));
   }, [auth, token, signedIn]);
 
   /** The session's email, for "Check your email". */
@@ -193,6 +199,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
           confirm={auth.confirmEmail}
           onConfirmed={() => setView('hello')}
           onSignOut={signOut}
+          sendOnOpen={freshSignIn}
         />
       </AuthLayout>
     );

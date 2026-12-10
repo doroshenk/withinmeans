@@ -29,26 +29,39 @@ export function createCognitoIdentityProvider(opts: {
   client: Pick<CognitoIdentityProviderClient, 'send'>;
 }): IdentityProvider {
   const { userPoolId, client } = opts;
-  /** Emails already confirmed: asked once per Lambda instance. */
+  /** Logins (by sub) already confirmed: asked once per Lambda instance. */
   const verified = new Set<string>();
   const deleteLogin = async (email: string) => {
     await client.send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: email }));
   };
   return {
     deleteLogin,
-    unconfirmedSince() {
-      throw new Error('not implemented');
+    async unconfirmedSince(email) {
+      let user;
+      try {
+        user = await client.send(
+          new AdminGetUserCommand({ UserPoolId: userPoolId, Username: email }),
+        );
+      } catch (err) {
+        if (err instanceof Error && err.name === 'UserNotFoundException') return undefined;
+        throw err;
+      }
+      const confirmed = user.UserAttributes?.some(
+        (a) => a.Name === 'email_verified' && a.Value === 'true',
+      );
+      return confirmed === true ? undefined : user.UserCreateDate;
     },
-    async isEmailVerified(email) {
-      if (verified.has(email)) return true;
+    async isEmailVerified(sub) {
+      if (verified.has(sub)) return true;
+      // The token's sub is Cognito's username when email is the sign-in attribute.
       const user = await client.send(
-        new AdminGetUserCommand({ UserPoolId: userPoolId, Username: email }),
+        new AdminGetUserCommand({ UserPoolId: userPoolId, Username: sub }),
       );
       const yes = user.UserAttributes?.some(
         (a) => a.Name === 'email_verified' && a.Value === 'true',
       );
       // A confirmed email stays confirmed, so it is remembered for this Lambda's life.
-      if (yes === true) verified.add(email);
+      if (yes === true) verified.add(sub);
       return yes === true;
     },
     async createLogin(email, password) {

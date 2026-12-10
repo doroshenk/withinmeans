@@ -171,7 +171,7 @@ const inHousehold = t.middleware(async ({ ctx, next }) => {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Join or create a household first.' });
   }
   // H-01: nothing of the household until the login has confirmed its email.
-  if (!(await ctx.identityProvider.isEmailVerified(identity.user.email))) {
+  if (ctx.auth === undefined || !(await ctx.identityProvider.isEmailVerified(ctx.auth.sub))) {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Confirm your email first.' });
   }
   const { membership } = identity;

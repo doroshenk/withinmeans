@@ -97,7 +97,8 @@ describe('H-01 a login must confirm its email first', () => {
     const { user } = start({}, member, email);
 
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
-    expect(email.sendEmailCode).toHaveBeenCalled();
+    // A saved session reopening the app sends no email until asked (review: daily email limit).
+    expect(email.sendEmailCode).not.toHaveBeenCalled();
     await user.type(screen.getByLabelText('Code'), '123456');
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
 

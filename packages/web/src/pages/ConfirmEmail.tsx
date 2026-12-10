@@ -9,7 +9,15 @@ export interface ConfirmEmailProps {
   confirm: (code: string) => Promise<void>;
   onConfirmed: () => void;
   onSignOut?: (() => void) | undefined;
+  /**
+   * Email a code as the screen opens: right after signing in. A saved session reopening the app
+   * waits to be asked, so reloads don't use up the day's emails (Cognito sends about 50).
+   */
+  sendOnOpen?: boolean;
 }
+
+/** How long "Send a new code" rests after sending one. */
+const RESEND_PAUSE_MS = 30_000;
 
 /** Words for a failed confirm or send; an expired code can be replaced right here. */
 function problemWith(error: unknown): string {
@@ -29,18 +37,27 @@ export function ConfirmEmail({
   confirm,
   onConfirmed,
   onSignOut,
+  sendOnOpen = true,
 }: ConfirmEmailProps) {
   const [problem, setProblem] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
+  /** "Send a new code" rests for a moment after each send. */
+  const [resting, setResting] = useState(false);
   // One email as the screen opens, even when React runs the effect twice in development.
   const sent = useRef(false);
 
   useEffect(() => {
-    if (sent.current) return;
+    if (sent.current || !sendOnOpen) return;
     sent.current = true;
     sendCode().catch((error: unknown) => setProblem(problemWith(error)));
-  }, [sendCode]);
+  }, [sendCode, sendOnOpen]);
+
+  useEffect(() => {
+    if (!resting) return;
+    const timer = setTimeout(() => setResting(false), RESEND_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [resting]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,6 +82,7 @@ export function ConfirmEmail({
   async function sendAnother() {
     setProblem(undefined);
     setNotice(undefined);
+    setResting(true);
     try {
       await sendCode();
       setNotice('We sent a new code.');
@@ -77,7 +95,9 @@ export function ConfirmEmail({
     <form onSubmit={(event) => void submit(event)} className="form" noValidate>
       <h1>Check your email</h1>
       <p>
-        {`We sent a code to ${email ?? 'your email address'}. Enter it to confirm this login before you start.`}
+        {sendOnOpen
+          ? `We sent a code to ${email ?? 'your email address'}. Enter it to confirm this login before you start.`
+          : `Confirm ${email ?? 'your email address'} before you start: enter the code we emailed, or send a new one.`}
       </p>
       <label>
         Code
@@ -92,7 +112,7 @@ export function ConfirmEmail({
       <button type="submit" className="button" disabled={busy}>
         Confirm
       </button>
-      <button type="button" className="link" onClick={() => void sendAnother()}>
+      <button type="button" className="link" disabled={resting} onClick={() => void sendAnother()}>
         Send a new code
       </button>
       {onSignOut && (
