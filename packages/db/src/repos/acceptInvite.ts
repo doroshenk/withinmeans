@@ -1,6 +1,7 @@
 import { Conflict, NotFound, type Role } from '../context.js';
 import type { Database } from '../db.js';
 import { inTransaction, orConflict } from './shared.js';
+import { storedTokenMatches } from './invites.js';
 
 export interface InvitePreview {
   inviterName: string;
@@ -40,7 +41,7 @@ export const acceptInvite = {
         'invites.role as role',
         'invites.note as note',
       ])
-      .where('invites.token', '=', token)
+      .where('invites.token', 'in', storedTokenMatches(token))
       .where('invites.accepted_at', 'is', null)
       .where('invites.expires_at', '>', now)
       .executeTakeFirst();
@@ -62,7 +63,7 @@ export const acceptInvite = {
           const invite = await trx
             .updateTable('invites')
             .set({ accepted_at: input.now })
-            .where('token', '=', input.token)
+            .where('token', 'in', storedTokenMatches(input.token))
             .where('accepted_at', 'is', null)
             .where('expires_at', '>', input.now)
             .returning(['household_id', 'role'])

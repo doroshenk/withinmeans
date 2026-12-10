@@ -98,7 +98,7 @@ describe('P1-03: invitePartner', () => {
       email: 'pat@example.test',
       role: 'view',
       note: 'Welcome!',
-      token: 'token-1',
+      token: hashOf('token-1'),
       accepted_at: null,
     });
     expect(row?.expires_at.toISOString()).toBe('2026-11-25T12:00:00.000Z');

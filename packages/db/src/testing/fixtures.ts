@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import type { HouseholdContext } from '../context.js';
 import type { Database } from '../db.js';
+import { hashInviteToken } from '../repos/invites.js';
 
 /** One fully populated household. Every text value carries `<label>-secret` so leaks are visible. */
 export interface Seeded {
@@ -300,7 +301,7 @@ export async function seedHousehold(db: Database, label: 'A' | 'B'): Promise<See
         name: `${secret} invitee`,
         email: `invitee-${label.toLowerCase()}@example.test`,
         role: 'view',
-        token: ids.inviteToken,
+        token: hashInviteToken(ids.inviteToken),
         expires_at: new Date('2026-12-01T00:00:00Z'),
         accepted_at: null,
         invited_by: ids.userId,
