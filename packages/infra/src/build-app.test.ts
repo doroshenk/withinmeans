@@ -217,15 +217,16 @@ describe.each(['dev', 'prod'] as const)('H-05: the app database role (%s)', (sta
     }
   });
 
-  it('H-05: still exports the cluster ARN the live API and jobs stacks import, until they stop', () => {
+  it('H-05b: DataStack no longer exports the cluster ARN, and no stack imports it', () => {
     const outputs = Object.values(
       (template('DataStack') as { Outputs: Record<string, { Export?: { Name: string } }> }).Outputs,
     );
-    expect(outputs.map((o) => o.Export?.Name ?? '')).toContainEqual(
-      expect.stringMatching(
-        new RegExp(`^DataStack-${stage}:ExportsOutputFnGetAttClusterResourceArn`),
-      ),
+    expect(outputs.map((o) => o.Export?.Name ?? '')).not.toContainEqual(
+      expect.stringMatching(/ClusterResourceArn/),
     );
+    for (const name of ['ApiStack', 'JobsStack', 'WebStack']) {
+      expect(JSON.stringify(template(name))).not.toMatch(/ClusterResourceArn/);
+    }
   });
 
   it('H-05: the deploy role may connect as the app role too (the conformance run tests it)', () => {
