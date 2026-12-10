@@ -26,6 +26,10 @@ export interface DataStackProps extends StackProps {
  */
 export class DataStack extends Stack {
   readonly cluster: CfnCluster;
+  /** H-05: the IAM role the API function runs as. */
+  readonly apiFunctionRole: Role;
+  /** H-05: the IAM role the nightly export function runs as. */
+  readonly exportFunctionRole: Role;
   /** Where this stage's recovery points live (console: AWS Backup → Vaults). */
   readonly backupVault: BackupVault;
 
@@ -37,6 +41,34 @@ export class DataStack extends Stack {
     this.cluster = cluster;
     if (isProd) cluster.applyRemovalPolicy(RemovalPolicy.RETAIN);
     Tags.of(cluster).add('Stage', props.stage);
+
+    // H-05: the roles the API and export functions run as live here, with the database, so that
+    // `pnpm migrate` can map them to the app database role (withinmeans_app) before the code that
+    // connects as it is deployed. dsql:DbConnect mints a sign-in token for a custom database role
+    // only: never admin. ApiStack and JobsStack add the functions' other permissions.
+    // Console: IAM → Roles → DataStack-<stage>-ApiFunctionRole… / ExportFunctionRole…
+    const functionRole = (name: string, description: string): Role => {
+      const role = new Role(this, name, {
+        assumedBy: new ServicePrincipal('lambda.amazonaws.com'),
+        description,
+        managedPolicies: [
+          ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole'),
+        ],
+      });
+      role.addToPolicy(
+        new PolicyStatement({ actions: ['dsql:DbConnect'], resources: [cluster.attrResourceArn] }),
+      );
+      new CfnOutput(this, `${name}Arn`, {
+        value: role.roleArn,
+        description: `${description}; pnpm migrate maps it to the app database role`,
+      });
+      return role;
+    };
+    this.apiFunctionRole = functionRole('ApiFunctionRole', 'Role the API function runs as');
+    this.exportFunctionRole = functionRole(
+      'ExportFunctionRole',
+      'Role the nightly export function runs as',
+    );
 
     // Backups (ADR 0014). Console: AWS Backup → Backup plans (the schedule), Vaults (the stored
     // recovery points), Jobs (each run). The plan takes a recovery point daily at 05:00 UTC and
@@ -102,6 +134,11 @@ export class DataStack extends Stack {
           // cluster only.
           new PolicyStatement({
             actions: ['dsql:DbConnectAdmin'],
+            resources: [cluster.attrResourceArn],
+          }),
+          // H-05: the conformance run also connects as the app database role, to test it.
+          new PolicyStatement({
+            actions: ['dsql:DbConnect'],
             resources: [cluster.attrResourceArn],
           }),
           // The prod deploy takes an on-demand backup before migrating (scripts/backup-now.sh):

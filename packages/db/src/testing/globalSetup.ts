@@ -1,5 +1,6 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import type { TestProject } from 'vitest/node';
+import { prepareAppRole } from '../appRole.js';
 import { createDsqlDb } from '../dsql.js';
 import { clusterToSweep, provideRunServer, type PostgresServer } from './server.js';
 import { sweepTestSchemas } from './sweep.js';
@@ -27,10 +28,14 @@ async function startContainer(): Promise<PostgresServer> {
   };
 }
 
-/** Before the conformance run only: clear schemas a crashed earlier run left on the dev cluster. */
-async function sweepCluster(endpoint: string): Promise<void> {
+/**
+ * Before the conformance run only: clear schemas a crashed earlier run left on the dev cluster, and
+ * (H-05) let the run's own IAM role connect as the app role, which the suite tests.
+ */
+async function sweepCluster(endpoint: string, appRolePrincipal: string | undefined): Promise<void> {
   const db = createDsqlDb(endpoint);
   try {
+    if (appRolePrincipal) await prepareAppRole(db, [appRolePrincipal]);
     const dropped = await sweepTestSchemas(db);
     if (dropped.length > 0) console.log(`Swept ${dropped.length} leftover test schema(s)`);
   } finally {
@@ -42,6 +47,6 @@ export default async function setup(
   project: TestProject,
 ): Promise<(() => Promise<void>) | undefined> {
   const endpoint = clusterToSweep(process.env, project.name);
-  if (endpoint) await sweepCluster(endpoint);
+  if (endpoint) await sweepCluster(endpoint, process.env['DSQL_APP_ROLE_PRINCIPAL']);
   return provideRunServer(process.env, (key, url) => project.provide(key, url), startContainer);
 }

@@ -5,14 +5,12 @@ import type { Stage } from './data-stack.js';
 import { JobsStack } from './jobs-stack.js';
 
 const FUNCTION_ROLE_ARN = 'arn:aws:iam::111111111111:role/DataStack-dev-ExportFunctionRole';
-const CLUSTER_ARN = 'arn:aws:dsql:us-east-2:111111111111:cluster/abcdefghijklmnopqrstuvwxyz';
 
 function synth(stage: Stage): Template {
   // No bundling: the unit tests must not run esbuild.
   const app = new App({ context: { 'aws:cdk:bundling-stacks': [] } });
   const stack = new JobsStack(app, `JobsStack-${stage}`, {
     stage,
-    clusterArn: CLUSTER_ARN,
     clusterEndpoint: 'abcdefghijklmnopqrstuvwxyz.dsql.us-east-2.on.aws',
     functionRoleArn: FUNCTION_ROLE_ARN,
     env: { account: '111111111111', region: 'us-east-2' },

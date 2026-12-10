@@ -38,7 +38,7 @@ Two clones of the repo sit side by side, so two tickets never share a working tr
 ## Architecture rules (enforced by lint, dependency-cruiser and tests)
 
 - `packages/domain`: every rule in spec §5 lives here as **pure functions**. No database, no AWS SDK, no network, no `Date`, no `Math.random`, no reading the clock. "Today" is always a parameter.
-- `packages/db`: the **only** package that may import `pg`, Kysely's dialects or the DSQL connector. Every repository function takes a `HouseholdContext { householdId, userId, role }` and scopes every query by `household_id`. Writes reject `role: 'view'`.
+- `packages/db`: the **only** package that may import `pg`, Kysely's dialects or the DSQL connector. The API and export connect as the `withinmeans_app` database role (rows only, no DDL); only migrations, seeding and test setup use `admin`. Every repository function takes a `HouseholdContext { householdId, userId, role }` and scopes every query by `household_id`. Writes reject `role: 'view'`.
 - `packages/api`: tRPC procedures. Every write procedure is built on `writeProcedure` (FORBIDDEN for view-only, before input parsing) and added to the T21 table in `permissions.test.ts` (a test fails if it's missing); the web hides write controls with `useCan().write`. Build `HouseholdContext` only from the verified Cognito token and the user's Membership, **never** from request input. Validate input with Zod schemas from `packages/domain`.
 - `packages/web`: React. Imports `domain` and the tRPC **types** from `api` only. Every number shown comes from `domain` functions; pages never recompute rules.
 - `packages/infra`: AWS CDK. Every stack has assertion tests.
@@ -53,7 +53,7 @@ Two clones of the repo sit side by side, so two tickets never share a working tr
 - **Releasing to prod:** follow `docs/runbooks/release.md`. Never tag a commit unless CI, the dev deploy and DSQL conformance are green on it. Prod holds real data from `v0.2.0`: never change its database by hand, and fix a migration that ran there with a new one.
 - **Transactions:** money moves, `openMonth`, Start month and share trades each run in one transaction inside the retry wrapper (DSQL uses optimistic concurrency).
 - **Months** are opened only by `openMonth(ym)`, called from the user's flow. Nothing opens a month on a schedule.
-- **New table checklist:** isolation tests, the T21 view-only test table for its write procedures, and the JSON export (a test fails if it's missing).
+- **New table checklist:** isolation tests, the T21 view-only test table for its write procedures, the JSON export, and `GRANT SELECT, INSERT, UPDATE, DELETE ON <table> TO withinmeans_app` in a DDL migration (H-05: the app connects as that role; a test fails if any of these is missing).
 
 ## Privacy and safety
 

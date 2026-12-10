@@ -10,7 +10,7 @@ import { splitStatements } from './sqlStatements.js';
 import { withRetry } from './retry.js';
 
 /** The linter guarantees a migration is DDL-only or DML-only; this is the DDL side. */
-const DDL = /^(--[^\n]*\n|\/\*[\s\S]*?\*\/|\s)*(CREATE|ALTER|DROP|COMMENT)\b/i;
+const DDL = /^(--[^\n]*\n|\/\*[\s\S]*?\*\/|\s)*(CREATE|ALTER|DROP|COMMENT|GRANT|REVOKE)\b/i;
 
 export const MIGRATIONS_DIR = new URL('../migrations/', import.meta.url);
 

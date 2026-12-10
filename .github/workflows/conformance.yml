@@ -34,6 +34,9 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-2
       - name: Run the repository suite on the dev cluster
+        env:
+          # H-05: the suite maps this role to the app database role and tests connecting as it.
+          DSQL_APP_ROLE_PRINCIPAL: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
         run: |
           DSQL_ENDPOINT=$(aws cloudformation describe-stacks --stack-name DataStack-dev \
             --query "Stacks[0].Outputs[?OutputKey=='ClusterEndpoint'].OutputValue" --output text)

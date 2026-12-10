@@ -12,5 +12,11 @@ export async function lookupClusterEndpoint(stack: string): Promise<string> {
 
 /** H-05: the ARNs of the IAM roles the API and export functions run as (DataStack outputs). */
 export async function lookupFunctionRoles(stack: string): Promise<string[]> {
-  throw new Error('not implemented');
+  const { Stacks } = await cloudFormation.send(new DescribeStacksCommand({ StackName: stack }));
+  const outputs = Stacks?.[0]?.Outputs ?? [];
+  return ['ApiFunctionRoleArn', 'ExportFunctionRoleArn'].map((key) => {
+    const value = outputs.find((o) => o.OutputKey === key)?.OutputValue;
+    if (value === undefined) throw new Error(`Stack ${stack} has no ${key} output`);
+    return value;
+  });
 }

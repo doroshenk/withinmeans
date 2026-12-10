@@ -108,8 +108,9 @@ the migrations recorded as finished and runs the failed file again from its firs
 - Write schema changes so that they can run again (`IF NOT EXISTS`).
 - A breaking change takes two releases: **add → backfill → switch → drop**. The first release
   adds the new shape, fills it and switches the code; a later one drops the old shape.
-- The new API runs on the old schema for a few minutes during every deploy, and for longer if the
-  backup or a migration fails.
+- Migrations run before the new API and jobs are deployed (H-05), so the old API runs on the new
+  schema for a few minutes during every deploy. If the backup or a migration fails, the new API is
+  not deployed at all.
 - There is no rolling back the database. Rolling back code means releasing a fix.
 
 ## First release with real data (v0.2.0)

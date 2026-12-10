@@ -6,14 +6,12 @@ import type { Stage } from './data-stack.js';
 
 const POOL_ARN = 'arn:aws:cognito-idp:us-east-2:111111111111:userpool/us-east-2_Example';
 const FUNCTION_ROLE_ARN = 'arn:aws:iam::111111111111:role/DataStack-dev-ApiFunctionRole';
-const CLUSTER_ARN = 'arn:aws:dsql:us-east-2:111111111111:cluster/abcdefghijklmnopqrstuvwxyz';
 
 function synth(stage: Stage): Template {
   // No bundling: the unit tests must not run esbuild.
   const app = new App({ context: { 'aws:cdk:bundling-stacks': [] } });
   const stack = new ApiStack(app, `ApiStack-${stage}`, {
     stage,
-    clusterArn: CLUSTER_ARN,
     clusterEndpoint: 'abcdefghijklmnopqrstuvwxyz.dsql.us-east-2.on.aws',
     userPoolId: 'us-east-2_Example',
     userPoolArn: POOL_ARN,

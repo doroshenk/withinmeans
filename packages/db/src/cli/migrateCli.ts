@@ -30,8 +30,11 @@ export async function runMigrateCli(argv: string[], deps: MigrateCliDeps): Promi
   if (stage !== 'dev' && stage !== 'prod')
     throw new Error(`Unknown stage "${stage}": use --stage dev`);
 
-  const db = deps.connect(await deps.lookupEndpoint(`DataStack-${stage}`));
+  const stack = `DataStack-${stage}`;
+  const db = deps.connect(await deps.lookupEndpoint(stack));
   try {
+    // H-05: the role the API and export connect as must exist before migrations grant it.
+    await deps.prepareAppRole(db, await deps.lookupFunctionRoles(stack));
     const applied = await deps.migrate(db);
     deps.log(
       applied.length === 0 ? `${stage}: up to date` : `${stage}: applied ${applied.join(', ')}`,
