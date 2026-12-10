@@ -160,12 +160,50 @@ describe('P0-13: WebStack uploads the built web app', () => {
 
   it('P0-13: with a build folder, deploys it to the site bucket and invalidates CloudFront', () => {
     const template = synth('dev', dist);
-    template.resourceCountIs('Custom::CDKBucketDeployment', 1);
+    // H-14: two uploads of the same build, one per cache rule.
+    template.resourceCountIs('Custom::CDKBucketDeployment', 2);
     template.hasResourceProperties('Custom::CDKBucketDeployment', {
       DestinationBucketName: { Ref: Match.stringLikeRegexp('SiteBucket') },
       DistributionId: { Ref: Match.stringLikeRegexp('Distribution') },
       DistributionPaths: ['/*'],
       Prune: true,
+    });
+  });
+
+  type Upload = { Properties: Record<string, unknown>; DependsOn?: string[] };
+  const uploads = (): [string, Upload][] =>
+    Object.entries(
+      synth('dev', dist).findResources('Custom::CDKBucketDeployment') as Record<string, Upload>,
+    );
+  const assetsUpload = () => uploads().find(([, u]) => u.Properties['Include'] !== undefined);
+  const pagesUpload = () => uploads().find(([, u]) => u.Properties['Include'] === undefined);
+
+  it('H-14: the hashed files under /assets are cached for a year and never re-checked', () => {
+    const [, upload] = assetsUpload() ?? [];
+    expect(upload?.Properties).toMatchObject({
+      Exclude: ['*'],
+      Include: ['assets/*'],
+      SystemMetadata: { 'cache-control': 'public, max-age=31536000, immutable' },
+      Prune: true,
+    });
+  });
+
+  it('H-14: index.html, the manifest and the icons are re-checked on every load', () => {
+    const [, upload] = pagesUpload() ?? [];
+    expect(upload?.Properties).toMatchObject({
+      Exclude: ['assets/*'],
+      SystemMetadata: { 'cache-control': 'no-cache' },
+      Prune: true,
+    });
+  });
+
+  it('H-14: a deploy shows the new version on the next load: the pages go up after their assets, then CloudFront drops its copy', () => {
+    const [assetsId] = assetsUpload() ?? [];
+    const [, pages] = pagesUpload() ?? [];
+    expect(pages?.DependsOn).toContain(assetsId);
+    expect(pages?.Properties).toMatchObject({
+      DistributionId: { Ref: Match.stringLikeRegexp('Distribution') },
+      DistributionPaths: ['/*'],
     });
   });
 
