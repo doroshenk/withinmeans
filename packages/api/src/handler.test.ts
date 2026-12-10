@@ -10,12 +10,17 @@ import {
   testClock,
 } from './testing.js';
 
-function event(path: string, token?: string, method = 'GET'): APIGatewayProxyEventV2 {
+function event(
+  path: string,
+  token?: string,
+  method = 'GET',
+  rawQueryString = '',
+): APIGatewayProxyEventV2 {
   return {
     version: '2.0',
     routeKey: '$default',
     rawPath: path,
-    rawQueryString: '',
+    rawQueryString,
     headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
     requestContext: { http: { method, path } },
     isBase64Encoded: false,
@@ -110,5 +115,15 @@ describe('P0-09: handler', () => {
   it('P0-09: a bare /api path is not treated as an error in the handler', async () => {
     const res = (await setup().handler(event('/api'))) as APIGatewayProxyStructuredResultV2;
     expect(res.statusCode).toBe(404);
+  });
+
+  it('H-04: input over a length limit gets 400 with the rule in words, not the issue list', async () => {
+    const input = encodeURIComponent(JSON.stringify({ token: 'a'.repeat(201) }));
+    const res = (await setup().handler(
+      event('/inviteDetails', undefined, 'GET', `input=${input}`),
+    )) as APIGatewayProxyStructuredResultV2;
+    expect(res.statusCode).toBe(400);
+    const body = JSON.parse(String(res.body)) as { error: { message: string } };
+    expect(body.error.message).toBe('Use 200 characters or fewer.');
   });
 });

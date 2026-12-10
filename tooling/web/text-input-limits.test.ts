@@ -10,7 +10,17 @@ const WEB_SRC = join(ROOT, 'packages/web/src');
 
 /** Inputs that take no free text: the browser bounds them, or they take a number. */
 const NOT_TEXT_TYPES = new Set(['checkbox', 'radio', 'date', 'hidden', 'number', 'range']);
+const NUMERIC_INPUT_MODES = new Set(['decimal', 'numeric']);
 const TEXT_TAGS = new Set(['input', 'textarea', 'Field']);
+
+/** A number typed with the phone's number pad, not free text. */
+function isNumeric(inputMode: ts.JsxAttributeValue | undefined): boolean {
+  return (
+    inputMode !== undefined &&
+    ts.isStringLiteral(inputMode) &&
+    NUMERIC_INPUT_MODES.has(inputMode.text)
+  );
+}
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -45,7 +55,7 @@ function textInputs(): { where: string; maxLength: string | undefined }[] {
         const type = attribute(node.attributes, 'type')?.initializer;
         const isText =
           !(type !== undefined && ts.isStringLiteral(type) && NOT_TEXT_TYPES.has(type.text)) &&
-          attribute(node.attributes, 'inputMode') === undefined &&
+          !isNumeric(attribute(node.attributes, 'inputMode')?.initializer) &&
           // A wrapper such as Field passes its caller's maxLength on; the caller is checked.
           !node.attributes.properties.some(ts.isJsxSpreadAttribute);
         if (isText) {
