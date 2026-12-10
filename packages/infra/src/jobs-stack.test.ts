@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Stage } from './data-stack.js';
 import { JobsStack } from './jobs-stack.js';
 
+const FUNCTION_ROLE_ARN = 'arn:aws:iam::111111111111:role/DataStack-dev-ExportFunctionRole';
 const CLUSTER_ARN = 'arn:aws:dsql:us-east-2:111111111111:cluster/abcdefghijklmnopqrstuvwxyz';
 
 function synth(stage: Stage): Template {
@@ -13,6 +14,7 @@ function synth(stage: Stage): Template {
     stage,
     clusterArn: CLUSTER_ARN,
     clusterEndpoint: 'abcdefghijklmnopqrstuvwxyz.dsql.us-east-2.on.aws',
+    functionRoleArn: FUNCTION_ROLE_ARN,
     env: { account: '111111111111', region: 'us-east-2' },
   });
   return Template.fromStack(stack);
@@ -24,18 +26,12 @@ interface Statement {
   Resource: unknown;
 }
 
-/** The statements on the export function's own role (not the scheduler's). */
+/** The statements on the export function's own role (not the scheduler's), added in this stack. */
 function functionStatements(template: Template): Statement[] {
-  const [fn] = Object.values(template.findResources('AWS::Lambda::Function'));
-  const roleId = (fn?.Properties as { Role: { 'Fn::GetAtt': [string] } } | undefined)?.Role[
-    'Fn::GetAtt'
-  ][0];
+  const roleName = FUNCTION_ROLE_ARN.split('/').at(-1);
   return Object.values(template.findResources('AWS::IAM::Policy'))
-    .map(
-      (p) =>
-        p.Properties as { Roles: { Ref: string }[]; PolicyDocument: { Statement: Statement[] } },
-    )
-    .filter((p) => p.Roles.some((r) => r.Ref === roleId))
+    .map((p) => p.Properties as { Roles: unknown[]; PolicyDocument: { Statement: Statement[] } })
+    .filter((p) => p.Roles.includes(roleName))
     .flatMap((p) => p.PolicyDocument.Statement);
 }
 
@@ -120,14 +116,11 @@ describe('P1-14: JobsStack nightly export', () => {
     });
   });
 
-  it("lets the function connect to the stage's cluster and write exports, nothing else", () => {
+  it('lets the function write exports, nothing else (H-05: DataStack grants its database access)', () => {
     const template = synth('dev');
+    template.hasResourceProperties('AWS::Lambda::Function', { Role: FUNCTION_ROLE_ARN });
     const statements = functionStatements(template);
-    expect(statements.flatMap((s) => [s.Action].flat()).sort()).toEqual([
-      'dsql:DbConnectAdmin',
-      's3:PutObject',
-    ]);
-    expect(statements.find((s) => s.Action === 'dsql:DbConnectAdmin')?.Resource).toBe(CLUSTER_ARN);
+    expect(statements.flatMap((s) => [s.Action].flat()).sort()).toEqual(['s3:PutObject']);
     const [bucketId] = Object.keys(template.findResources('AWS::S3::Bucket'));
     expect(statements.find((s) => s.Action === 's3:PutObject')?.Resource).toEqual({
       'Fn::Join': ['', [{ 'Fn::GetAtt': [bucketId, 'Arn'] }, '/households/*']],
