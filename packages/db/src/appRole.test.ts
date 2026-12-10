@@ -23,6 +23,12 @@ describe('H-05: the app database role', () => {
     expect(rows).toEqual([{ rolcanlogin: true }]);
   });
 
+  it("H-05: may use the public schema, where the app's tables live (no grant: DSQL refuses one)", async () => {
+    const { rows } = await sql<{ usage: boolean }>`
+      SELECT has_schema_privilege(${APP_ROLE}, 'public', 'USAGE') AS usage`.execute(t.db);
+    expect(rows).toEqual([{ usage: true }]);
+  });
+
   it('H-05: may read and write every table of the app, and not the migration record', async () => {
     // has_table_privilege with a list is true when ANY is held, so each privilege is checked alone.
     const { rows } = await sql<{ table_name: string; granted: boolean; any: boolean }>`

@@ -1,8 +1,8 @@
 -- H-05. DDL only (GRANT counts as a schema change). The API and the nightly export connect as
 -- withinmeans_app, which `pnpm migrate` creates before running this. It may read and write the
 -- rows of every table below and change nothing else. A migration that creates a table must grant
--- it the same way (CLAUDE.md, new table checklist; a test fails otherwise).
-GRANT USAGE ON SCHEMA public TO withinmeans_app;
+-- it the same way (CLAUDE.md, new table checklist; a test fails otherwise). No grant on the public
+-- schema itself: DSQL refuses one (a system entity). Like Postgres, it lets every role use public.
 GRANT SELECT, INSERT, UPDATE, DELETE ON accounts TO withinmeans_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON balance_snapshots TO withinmeans_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON bills TO withinmeans_app;
