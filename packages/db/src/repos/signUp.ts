@@ -54,4 +54,9 @@ export const signUp = {
       'That email or login is already registered',
     );
   },
+
+  /** H-01: removes a login that never confirmed its email. Not implemented yet. */
+  async removeUnconfirmed(_db: Database, _email: string): Promise<void> {
+    throw new Error('not implemented');
+  },
 };

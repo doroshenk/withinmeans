@@ -5,8 +5,12 @@ import { ConfirmEmail } from './ConfirmEmail';
 
 const named = (name: string) => Object.assign(new Error(name), { name });
 
-function open(confirm: (code: string) => Promise<void> = () => Promise.resolve()) {
+function open(
+  confirm: (code: string) => Promise<void> = () => Promise.resolve(),
+  over: { sendOnOpen?: boolean } = {},
+) {
   const props = {
+    ...over,
     email: 'sam@example.com',
     sendCode: vi.fn(() => Promise.resolve()),
     confirm: vi.fn(confirm),
@@ -75,5 +79,27 @@ describe('H-01 "Check your email"', () => {
     await user.click(await screen.findByRole('button', { name: 'Sign out' }));
 
     expect(onSignOut).toHaveBeenCalled();
+  });
+});
+
+describe('H-01 review: codes are a shared, limited resource', () => {
+  it('a saved session sends nothing until asked, so reloading sends no email', async () => {
+    const { user, sendCode } = open(undefined, { sendOnOpen: false });
+    await screen.findByLabelText('Code');
+
+    expect(sendCode).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Send a new code' }));
+    expect(sendCode).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits a moment before another code can be sent', async () => {
+    const { user, sendCode } = open();
+    await screen.findByLabelText('Code');
+
+    await user.click(screen.getByRole('button', { name: 'Send a new code' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('We sent a new code.');
+    expect(screen.getByRole('button', { name: 'Send a new code' })).toBeDisabled();
+    expect(sendCode).toHaveBeenCalledTimes(2);
   });
 });

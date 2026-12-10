@@ -25,8 +25,10 @@ export const testClock = fixedClock(Temporal.Instant.from('2026-11-18T12:00:00Z'
 export interface FakeIdentityProvider extends IdentityProvider {
   logins: Map<string, { sub: string; password: string }>;
   deleted: string[];
-  /** H-01: emails not confirmed yet; every other email counts as confirmed. */
+  /** H-01: logins (by email or sub) not confirmed yet; every other one counts as confirmed. */
   unverified: Set<string>;
+  /** H-01: when each login was made; the test clock's now when not set. */
+  createdAt: Map<string, Date>;
 }
 
 /** In-memory login provider: the sub is `sub:<email>`, so `good:sub:<email>` is a valid token. */
@@ -34,12 +36,22 @@ export function fakeIdentityProvider(): FakeIdentityProvider {
   const logins = new Map<string, { sub: string; password: string }>();
   const deleted: string[] = [];
   const unverified = new Set<string>();
+  const createdAt = new Map<string, Date>();
   return {
     logins,
     deleted,
     unverified,
-    isEmailVerified(email) {
-      return Promise.resolve(!unverified.has(email));
+    createdAt,
+    isEmailVerified(sub) {
+      const email = [...logins].find(([, login]) => login.sub === sub)?.[0];
+      return Promise.resolve(!unverified.has(sub) && !(email && unverified.has(email)));
+    },
+    unconfirmedSince(email) {
+      const login = logins.get(email);
+      if (login === undefined || (!unverified.has(email) && !unverified.has(login.sub))) {
+        return Promise.resolve(undefined);
+      }
+      return Promise.resolve(createdAt.get(email) ?? new Date(Date.UTC(2026, 10, 18, 12)));
     },
     async createLogin(email, password) {
       if (logins.has(email)) return 'exists';

@@ -36,6 +36,7 @@ function start(
   income: Partial<IncomeClient> = {},
   me: MeResult = member,
   email: Partial<EmailCheck> = {},
+  location?: { pathname: string; search: string },
 ) {
   const auth: AuthClient = {
     signIn: vi.fn(() => Promise.resolve()),
@@ -72,7 +73,13 @@ function start(
     setupProgress: { query: () => Promise.resolve([]) },
     saveSetupStep: { mutate: () => Promise.resolve({}) },
   };
-  render(<App auth={auth} createClient={() => client} />);
+  render(
+    <App
+      auth={auth}
+      createClient={() => client}
+      {...(location === undefined ? {} : { location })}
+    />,
+  );
   return { user: userEvent.setup(), auth };
 }
 
@@ -104,5 +111,44 @@ describe('H-01 a login must confirm its email first', () => {
 
     expect(await screen.findByRole('heading', { name: 'Hello Sam' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Check your email' })).not.toBeInTheDocument();
+  });
+});
+
+describe('H-01 accepting an invite', () => {
+  it('Accepting an invite also confirms the partner’s own email', async () => {
+    let verified = false;
+    const email = {
+      isEmailVerified: vi.fn(() => Promise.resolve(verified)),
+      sendEmailCode: vi.fn(() => Promise.resolve()),
+      confirmEmail: vi.fn(() => {
+        verified = true;
+        return Promise.resolve();
+      }),
+    };
+    const invite = {
+      inviteDetails: {
+        query: () =>
+          Promise.resolve({
+            inviterName: 'Sam',
+            householdName: 'The Examples',
+            inviteeName: 'Pat',
+            email: 'pat@example.com',
+            role: 'full' as const,
+            note: '',
+          }),
+      },
+      acceptInvite: { mutate: () => Promise.resolve({ status: 'joined' }) },
+    };
+    const { user } = start(invite as Partial<IncomeClient>, member, email, {
+      pathname: '/accept',
+      search: '?token=tok-abc',
+    });
+    await user.type(await screen.findByLabelText('Password'), 'abcd1234');
+    await user.click(screen.getByRole('button', { name: 'Join household' }));
+
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Code'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByRole('heading', { name: 'Hello Sam' })).toBeInTheDocument();
   });
 });

@@ -99,10 +99,10 @@ describe('P0-09: context', () => {
 });
 
 describe('H-01: household data waits for a confirmed email', () => {
-  function unverified(email: string) {
+  function unverified(sub: string) {
     const { logger } = captureLogger();
     const identityProvider = fakeIdentityProvider();
-    identityProvider.unverified.add(email);
+    identityProvider.unverified.add(sub);
     return createContextFactory({
       db: t.db,
       verifier: fakeVerifier,
@@ -114,9 +114,7 @@ describe('H-01: household data waits for a confirmed email', () => {
   }
 
   it('refuses a member whose email is not confirmed, with a message to act on', async () => {
-    const owner = appRouter.createCaller(
-      await unverified('owner@example.test')('Bearer good:sub-owner'),
-    );
+    const owner = appRouter.createCaller(await unverified('sub-owner')('Bearer good:sub-owner'));
 
     await expect(owner.setupProgress()).rejects.toMatchObject({
       code: 'FORBIDDEN',
@@ -125,9 +123,7 @@ describe('H-01: household data waits for a confirmed email', () => {
   });
 
   it('still answers "me", so the app knows who is signed in', async () => {
-    const owner = appRouter.createCaller(
-      await unverified('owner@example.test')('Bearer good:sub-owner'),
-    );
+    const owner = appRouter.createCaller(await unverified('sub-owner')('Bearer good:sub-owner'));
 
     expect((await owner.me()).user).toEqual({ name: 'Olive', email: 'owner@example.test' });
   });

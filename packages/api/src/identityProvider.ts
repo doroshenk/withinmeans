@@ -13,8 +13,10 @@ export interface IdentityProvider {
   createLogin(email: string, password: string): Promise<{ sub: string } | 'exists'>;
   /** Undoes createLogin when the database step fails. */
   deleteLogin(email: string): Promise<void>;
-  /** H-01: has this login confirmed its email with a code? */
-  isEmailVerified(email: string): Promise<boolean>;
+  /** H-01: has the login with this Cognito sub confirmed its email with a code? */
+  isEmailVerified(sub: string): Promise<boolean>;
+  /** H-01: when a login that has not confirmed its email was made; undefined otherwise. */
+  unconfirmedSince(email: string): Promise<Date | undefined>;
 }
 
 /**
@@ -34,6 +36,9 @@ export function createCognitoIdentityProvider(opts: {
   };
   return {
     deleteLogin,
+    unconfirmedSince() {
+      throw new Error('not implemented');
+    },
     async isEmailVerified(email) {
       if (verified.has(email)) return true;
       const user = await client.send(
