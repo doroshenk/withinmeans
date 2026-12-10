@@ -68,7 +68,7 @@ export function lintMigration(sql: string): Violation[] {
       if (lang !== 'SQL') add('no-non-sql-function', 'DSQL supports only LANGUAGE sql functions');
     }
     if (/^TRUNCATE\b/.test(s)) add('no-truncate', 'DSQL has no TRUNCATE; use DELETE');
-    if (/^(GRANT|REVOKE)\b.*\bON SCHEMA "?PUBLIC"?(\s|$)/.test(s))
+    if (/^(GRANT|REVOKE)\b.*\bON SCHEMA\b[^;]*?[\s,]"?PUBLIC"?([\s,]|$)/.test(s))
       add(
         'no-public-schema-grant',
         'DSQL refuses privileges on the public schema ("feature not supported on system entity")',

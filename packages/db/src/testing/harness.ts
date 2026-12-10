@@ -120,7 +120,7 @@ export async function createTestDb(): Promise<TestDb> {
     dropTestSchema(db, schema, runTestDdl, options);
   try {
     await migrate(db, MIGRATIONS_DIR, runTestDdl);
-    // Migration 0021 grants the role the `public` schema; here it gets this test's schema.
+    // The role uses `public` by default (DSQL refuses a grant on it); here it gets this test's schema.
     await runTestDdl(db, `GRANT USAGE ON SCHEMA ${quoteIdent(schema)} TO ${APP_ROLE}`);
   } catch (error) {
     // The caller gets nothing to destroy. A schema that cannot be dropped now is swept later.
