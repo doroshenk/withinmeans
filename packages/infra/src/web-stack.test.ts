@@ -202,9 +202,11 @@ describe('P0-13: WebStack uploads the built web app', () => {
     const [, pages] = pagesUpload() ?? [];
     expect(pages?.DependsOn).toContain(assetsId);
     expect(pages?.Properties).toMatchObject({
-      DistributionId: { Ref: Match.stringLikeRegexp('Distribution') },
+      DistributionId: { Ref: expect.stringMatching(/^Distribution/) },
       DistributionPaths: ['/*'],
     });
+    // Only the pages' upload invalidates, once, after everything is in place.
+    expect(assetsUpload()?.[1].Properties['DistributionId']).toBeUndefined();
   });
 
   it('P0-13: without a build folder, creates no deployment', () => {

@@ -15,13 +15,17 @@ import {
   ViewerProtocolPolicy,
 } from 'aws-cdk-lib/aws-cloudfront';
 import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
-import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment';
+import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment';
 import { BlockPublicAccess, Bucket, BucketEncryption, type IBucket } from 'aws-cdk-lib/aws-s3';
 import type { Construct } from 'constructs';
 import type { Stage } from './data-stack.js';
 import { domainForStage } from './domains.js';
 import { contentSecurityPolicy, PERMISSIONS_POLICY } from './securityHeaders.js';
 
+/** H-14: hashed build files never change, so browsers keep them a year without re-checking. */
+export const ASSETS_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+/** H-14: files that keep their name across builds are re-checked on every load. */
+export const PAGES_CACHE_CONTROL = 'no-cache';
 export interface WebStackProps extends StackProps {
   readonly stage: Stage;
   /** ARN of the stage's ACM certificate in us-east-1. */
@@ -128,15 +132,34 @@ export class WebStack extends Stack {
       },
     });
     // Uploads the built web app (packages/web/dist) and tells CloudFront to drop its cached copy.
-    // Console: it runs as a Lambda-backed custom resource; the files appear in the S3 bucket.
+    // Console: each upload runs as a Lambda-backed custom resource; the files appear in the S3
+    // bucket, and each file's Cache-Control is under its Properties → Metadata.
+    // H-14: two uploads of the same build, one per cache rule. Each skips what the other uploads,
+    // so pruning one never deletes the other's files.
     if (props.siteAssetPath !== undefined) {
-      new BucketDeployment(this, 'SiteFiles', {
+      // Vite puts a hash of the content in every file name under assets/, so a file never changes:
+      // browsers keep it for a year without asking again.
+      const assets = new BucketDeployment(this, 'SiteAssets', {
         sources: [Source.asset(props.siteAssetPath)],
         destinationBucket: bucket as IBucket,
+        exclude: ['*'],
+        include: ['assets/*'],
+        cacheControl: [CacheControl.fromString(ASSETS_CACHE_CONTROL)],
+        prune: true,
+      });
+      // index.html (which names this build's assets), the manifest and the icons keep their names:
+      // browsers check for a new version on every load. They go up after the assets, so a new
+      // index.html never names a file that is not there yet.
+      const pages = new BucketDeployment(this, 'SiteFiles', {
+        sources: [Source.asset(props.siteAssetPath)],
+        destinationBucket: bucket as IBucket,
+        exclude: ['assets/*'],
+        cacheControl: [CacheControl.fromString(PAGES_CACHE_CONTROL)],
         distribution,
         distributionPaths: ['/*'],
         prune: true,
       });
+      pages.node.addDependency(assets);
     }
     Tags.of(this).add('Stage', props.stage);
 
