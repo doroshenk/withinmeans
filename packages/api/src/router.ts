@@ -66,7 +66,7 @@ import {
   unmarkCardPaidInput,
 } from '@withinmeans/domain';
 import { setupProgress } from '@withinmeans/db';
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 import { acceptInvite, inviteDetails } from './acceptInvite.js';
 import { accountsSummary, balancesPage, updateBalance } from './balances.js';
 import {
@@ -152,9 +152,14 @@ const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
 const t = initTRPC.context<Context>().create({
   isDev: false,
   // Unhandled errors tell the browser nothing; the details go to the log (see handler.ts).
-  errorFormatter({ shape }) {
-    if (shape.data.code !== 'INTERNAL_SERVER_ERROR') return shape;
-    return { ...shape, message: GENERIC_MESSAGE };
+  errorFormatter({ shape, error }) {
+    if (shape.data.code === 'INTERNAL_SERVER_ERROR') return { ...shape, message: GENERIC_MESSAGE };
+    // H-04: input that breaks a rule (such as a length limit) says which rule, in words.
+    if (error.cause instanceof ZodError) {
+      const [first] = error.cause.issues;
+      if (first !== undefined) return { ...shape, message: first.message };
+    }
+    return shape;
   },
 });
 

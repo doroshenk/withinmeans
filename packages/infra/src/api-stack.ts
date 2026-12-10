@@ -104,6 +104,7 @@ export class ApiStack extends Stack {
     }));
     // H-04: throttle every route on the default stage. Over the limits, API Gateway answers
     // 429 itself and the function never runs.
+    // Console: API Gateway → APIs → the stage's HTTP API → Throttling (under Protect) → $default.
     const stage = api.defaultStage?.node.defaultChild as CfnStage;
     stage.defaultRouteSettings = {
       throttlingRateLimit: API_RATE_LIMIT,
