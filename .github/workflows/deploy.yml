@@ -29,7 +29,7 @@ jobs:
       # The certificate ARNs contain the account ID, so they live in GitHub variables, not the repo.
       CERTIFICATE_ARN: ${{ inputs.stage == 'prod' && vars.PROD_CERTIFICATE_ARN || vars.DEV_CERTIFICATE_ARN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
