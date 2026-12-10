@@ -13,4 +13,4 @@ Two stages, `dev` and `prod`, in one AWS account. GitHub Actions authenticates w
 
 ## Consequences
 
-The deliberate tag push is the prod approval. Branch protection guards `main`. (Revised Nov 19, 2026 when the repo went public.)
+The deliberate tag push is the prod approval. Branch protection guards `main`. (Revised Nov 19, 2026 when the repo went public.) Revised Dec 10, 2026 (H-06): one deploy role per stage. The dev role trusts only `main`, the prod role only `v*` tags, and only the prod role reaches the prod database and backups.

@@ -1,15 +1,13 @@
 import { App } from 'aws-cdk-lib';
 import { ApiStack } from './api-stack.js';
 import { AuthStack } from './auth-stack.js';
-import { CiStack } from './ci-stack.js';
+import { CiStack, deployRoleName } from './ci-stack.js';
 import { DataStack, type Stage } from './data-stack.js';
 import { EmailStack } from './email-stack.js';
 import { JobsStack } from './jobs-stack.js';
 import { WebStack } from './web-stack.js';
 
 const STAGES: readonly Stage[] = ['dev', 'prod'];
-/** The deploy role created by CiStack; the migration and conformance runs connect to the database as it. */
-const DEPLOY_ROLE_NAME = 'withinmeans-github-deploy';
 
 const PLACEHOLDER_CERTIFICATE_ARN =
   'arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000000';
@@ -45,7 +43,8 @@ export function buildApp(
     const data = new DataStack(app, `DataStack-${s}`, {
       env,
       stage: s,
-      connectRoleName: DEPLOY_ROLE_NAME,
+      // H-06: only this stage's deploy role (from CiStack) migrates, backs up and runs conformance here.
+      connectRoleName: deployRoleName(s),
     });
     const api = new ApiStack(app, `ApiStack-${s}`, {
       env,

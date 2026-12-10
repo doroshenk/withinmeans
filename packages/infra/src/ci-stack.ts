@@ -21,11 +21,16 @@ const GITHUB_ISSUER = 'token.actions.githubusercontent.com';
 const BOOTSTRAP_QUALIFIER = 'hnb659fds';
 const BOOTSTRAP_ROLES = ['deploy', 'file-publishing', 'image-publishing', 'lookup'] as const;
 
+/** The deploy role of each stage, named so each DataStack can grant its database to its own. */
+export const deployRoleName = (stage: 'dev' | 'prod'): string =>
+  `withinmeans-github-deploy-${stage}`;
+
 /**
  * Lets GitHub Actions deploy without stored AWS keys. GitHub hands each workflow run a signed
- * token; the OIDC provider makes AWS trust it; the role below accepts only runs from `main`
- * and `v*` tags (never pull requests, because the repo is public). The role can do one thing:
- * assume the CDK bootstrap roles, which hold the real deploy permissions.
+ * token; the OIDC provider makes AWS trust it. H-06: one role per stage. The dev role accepts only
+ * runs from `main`, the prod role only runs from `v*` tags (never pull requests: the repo is
+ * public). Each stage's DataStack gives its own role its database and backups. The roles can do
+ * one thing here: assume the CDK bootstrap roles, which hold the real deploy permissions.
  */
 export class CiStack extends Stack {
   constructor(scope: Construct, id: string, props: CiStackProps) {
@@ -36,30 +41,40 @@ export class CiStack extends Stack {
       clientIds: ['sts.amazonaws.com'],
     });
 
-    const role = new Role(this, 'DeployRole', {
-      roleName: 'withinmeans-github-deploy',
-      maxSessionDuration: Duration.hours(1),
-      assumedBy: new WebIdentityPrincipal(provider.oidcProviderArn, {
-        StringEquals: { [`${GITHUB_ISSUER}:aud`]: 'sts.amazonaws.com' },
-        StringLike: {
-          [`${GITHUB_ISSUER}:sub`]: [
-            `${props.githubSubjectPrefix}:ref:refs/heads/main`,
-            `${props.githubSubjectPrefix}:ref:refs/tags/v*`,
-          ],
-        },
-      }),
-    });
+    const deployRole = (logicalId: string, roleName: string, refs: string[]): Role => {
+      const role = new Role(this, logicalId, {
+        roleName,
+        maxSessionDuration: Duration.hours(1),
+        assumedBy: new WebIdentityPrincipal(provider.oidcProviderArn, {
+          StringEquals: { [`${GITHUB_ISSUER}:aud`]: 'sts.amazonaws.com' },
+          StringLike: {
+            [`${GITHUB_ISSUER}:sub`]: refs.map((ref) => `${props.githubSubjectPrefix}:ref:${ref}`),
+          },
+        }),
+      });
+      role.addToPolicy(
+        new PolicyStatement({
+          actions: ['sts:AssumeRole'],
+          resources: BOOTSTRAP_ROLES.map(
+            (name) =>
+              `arn:aws:iam::${this.account}:role/cdk-${BOOTSTRAP_QUALIFIER}-${name}-role-${this.account}-${this.region}`,
+          ),
+        }),
+      );
+      return role;
+    };
 
-    role.addToPolicy(
-      new PolicyStatement({
-        actions: ['sts:AssumeRole'],
-        resources: BOOTSTRAP_ROLES.map(
-          (name) =>
-            `arn:aws:iam::${this.account}:role/cdk-${BOOTSTRAP_QUALIFIER}-${name}-role-${this.account}-${this.region}`,
-        ),
-      }),
-    );
+    const dev = deployRole('DevDeployRole', deployRoleName('dev'), ['refs/heads/main']);
+    const prod = deployRole('ProdDeployRole', deployRoleName('prod'), ['refs/tags/v*']);
+    // The old shared role: the workflows on main use it until this PR merges, so it stays until
+    // H-06b, after the first release deployed with the prod role. It reaches no database.
+    const shared = deployRole('DeployRole', 'withinmeans-github-deploy', [
+      'refs/heads/main',
+      'refs/tags/v*',
+    ]);
 
-    new CfnOutput(this, 'DeployRoleArn', { value: role.roleArn });
+    new CfnOutput(this, 'DevDeployRoleArn', { value: dev.roleArn });
+    new CfnOutput(this, 'ProdDeployRoleArn', { value: prod.roleArn });
+    new CfnOutput(this, 'DeployRoleArn', { value: shared.roleArn });
   }
 }
