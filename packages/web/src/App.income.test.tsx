@@ -84,7 +84,8 @@ describe('P3-09 the sidebar money-moves card', () => {
     expect(card()).toHaveTextContent('0 of 4 done · $277.14 ready to move');
   });
 
-  it('goes to this week on the Investment income page', async () => {
+  // F-02: this week's moves are on Weekly allocation now (was Investment income).
+  it('goes to this week on the Weekly allocation page', async () => {
     const user = start({ incomePage: { query: () => Promise.resolve(novemberIncome) } });
     await onRecurring(user);
 
@@ -93,7 +94,7 @@ describe('P3-09 the sidebar money-moves card', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'November 2026' }),
     ).toBeInTheDocument();
-    expect(within(nav()).getByRole('link', { name: 'Investment income' })).toHaveAttribute(
+    expect(within(nav()).getByRole('link', { name: 'Weekly allocation' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -114,7 +115,8 @@ describe('P3-09 the sidebar money-moves card', () => {
       },
     });
     await onRecurring(user);
-    await user.click(within(nav()).getByRole('link', { name: 'Investment income' }));
+    // F-02: the moves are on Weekly allocation (was Investment income).
+    await user.click(within(nav()).getByRole('link', { name: 'Weekly allocation' }));
 
     await user.click(
       await screen.findByRole('checkbox', { name: 'Done: Long-term savings, week 3' }),
@@ -205,5 +207,53 @@ describe('P6-04 Home to the phone’s Money moves', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'November 2026' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('F-02 Weekly allocation in the app', () => {
+  it('the sidebar item opens it on this month, with the moves; Investment income has none', async () => {
+    const user = start({ incomePage: { query: () => Promise.resolve(novemberIncome) } });
+    await screen.findByRole('heading', { name: 'Hello Sam' });
+
+    await user.click(within(nav()).getByRole('link', { name: 'Weekly allocation' }));
+    expect(
+      await screen.findByRole('region', { name: 'November money moves, week by week' }),
+    ).toBeInTheDocument();
+    expect(within(nav()).getByRole('link', { name: 'Weekly allocation' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await user.click(within(nav()).getByRole('link', { name: 'Investment income' }));
+    await screen.findByRole('tablist', { name: 'Kind of income' });
+    expect(
+      screen.queryByRole('region', { name: /money moves, week by week/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('Bills’ "See this month’s money moves" opens Weekly allocation', async () => {
+    const user = start({
+      incomePage: { query: () => Promise.resolve(novemberIncome) },
+      // The link shows once money has come in or moved (as in App.bills.test.tsx).
+      billsPage: {
+        query: async () => ({
+          ...(await billsPageStub.billsPage.query({})),
+          checkingMovedCents: 35_805,
+          investmentIncomeCents: 191_318,
+        }),
+      },
+    } as Partial<IncomeClient>);
+    await screen.findByRole('heading', { name: 'Hello Sam' });
+    await user.click(within(nav()).getByRole('link', { name: 'Bills & cash flow' }));
+
+    await user.click(await screen.findByRole('link', { name: 'See this month’s money moves →' }));
+
+    expect(
+      await screen.findByRole('region', { name: 'November money moves, week by week' }),
+    ).toBeInTheDocument();
+    expect(within(nav()).getByRole('link', { name: 'Weekly allocation' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 });

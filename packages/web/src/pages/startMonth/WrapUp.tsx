@@ -230,7 +230,7 @@ export function WrapUp({ data, choices, onChoices, onNavigate }: WrapUpProps) {
               <button
                 type="button"
                 className="link-button"
-                onClick={() => onNavigate('investment-income', data.from)}
+                onClick={() => onNavigate('weekly-allocation', data.from)}
               >
                 Enter money moves
               </button>

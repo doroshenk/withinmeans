@@ -55,7 +55,8 @@ describe('P0-09: ApiStack', () => {
     });
   });
 
-  it("P1-02: the role can create, set the password of and delete users in this stage's pool only", () => {
+  // H-01 adds AdminGetUser: the API asks whether a login has confirmed its email.
+  it("P1-02: the role can create, set the password of, read and delete users in this stage's pool only", () => {
     const cognito = statements(synth('dev')).filter((s) =>
       [s.Action].flat().some((a) => a.startsWith('cognito-idp:')),
     );
@@ -64,6 +65,7 @@ describe('P0-09: ApiStack', () => {
     expect([cognito[0]?.Action].flat().sort()).toEqual([
       'cognito-idp:AdminCreateUser',
       'cognito-idp:AdminDeleteUser',
+      'cognito-idp:AdminGetUser',
       'cognito-idp:AdminSetUserPassword',
     ]);
   });

@@ -54,4 +54,37 @@ export const signUp = {
       'That email or login is already registered',
     );
   },
+
+  /**
+   * H-01: removes the user of a login that never confirmed its email, its memberships, and any
+   * household it was the only member of. Such a login reached no household data (the API refuses
+   * it), so that household holds only what sign-up made. The caller removes the Cognito login.
+   */
+  async removeUnconfirmed(db: Database, email: string): Promise<void> {
+    await inTransaction(db, async (trx) => {
+      const user = await trx
+        .selectFrom('users')
+        .select('id')
+        .where('email', '=', email.trim().toLowerCase())
+        .executeTakeFirst();
+      if (user === undefined) return;
+      const homes = await trx
+        .selectFrom('memberships')
+        .select('household_id')
+        .where('user_id', '=', user.id)
+        .execute();
+      await trx.deleteFrom('memberships').where('user_id', '=', user.id).execute();
+      for (const { household_id } of homes) {
+        const others = await trx
+          .selectFrom('memberships')
+          .select('user_id')
+          .where('household_id', '=', household_id)
+          .executeTakeFirst();
+        if (others === undefined) {
+          await trx.deleteFrom('households').where('id', '=', household_id).execute();
+        }
+      }
+      await trx.deleteFrom('users').where('id', '=', user.id).execute();
+    });
+  },
 };

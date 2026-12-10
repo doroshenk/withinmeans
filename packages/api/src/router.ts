@@ -132,6 +132,7 @@ import {
   addSetupAccount,
   requireAccounts,
   listSetupAccounts,
+  setupBalanceDates,
   removeSetupAccount,
   saveCushion,
 } from './setupAccounts.js';
@@ -164,10 +165,14 @@ const signedIn = t.middleware(({ ctx, next }) => {
 export const protectedProcedure = t.procedure.use(signedIn);
 
 /** Signed in and in a household. The household context comes from the Membership, never input. */
-const inHousehold = t.middleware(({ ctx, next }) => {
+const inHousehold = t.middleware(async ({ ctx, next }) => {
   const { household, identity } = ctx;
   if (household === undefined || identity?.membership === undefined) {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Join or create a household first.' });
+  }
+  // H-01: nothing of the household until the login has confirmed its email.
+  if (ctx.auth === undefined || !(await ctx.identityProvider.isEmailVerified(ctx.auth.sub))) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Confirm your email first.' });
   }
   const { membership } = identity;
   return next({ ctx: { ...ctx, household, identity: { ...identity, membership } } });
@@ -230,6 +235,9 @@ export const appRouter = t.router({
 
   /** Spec §3 step 2: accounts with their balance today, and the checking cushion. */
   setupAccounts: memberProcedure.query(({ ctx }) => listSetupAccounts(ctx)),
+
+  /** F-01: the days a setup balance may be dated: the first month's first day through today. */
+  setupBalanceDates: memberProcedure.query(({ ctx }) => setupBalanceDates(ctx)),
 
   addAccount: writeProcedure
     .input(addAccountInput)

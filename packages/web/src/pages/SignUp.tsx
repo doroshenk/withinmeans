@@ -10,6 +10,7 @@ import { apiErrorMessage, authErrorMessage, GENERIC_ERROR } from '../auth/errors
 import { passwordStrength } from '../auth/strength';
 import type { AuthClient } from '../auth/types';
 import { AuthLayout } from './AuthLayout';
+import { ConfirmEmail } from './ConfirmEmail';
 
 export interface PendingInvite {
   id: string;
@@ -34,7 +35,8 @@ export interface SignUpProps {
   timeZone?: string;
 }
 
-type Step = 'who' | 'login' | 'invite' | 'done';
+/** `confirm` (H-01): a partner household confirms its email before inviting. */
+type Step = 'who' | 'login' | 'confirm' | 'invite' | 'done';
 type Mode = SignUpInput['mode'];
 
 const MODES: { mode: Mode; title: string; blurb: string }[] = [
@@ -110,7 +112,9 @@ export function SignUp({
           onShowSignIn();
           return;
         }
-        setStep('invite');
+        // Inviting is household data: the email is confirmed first (H-01).
+        const confirmed = auth.isEmailVerified === undefined || (await auth.isEmailVerified());
+        setStep(confirmed ? 'invite' : 'confirm');
       } else {
         setStep('done');
       }
@@ -212,6 +216,19 @@ export function SignUp({
             </button>
           </p>
         </div>
+      </AuthLayout>
+    );
+  }
+
+  if (step === 'confirm' && auth.sendEmailCode && auth.confirmEmail) {
+    return (
+      <AuthLayout>
+        <ConfirmEmail
+          email={created?.email}
+          sendCode={auth.sendEmailCode}
+          confirm={auth.confirmEmail}
+          onConfirmed={() => setStep('invite')}
+        />
       </AuthLayout>
     );
   }

@@ -1,4 +1,4 @@
-import { CfnOutput, Fn, RemovalPolicy, Stack, Tags, type StackProps } from 'aws-cdk-lib';
+import { CfnOutput, Duration, Fn, RemovalPolicy, Stack, Tags, type StackProps } from 'aws-cdk-lib';
 import { Certificate } from 'aws-cdk-lib/aws-certificatemanager';
 import {
   AllowedMethods,
@@ -8,7 +8,10 @@ import {
   FunctionCode,
   FunctionEventType,
   FunctionRuntime,
+  HeadersFrameOption,
+  HeadersReferrerPolicy,
   OriginRequestPolicy,
+  ResponseHeadersPolicy,
   ViewerProtocolPolicy,
 } from 'aws-cdk-lib/aws-cloudfront';
 import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
@@ -17,6 +20,7 @@ import { BlockPublicAccess, Bucket, BucketEncryption, type IBucket } from 'aws-c
 import type { Construct } from 'constructs';
 import type { Stage } from './data-stack.js';
 import { domainForStage } from './domains.js';
+import { contentSecurityPolicy, PERMISSIONS_POLICY } from './securityHeaders.js';
 
 export interface WebStackProps extends StackProps {
   readonly stage: Stage;
@@ -63,6 +67,34 @@ export class WebStack extends Stack {
       ),
     });
 
+    // H-02: sent with every answer, the site's files and the API's alike. Console: CloudFront →
+    // Policies → Response headers (custom), and each behavior's "Response headers policy".
+    const securityHeaders = new ResponseHeadersPolicy(this, 'SecurityHeaders', {
+      comment: 'Within Means: CSP, HSTS, no framing, nosniff, referrer, permissions',
+      securityHeadersBehavior: {
+        contentSecurityPolicy: {
+          contentSecurityPolicy: contentSecurityPolicy(this.region),
+          override: true,
+        },
+        strictTransportSecurity: {
+          accessControlMaxAge: Duration.days(730),
+          includeSubdomains: true,
+          override: true,
+        },
+        contentTypeOptions: { override: true },
+        frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
+        referrerPolicy: {
+          referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          override: true,
+        },
+      },
+      customHeadersBehavior: {
+        customHeaders: [
+          { header: 'Permissions-Policy', value: PERMISSIONS_POLICY, override: true },
+        ],
+      },
+    });
+
     const distribution = new Distribution(this, 'Distribution', {
       domainNames: [domain],
       certificate: Certificate.fromCertificateArn(this, 'Certificate', props.certificateArn),
@@ -78,6 +110,7 @@ export class WebStack extends Stack {
           { function: spaRewrite, eventType: FunctionEventType.VIEWER_REQUEST },
         ],
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        responseHeadersPolicy: securityHeaders,
       },
       additionalBehaviors: {
         '/api/*': {
@@ -90,6 +123,7 @@ export class WebStack extends Stack {
           // Authorization (CloudFront rejects naming Authorization in a custom policy), and the
           // query string. API Gateway then sees its own host name.
           originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+          responseHeadersPolicy: securityHeaders,
         },
       },
     });

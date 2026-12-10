@@ -14,7 +14,9 @@ export type Route =
   | 'paychecks'
   | 'accounts'
   | 'investment-income'
-  /** Investment income, opened on the phone's Money moves screen. */
+  /** F-02: the weekly money moves and prices. */
+  | 'weekly-allocation'
+  /** Weekly allocation, opened on the phone's Money moves screen (F-02). */
   | 'money-moves'
   | 'allocation'
   | 'year-in-review'
@@ -31,16 +33,19 @@ export interface ShellProps {
 const NAV: { route: Route; label: string }[] = [
   { route: 'dashboard', label: 'Dashboard' },
   { route: 'bills', label: 'Bills & cash flow' },
-  { route: 'recurring', label: 'Recurring bills' },
   { route: 'paychecks', label: 'Paychecks & income' },
-  { route: 'accounts', label: 'Accounts' },
   { route: 'investment-income', label: 'Investment income' },
+  { route: 'weekly-allocation', label: 'Weekly allocation' },
+  { route: 'recurring', label: 'Recurring bills' },
+  { route: 'accounts', label: 'Accounts' },
   { route: 'allocation', label: 'Allocation settings' },
 ];
 
 /** Spec §6.15: what the phone's More tab holds. */
 const MORE: { route: Route; label: string }[] = [
   { route: 'paychecks', label: 'Paychecks' },
+  // F-02: straight to the phone's Money moves screen.
+  { route: 'money-moves', label: 'Weekly allocation' },
   { route: 'recurring', label: 'Recurring bills' },
   { route: 'accounts', label: 'Accounts' },
   { route: 'allocation', label: 'Allocation settings' },
