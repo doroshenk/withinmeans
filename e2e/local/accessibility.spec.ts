@@ -64,6 +64,14 @@ const PAGES: { name: string; url: string; go: Step; ready: string; once?: true }
     ready: 'Investment income',
   },
   {
+    // F-02. On a phone, More opens straight to the Money moves screen.
+    name: 'Weekly allocation',
+    url: '/app.html',
+    go: link('Weekly allocation'),
+    // Text only the page has: the sidebar card says "Nothing to move yet" and "Set your splits".
+    ready: 'money moves, week by week|Left to move this week',
+  },
+  {
     name: 'Allocation settings',
     url: '/app.html',
     go: link('Allocation settings'),
@@ -102,6 +110,14 @@ const PAGES: { name: string; url: string; go: Step; ready: string; once?: true }
       await page.getByRole('button', { name: 'Create an account' }).click();
     },
     ready: 'managing the money',
+  },
+  {
+    // H-01: signed in, email not yet confirmed.
+    name: 'Check your email',
+    url: '/app.html?unconfirmed',
+    once: true,
+    go: async () => {},
+    ready: 'Check your email',
   },
   {
     name: 'Forgot password',

@@ -58,7 +58,7 @@ export interface HouseholdWeek {
   forecast: ForecastData | null;
 }
 
-export type DuePage = 'bills' | 'accounts' | 'investment-income';
+export type DuePage = 'bills' | 'accounts' | 'investment-income' | 'weekly-allocation';
 
 export type DueAction =
   | { type: 'pay-bill'; id: string }
@@ -222,7 +222,7 @@ function moveItems({ income }: HouseholdWeek, today: string): DueItem[] {
       // What is left, as the sidebar card says it.
       amountCents: defaultMoveCents(totals.carryOutCents),
       needsYou: true,
-      action: { type: 'open', to: 'investment-income' },
+      action: { type: 'open', to: 'weekly-allocation' },
     },
   ];
 }

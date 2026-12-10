@@ -67,7 +67,8 @@ Design: `SignIn.dc.html`, `Setup.dc.html`
    - **Just me:** one member, and no partner can be added later.
    - **Me and a partner:** the user names the household and invites the partner during sign-up.
 2. **Create your login:** first name, email, password. The password needs at least 8 characters; show a 4-step strength meter. Partner mode also asks for the household name.
-3. **Invite your partner** (partner mode only):
+   - **Check your email** (H-01, owner's decision Dec 9, 2026: sign-up stays open to anyone, but every email is verified). A 6-digit code is emailed to the address right after signing in; the login sees only its own name and its household's name until the code is entered. "Send a new code" sends another, and rests 30 seconds after each send. Reopening the app on a saved session sends nothing until asked (codes come from Cognito's sender, about 50 a day). Sign-up's answer never says whether the address already had a login. The household is created with the login and stays out of reach until the email is confirmed. **Unconfirmed logins** (owner's decision, Dec 9, 2026): a login left unconfirmed for more than 24 hours is replaced when someone signs up or accepts an invite with that email, together with any household it was the only member of; a confirmed login, or one in its first 24 hours, is never replaced. (An unconfirmed login cannot use Forgot password, because Cognito sends reset codes only to verified emails.)
+3. **Invite your partner** (partner mode only, after the email is confirmed):
    - Fields: partner's first name, email, access level and an optional note.
    - Access is either **Full access** (add, edit, delete) or **View only**.
    - Reject the partner's email if it matches the user's own.
@@ -77,7 +78,7 @@ Design: `SignIn.dc.html`, `Setup.dc.html`
 ### The partner accepting an invite
 
 - The invite email links to an accept screen. It shows who invited them, the household name, the note and the access level.
-- The partner creates their own login: name, email (prefilled with the invited address, but editable) and password.
+- The partner creates their own login: name, email (prefilled with the invited address, but editable) and password. Like any new login, it confirms its email with a code before it sees the household (§3, Check your email).
 - On joining they see the same household data. Their login and password are their own.
 
 ### Sign in
@@ -106,7 +107,7 @@ A signed-in login that is in no household (for example one made outside sign-up)
 | # | Step | Required | Creates | Checks |
 |---|---|---|---|---|
 | 1 | Welcome | ✓ | First tracked month: this month (catch up from the 1st) or next month (start fresh) | — |
-| 2 | Bank accounts | ✓ | Accounts (name, type checking/savings/cash, balance today) and the checking cushion | At least one account; every account has a name and a balance |
+| 2 | Bank accounts | ✓ | Accounts (name, type checking/savings/cash, balance and the day it is as of: today by default, back to the first day of the first month) and the checking cushion | At least one account; every account has a name and a balance; the day is from the first month's first day through today |
 | 3 | Paychecks | optional | Pay schedules (name, frequency, a recent payday, usual take-home) | Name, take-home > 0, valid date. Show the monthly estimate, "2 months a year have 3 paydays" for biweekly, and the next 3 paydays |
 | 4 | Bill categories | ✓ | Categories (name, color) | At least one; names required and unique (case doesn't count as different) |
 | 5 | Recurring bills | ✓ | Recurring bills (name, estimate, due day 1–28, category, autopay) | Name and estimate > 0. Show the total per month and the share of take-home pay |
@@ -310,6 +311,7 @@ Trend: % of recurring total covered, per month of the year.
 ### 5.8 Accounts and the checking forecast
 
 - **Checking, savings and cash:** the balance is the latest BalanceSnapshot.
+- A setup balance (§3 step 2) may be dated earlier than the day it was entered, back to the first day of the first month. Flows dated after it count towards the expected balance by the usual "since" rule below.
 - **"Update balance"** compares the entered balance with the expected balance (the last snapshot plus recorded flows since). If they differ, it shows the gap, e.g. −$14.80, and offers two choices:
   - (a) log the gap as a one-time bill or one-time income;
   - (b) just accept the new balance.
@@ -450,7 +452,7 @@ Design: `QuickAdd.dc.html`
 
 ## 6. Screens
 
-Desktop-first, with a left sidebar. The nav links are Dashboard, Bills & cash flow, Recurring bills, Paychecks & income, Accounts, Investment income and Allocation settings. Above them is the "+ Add" button; below them, the "This week's money moves" card. On phone the sidebar becomes a tab bar (§6.15). A month navigator (‹ Month › with a status chip) appears on Bills, Paychecks and Investment income.
+Desktop-first, with a left sidebar. The nav links, in this order, are Dashboard, Bills & cash flow, Paychecks & income, Investment income, Weekly allocation, Recurring bills, Accounts and Allocation settings. Above them is the "+ Add" button; below them, the "This week's money moves" card, whose "Go to this week" opens Weekly allocation. On phone the sidebar becomes a tab bar (§6.15). A month navigator (‹ Month › with a status chip) appears on Bills, Paychecks, Investment income and Weekly allocation.
 
 ### 6.1 Dashboard — `Main.dc.html`
 
@@ -507,7 +509,7 @@ Desktop-first, with a left sidebar. The nav links are Dashboard, Bills & cash fl
   - Columns: ticker, pays, shares (editable), price (editable, with updated date), value.
   - Buy/sell form and brokerage cash.
 
-### 6.6 Investment income & money moves — `Income.dc.html`
+### 6.6 Investment income — `Income.dc.html`
 
 - **Tabs:** Options (the default), Weekly & daily, Monthly.
   - **Options:** a trade list with status chips. "Log a trade" form: date, ticker, put/call, strike, expiration, contracts, premium. An action panel per open trade: expired, close (cost), roll (cost + new trade), assigned.
@@ -516,12 +518,19 @@ Desktop-first, with a left sidebar. The nav links are Dashboard, Bills & cash fl
     - Also a single-payment mode: date and amount.
     - Add a new ticker with its frequency.
   - **Monthly:** payments by ticker, with a "{n} of {m} paid this month" count.
+- **Past and future months:** summary stats; future months show a preview.
+- The month's money moves and the prices panel are on Weekly allocation (§6.6a).
+
+### 6.6a Weekly allocation — the money moves of `Income.dc.html`
+
+Its own screen since F-02 (owner, Dec 9, 2026); before, these were part of §6.6.
+
 - **Money moves:**
   - Carry-in from the previous month.
   - A card for each week (4 or 5), the current week open: 4 bucket rows, each with available, a suggestion, a "Use" button, an amount moved and a done checkbox. A total row.
   - Carry-out to the next month.
-- **Prices panel:** §5.5.
-- **Past and future months:** summary stats; future months show a preview.
+- **Prices panel:** §5.5, next to the suggestions it drives.
+- A month navigator; past and future months as in §6.6.
 
 ### 6.7 Allocation settings — `Settings.dc.html`
 
@@ -572,7 +581,7 @@ Tone rules:
 
 ### 6.15 Phone — `Phone.dc.html`
 
-- **Tab bar:** Home, Bills, Add (raised center button), Income, More. More holds Paychecks, Recurring bills, Accounts, Allocation settings and Year in review.
+- **Tab bar:** Home, Bills, Add (raised center button), Income, More. More holds Paychecks, Weekly allocation, Recurring bills, Accounts, Allocation settings and Year in review. Income opens Investment income; Weekly allocation in More opens straight to the Money moves screen below, which closes back to the Weekly allocation page.
 - **Phone-specific screens:**
   1. **Home:** the month verdict (in / out / kept, spent bar), the checking forecast line, and This week with inline actions.
   2. **Paychecks:** "It landed — mark received" opens a bottom sheet with a large amount field, the date (early or on time) and Mark received. Afterward it shows the new money-in total, the difference from expected, and Undo.

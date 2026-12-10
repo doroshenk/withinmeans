@@ -37,6 +37,18 @@ export function createCognitoAuth(config: CognitoConfig): AuthClient {
     });
   };
 
+  /** The signed-in user with a valid session; rejects when there is none. */
+  const signedIn = (): Promise<{ user: CognitoUser; session: CognitoUserSession }> => {
+    const user = persistent.getCurrentUser() ?? sessionOnly.getCurrentUser();
+    if (!user) return Promise.reject(new Error('Not signed in'));
+    return new Promise((resolve, reject) => {
+      user.getSession((error: Error | null, session: CognitoUserSession | null) => {
+        if (error || !session?.isValid()) reject(error ?? new Error('Not signed in'));
+        else resolve({ user, session });
+      });
+    });
+  };
+
   return {
     signIn(email, password, keepSignedIn) {
       const pool = keepSignedIn ? persistent : sessionOnly;
@@ -76,6 +88,35 @@ export function createCognitoAuth(config: CognitoConfig): AuthClient {
 
     getAccessToken() {
       return fromSession((session) => session.getAccessToken().getJwtToken());
+    },
+
+    async isEmailVerified() {
+      const claim = await fromSession((session) => session.getIdToken().payload['email_verified']);
+      return claim === true || claim === 'true';
+    },
+
+    async sendEmailCode() {
+      const { user } = await signedIn();
+      await new Promise<void>((resolve, reject) => {
+        user.getAttributeVerificationCode('email', {
+          onSuccess: () => resolve(),
+          onFailure: reject,
+          inputVerificationCode: () => resolve(),
+        });
+      });
+    },
+
+    async confirmEmail(code) {
+      const { user, session } = await signedIn();
+      await new Promise<void>((resolve, reject) => {
+        user.verifyAttribute('email', code, { onSuccess: () => resolve(), onFailure: reject });
+      });
+      // New tokens, so the ID token says the email is verified.
+      await new Promise<void>((resolve, reject) => {
+        user.refreshSession(session.getRefreshToken(), (error: Error | null) =>
+          error ? reject(error) : resolve(),
+        );
+      });
     },
 
     getEmail() {

@@ -19,6 +19,7 @@ const NOT_MONEY = [
   './pages/AccountsStep.tsx: name',
   './pages/CategoriesStep.tsx: `Name of ${row.name}`',
   './pages/CategoriesStep.tsx: newName',
+  './pages/ConfirmEmail.tsx: code',
   './pages/ForgotPassword.tsx: code',
   './pages/PaychecksStep.tsx: firstDay',
   './pages/PaychecksStep.tsx: name',

@@ -208,3 +208,27 @@ describe('SignUp: done (step 4)', () => {
     noPartnerOptions();
   });
 });
+
+describe('H-01: a partner household confirms its email before inviting', () => {
+  it('after creating the login, asks for the emailed code, then the partner', async () => {
+    const { user, auth } = setup();
+    let verified = false;
+    Object.assign(auth, {
+      isEmailVerified: vi.fn(() => Promise.resolve(verified)),
+      sendEmailCode: vi.fn(() => Promise.resolve()),
+      confirmEmail: vi.fn(() => {
+        verified = true;
+        return Promise.resolve();
+      }),
+    });
+    await choose(user, 'Me and a partner');
+    await user.type(screen.getByLabelText('Household name'), 'The Examples');
+    await fillLogin(user);
+
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Code'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    expect(await screen.findByRole('heading', { name: 'Invite your partner' })).toBeInTheDocument();
+  });
+});

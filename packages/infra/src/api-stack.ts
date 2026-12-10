@@ -70,6 +70,8 @@ export class ApiStack extends Stack {
           'cognito-idp:AdminCreateUser',
           'cognito-idp:AdminSetUserPassword',
           'cognito-idp:AdminDeleteUser',
+          // H-01: has the login confirmed its email?
+          'cognito-idp:AdminGetUser',
         ],
         resources: [props.userPoolArn],
       }),

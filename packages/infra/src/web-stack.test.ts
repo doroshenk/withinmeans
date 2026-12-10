@@ -173,3 +173,88 @@ describe('P0-13: WebStack uploads the built web app', () => {
     synth('prod').resourceCountIs('Custom::CDKBucketDeployment', 0);
   });
 });
+
+describe('H-02: security headers on every response', () => {
+  const policy = () => {
+    const policies = synth('dev').findResources('AWS::CloudFront::ResponseHeadersPolicy');
+    expect(Object.keys(policies)).toHaveLength(1);
+    const [entry] = Object.entries(policies) as [
+      string,
+      { Properties: { ResponseHeadersPolicyConfig: Record<string, unknown> } },
+    ][];
+    if (entry === undefined) throw new Error('no response headers policy');
+    const [id, resource] = entry;
+    return { id, config: resource.Properties.ResponseHeadersPolicyConfig };
+  };
+
+  it('both behaviors use the one response headers policy', () => {
+    const { id } = policy();
+    const distribution = Object.values(
+      synth('dev').findResources('AWS::CloudFront::Distribution'),
+    )[0] as {
+      Properties: {
+        DistributionConfig: {
+          DefaultCacheBehavior: { ResponseHeadersPolicyId: unknown };
+          CacheBehaviors: { PathPattern: string; ResponseHeadersPolicyId: unknown }[];
+        };
+      };
+    };
+    const config = distribution.Properties.DistributionConfig;
+
+    expect(config.DefaultCacheBehavior.ResponseHeadersPolicyId).toEqual({ Ref: id });
+    expect(
+      config.CacheBehaviors.find((b) => b.PathPattern === '/api/*')?.ResponseHeadersPolicyId,
+    ).toEqual({ Ref: id });
+  });
+
+  it('sends HSTS for two years, nosniff, no framing and a strict referrer', () => {
+    expect(policy().config['SecurityHeadersConfig']).toMatchObject({
+      StrictTransportSecurity: {
+        AccessControlMaxAgeSec: 63_072_000,
+        IncludeSubdomains: true,
+        Override: true,
+      },
+      ContentTypeOptions: { Override: true },
+      FrameOptions: { FrameOption: 'DENY', Override: true },
+      ReferrerPolicy: { ReferrerPolicy: 'strict-origin-when-cross-origin', Override: true },
+      ContentSecurityPolicy: { Override: true },
+    });
+  });
+
+  it('allows only the site itself and the Cognito endpoint in us-east-2', () => {
+    const csp = (
+      policy().config['SecurityHeadersConfig'] as {
+        ContentSecurityPolicy: { ContentSecurityPolicy: string };
+      }
+    ).ContentSecurityPolicy.ContentSecurityPolicy;
+
+    for (const directive of [
+      "default-src 'self'",
+      // Whole directives, so loosening either one needs a change here.
+      "script-src 'self' 'wasm-unsafe-eval';",
+      "style-src 'self'",
+      "connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com data:;",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ]) {
+      expect(csp).toContain(directive);
+    }
+    expect(csp).not.toContain("'unsafe-inline'");
+    // 'wasm-unsafe-eval' (the PDF export's WebAssembly) is allowed; JavaScript eval is not.
+    expect(csp).not.toContain("'unsafe-eval'");
+  });
+
+  it('turns off the camera, microphone, location and payment features', () => {
+    expect(policy().config['CustomHeadersConfig']).toEqual({
+      Items: [
+        {
+          Header: 'Permissions-Policy',
+          Value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+          Override: true,
+        },
+      ],
+    });
+  });
+});
