@@ -224,8 +224,8 @@ describe.each(['dev', 'prod'] as const)('H-05: the app database role (%s)', (sta
     expect(outputs.map((o) => o.Export?.Name ?? '')).not.toContainEqual(
       expect.stringMatching(/ClusterResourceArn/),
     );
-    for (const name of ['ApiStack', 'JobsStack', 'WebStack']) {
-      expect(JSON.stringify(template(name))).not.toMatch(/ClusterResourceArn/);
+    for (const stack of assembly.stacks.filter((s) => s.stackName !== `DataStack-${stage}`)) {
+      expect(JSON.stringify(stack.template)).not.toMatch(/ClusterResourceArn/);
     }
   });
 
