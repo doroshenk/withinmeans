@@ -54,7 +54,10 @@ describe('H-05: GRANT and REVOKE are schema changes', () => {
   it('H-05: GRANT or REVOKE on the public schema is rejected (DSQL: "feature not supported on system entity")', () => {
     expect(rules('GRANT USAGE ON SCHEMA public TO r;')).toContain('no-public-schema-grant');
     expect(rules('revoke usage on schema "public" from r;')).toContain('no-public-schema-grant');
+    expect(rules('GRANT USAGE ON SCHEMA foo, public TO r;')).toContain('no-public-schema-grant');
+    expect(rules('GRANT USAGE ON SCHEMA public, foo TO r;')).toContain('no-public-schema-grant');
     expect(rules('GRANT USAGE ON SCHEMA t_abc TO r;')).toEqual([]);
+    expect(rules('GRANT SELECT ON ALL TABLES IN SCHEMA public TO r;')).toEqual([]);
   });
 
   it('H-05: GRANT alongside CREATE is fine', () => {
