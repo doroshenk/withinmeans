@@ -42,11 +42,6 @@ export class DataStack extends Stack {
     if (isProd) cluster.applyRemovalPolicy(RemovalPolicy.RETAIN);
     Tags.of(cluster).add('Stage', props.stage);
 
-    // H-05: the live ApiStack and JobsStack (before this release) import the cluster ARN. Deploying
-    // this stack first would delete that export while they still use it, and CloudFormation would
-    // refuse. Keep it until a release after H-05 is live everywhere, then remove this line.
-    this.exportValue(cluster.attrResourceArn);
-
     // H-05: the roles the API and export functions run as live here, with the database, so that
     // `pnpm migrate` can map them to the app database role (withinmeans_app) before the code that
     // connects as it is deployed. dsql:DbConnect mints a sign-in token for a custom database role
