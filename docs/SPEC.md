@@ -147,7 +147,7 @@ All `id` columns are UUIDs (Aurora DSQL has no sequences). Store money as **inte
 Household        id, name, mode(solo|duo), timezone, cushion_cents, first_month(YYYY-MM), created_at
 User             id, email(unique), name, cognito_sub(unique), created_at   -- identity and password live in Cognito
 Membership       household_id, user_id, role(owner|full|view)
-Invite           id, household_id, name, email, role(full|view), note, token, expires_at(+7d), accepted_at, invited_by
+Invite           id, household_id, name, email, role(full|view), note, token (SHA-256 hash of the link's secret), expires_at(+7d), accepted_at, invited_by
 
 Month            household_id, ym(YYYY-MM), status(open|closed), started_at, closed_at
 

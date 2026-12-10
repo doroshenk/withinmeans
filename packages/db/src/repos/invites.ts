@@ -28,7 +28,8 @@ export function hashInviteToken(token: string): string {
 /**
  * The stored values a link's token can match: its hash, and for an invite made before H-11 the
  * token itself. A value with ':' (a stored hash or a retired placeholder) is never a token, so it
- * matches only by its own hash, that is, nothing.
+ * matches only by its own hash, that is, nothing. H-11b (#203) drops the plain-token match once
+ * every invite made before H-11 has expired.
  */
 export function storedTokenMatches(token: string): string[] {
   const hash = hashInviteToken(token);
