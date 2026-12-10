@@ -123,9 +123,9 @@ export class DataStack extends Stack {
 
     if (props.connectRoleName !== undefined) {
       const role = Role.fromRoleName(this, 'ConnectRole', props.connectRoleName);
-      // One policy per stage on the shared deploy role. Dev and prod both attach to the same
-      // role, so the name must include the stage: a generated name is identical in both stacks
-      // and AWS refuses the second ("already managed by another stack").
+      // H-06: one policy on this stage's own deploy role. The name still includes the stage
+      // (from when both stages shared one role, where a generated name collided), so the policy
+      // is updated in place, not replaced, when it moves to the per-stage role.
       new Policy(this, 'ConnectPolicy', {
         policyName: `withinmeans-data-connect-${props.stage}`,
         roles: [role],

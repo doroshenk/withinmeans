@@ -81,7 +81,7 @@ only from the right place. There is one role per stage (H-06):
 |---|---|---|---|
 | `withinmeans-github-deploy-dev` | `main` only | Deploy dev, DSQL conformance, AWS identity check | the dev database and stack outputs |
 | `withinmeans-github-deploy-prod` | `v*` tags only | Deploy prod | the prod database, stack outputs and on-demand backups |
-| `withinmeans-github-deploy` (old, shared) | `main` and `v*` tags | nothing, once H-06 is merged | no database; removed by H-06b |
+| `withinmeans-github-deploy` (old, shared) | `main` and `v*` tags | nothing, once H-06 is merged | no database; removed by H-06b (#210) |
 
 Never pull requests: the repo is public. In CiStack each role can only assume the CDK bootstrap
 roles; each stage's `DataStack` grants its own role its database (`dsql:DbConnectAdmin`,
@@ -102,7 +102,7 @@ would close that.
   in GitHub settings, not in the repo): Settings → Secrets and variables → Actions → Variables.
   - `AWS_DEV_DEPLOY_ROLE_ARN`: the `DevDeployRoleArn` output of CiStack.
   - `AWS_PROD_DEPLOY_ROLE_ARN`: the `ProdDeployRoleArn` output.
-  - `AWS_DEPLOY_ROLE_ARN`: the old shared role. Delete it in H-06b.
+  - `AWS_DEPLOY_ROLE_ARN`: the old shared role. Delete it in H-06b (#210).
   
   The deploy stops with "Set the … repository variable" if its stage's variable is missing.
 - **Check it:** Actions → "AWS identity check" → Run workflow on `main`. The log shows
@@ -116,9 +116,16 @@ would close that.
    (CloudFormation → Stacks → `CiStack` → Outputs) into the two repository variables.
 3. Merge H-06. Deploy dev and conformance now run as the dev role. `DataStack-dev` moves the dev
    database grant from the old role to the dev role.
+   - **Conformance on the merge commit fails once, as expected:** it starts at the same time as
+     Deploy dev, before the dev role has its grant. After Deploy dev is green, re-run it (Actions →
+     DSQL conformance → Run workflow on `main`) and wait for green before tagging.
+   - If Deploy dev fails with AccessDenied on `pnpm migrate` right after the `DataStack-dev` step,
+     IAM had not caught up yet: re-run the failed job.
 4. Release the next version. Deploy prod runs as the prod role, and `DataStack-prod` moves its
-   grants to it.
-5. **H-06b:** remove the old role from CiStack, redeploy CiStack, delete `AWS_DEPLOY_ROLE_ARN`.
+   grants to it. The same IAM delay can hit `pnpm wake` or the backup once: re-run the failed job
+   (the earlier stacks are already deployed, so it starts again from the database steps).
+5. **H-06b (#210):** remove the old role from CiStack, redeploy CiStack, delete
+   `AWS_DEPLOY_ROLE_ARN`, and unmap the old role from the dev database.
 
 ### Find it in the console (set the region to us-east-2)
 

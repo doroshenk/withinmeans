@@ -67,7 +67,7 @@ export class CiStack extends Stack {
     const dev = deployRole('DevDeployRole', deployRoleName('dev'), ['refs/heads/main']);
     const prod = deployRole('ProdDeployRole', deployRoleName('prod'), ['refs/tags/v*']);
     // The old shared role: the workflows on main use it until this PR merges, so it stays until
-    // H-06b, after the first release deployed with the prod role. It reaches no database.
+    // H-06b (#210), after the first release deployed with the prod role. It reaches no database.
     const shared = deployRole('DeployRole', 'withinmeans-github-deploy', [
       'refs/heads/main',
       'refs/tags/v*',

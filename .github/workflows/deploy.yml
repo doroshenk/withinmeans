@@ -42,7 +42,8 @@ jobs:
       # database and backups; the dev role (trusted from main) reaches dev's.
       - name: Stop if this stage has no deploy role variable
         env:
-          ROLE_ARN: ${{ inputs.stage == 'prod' && vars.AWS_PROD_DEPLOY_ROLE_ARN || vars.AWS_DEV_DEPLOY_ROLE_ARN }}
+          # Not `a && b || c`: that falls back to c (the dev ARN) when the prod variable is empty.
+          ROLE_ARN: ${{ inputs.stage == 'prod' && vars.AWS_PROD_DEPLOY_ROLE_ARN || inputs.stage != 'prod' && vars.AWS_DEV_DEPLOY_ROLE_ARN || '' }}
         run: |
           if [ -z "$ROLE_ARN" ]; then
             echo "Set the ${{ inputs.stage == 'prod' && 'AWS_PROD_DEPLOY_ROLE_ARN' || 'AWS_DEV_DEPLOY_ROLE_ARN' }} repository variable (docs/runbooks/aws-account.md)" >&2

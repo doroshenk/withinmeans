@@ -9,7 +9,7 @@ Free Tier benefits don't apply to accounts inside AWS Organizations. The GitHub 
 
 ## Decision
 
-Two stages, `dev` and `prod`, in one AWS account. GitHub Actions authenticates with OIDC (no stored keys); the deploy role trusts only `main` and `v*` tags, never pull requests. Branch protection blocks direct pushes and unready merges; merging to `main` deploys dev; a `v*` tag deploys prod.
+Two stages, `dev` and `prod`, in one AWS account. GitHub Actions authenticates with OIDC (no stored keys); the deploy roles trust only `main` and `v*` tags, never pull requests (since H-06, one role per stage: dev from `main`, prod from `v*` tags). Branch protection blocks direct pushes and unready merges; merging to `main` deploys dev; a `v*` tag deploys prod.
 
 ## Consequences
 
