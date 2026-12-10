@@ -50,17 +50,17 @@ export function buildApp(
     const api = new ApiStack(app, `ApiStack-${s}`, {
       env,
       stage: s,
-      clusterArn: data.cluster.attrResourceArn,
       clusterEndpoint: data.cluster.attrEndpoint,
       userPoolId: auth.userPool.userPoolId,
       userPoolArn: auth.userPool.userPoolArn,
       userPoolClientId: auth.client.userPoolClientId,
+      functionRoleArn: data.apiFunctionRole.roleArn,
     });
     new JobsStack(app, `JobsStack-${s}`, {
       env,
       stage: s,
-      clusterArn: data.cluster.attrResourceArn,
       clusterEndpoint: data.cluster.attrEndpoint,
+      functionRoleArn: data.exportFunctionRole.roleArn,
     });
     new WebStack(app, `WebStack-${s}`, {
       env,

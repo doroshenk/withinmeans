@@ -1,6 +1,6 @@
 import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
 import { SESv2Client } from '@aws-sdk/client-sesv2';
-import { createDsqlDb } from '@withinmeans/db';
+import { createDsqlAppDb } from '@withinmeans/db';
 import { randomBytes } from 'node:crypto';
 import { systemClock } from './clock.js';
 import { createCognitoVerifier } from './auth.js';
@@ -12,7 +12,8 @@ import { createLogger } from './logger.js';
 
 /** The Lambda entry point (CDK: handler `handler`). Built once per cold start, reused after. */
 export const handler = createHandler({
-  db: createDsqlDb(env('DSQL_ENDPOINT')),
+  // H-05: as the app role, which can read and write rows and change nothing else.
+  db: createDsqlAppDb(env('DSQL_ENDPOINT')),
   verifier: createCognitoVerifier({
     userPoolId: env('USER_POOL_ID'),
     clientId: env('USER_POOL_CLIENT_ID'),

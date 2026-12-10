@@ -1,5 +1,5 @@
 import { CfnOutput, Duration, RemovalPolicy, Stack, Tags, type StackProps } from 'aws-cdk-lib';
-import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
+import { PolicyStatement, Role } from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
@@ -11,9 +11,9 @@ import { nodeLambdaDefaults } from './node-lambda.js';
 
 export interface JobsStackProps extends StackProps {
   readonly stage: Stage;
-  /** The stage's DSQL cluster: the only database the jobs may connect to. */
-  readonly clusterArn: string;
   readonly clusterEndpoint: string;
+  /** H-05: the IAM role the function runs as, made by DataStack (it grants dsql:DbConnect). */
+  readonly functionRoleArn: string;
 }
 
 /**
@@ -53,6 +53,8 @@ export class JobsStack extends Stack {
       ...nodeLambdaDefaults('packages/api/src/exportLambda.ts'),
       timeout: Duration.minutes(5),
       logGroup,
+      // H-05: DataStack's role (console: IAM → Roles → DataStack-<stage>-ExportFunctionRole…).
+      role: Role.fromRoleArn(this, 'FunctionRole', props.functionRoleArn),
       environment: {
         DSQL_ENDPOINT: props.clusterEndpoint,
         EXPORT_BUCKET: bucket.bucketName,
@@ -60,11 +62,8 @@ export class JobsStack extends Stack {
       },
     });
 
-    // Connect to this stage's cluster (admin until the scoped database role, as in the API), and
-    // write exports. It cannot read, list or delete what is in the bucket.
-    fn.addToRolePolicy(
-      new PolicyStatement({ actions: ['dsql:DbConnectAdmin'], resources: [props.clusterArn] }),
-    );
+    // Write exports (H-05: DataStack's role already lets it connect as the app database role). It
+    // cannot read, list or delete what is in the bucket.
     fn.addToRolePolicy(
       new PolicyStatement({
         actions: ['s3:PutObject'],

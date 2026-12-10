@@ -114,3 +114,126 @@ describe('P0-07: buildApp data stacks', () => {
     expect(has(fileURLToPath(new URL('.', import.meta.url)))).toBe(true);
   });
 });
+
+interface PolicyStatementJson {
+  Action: string | string[];
+  Resource: unknown;
+}
+
+/** Every IAM statement in a template, with the roles its policy is attached to. */
+function grants(template: Record<string, unknown>): { roles: unknown; actions: string[] }[] {
+  const resources = (template as { Resources: Record<string, { Type: string; Properties: never }> })
+    .Resources;
+  return Object.values(resources)
+    .filter((r) => r.Type === 'AWS::IAM::Policy')
+    .flatMap((r) => {
+      const props = r.Properties as {
+        Roles?: unknown;
+        PolicyDocument: { Statement: PolicyStatementJson[] };
+      };
+      return props.PolicyDocument.Statement.map((st) => ({
+        roles: props.Roles,
+        actions: ([] as string[]).concat(st.Action),
+      }));
+    });
+}
+
+describe.each(['dev', 'prod'] as const)('H-05: the app database role (%s)', (stage) => {
+  const assembly = buildApp('111111111111', stage, { bundle: false }).synth();
+  const template = (name: string) =>
+    assembly.stacks.find((s) => s.stackName === `${name}-${stage}`)?.template as Record<
+      string,
+      unknown
+    >;
+  const functionRole = (name: string): unknown => {
+    const resources = (
+      template(name) as {
+        Resources: Record<string, { Type: string; Properties: { Role?: unknown } }>;
+      }
+    ).Resources;
+    return Object.values(resources).find(
+      (r) =>
+        r.Type === 'AWS::Lambda::Function' &&
+        JSON.stringify(r.Properties.Role).includes('Function'),
+    )?.Properties.Role;
+  };
+
+  it('H-05: the API and export functions have dsql:DbConnect, not dsql:DbConnectAdmin', () => {
+    const data = grants(template('DataStack'));
+    for (const name of ['ApiFunctionRole', 'ExportFunctionRole']) {
+      const own = data.filter((g) => JSON.stringify(g.roles).includes(name));
+      expect(
+        own.flatMap((g) => g.actions),
+        name,
+      ).toContain('dsql:DbConnect');
+      expect(
+        own.flatMap((g) => g.actions),
+        name,
+      ).not.toContain('dsql:DbConnectAdmin');
+    }
+    for (const name of ['ApiStack', 'JobsStack']) {
+      expect(
+        grants(template(name)).flatMap((g) => g.actions),
+        name,
+      ).not.toContain('dsql:DbConnectAdmin');
+    }
+  });
+
+  it('H-05: the functions run as the roles the database stack made, so they can be mapped first', () => {
+    expect(JSON.stringify(functionRole('ApiStack'))).toContain('ApiFunctionRole');
+    expect(JSON.stringify(functionRole('JobsStack'))).toContain('ExportFunctionRole');
+    const outputs = Object.keys(
+      (template('DataStack') as { Outputs: Record<string, unknown> }).Outputs,
+    );
+    expect(outputs).toEqual(
+      expect.arrayContaining(['ApiFunctionRoleArn', 'ExportFunctionRoleArn']),
+    );
+  });
+
+  it("H-05: each function role may connect to this stage's cluster only, and do nothing else here", () => {
+    const resources = (
+      template('DataStack') as {
+        Resources: Record<string, { Type: string; Properties: Record<string, unknown> }>;
+      }
+    ).Resources;
+    const clusterId = Object.keys(resources).find(
+      (id) => resources[id]?.Type === 'AWS::DSQL::Cluster',
+    );
+    for (const name of ['ApiFunctionRole', 'ExportFunctionRole']) {
+      const statements = Object.values(resources)
+        .filter(
+          (r) =>
+            r.Type === 'AWS::IAM::Policy' && JSON.stringify(r.Properties['Roles']).includes(name),
+        )
+        .flatMap(
+          (r) => (r.Properties['PolicyDocument'] as { Statement: PolicyStatementJson[] }).Statement,
+        );
+      expect(statements, name).toEqual([
+        expect.objectContaining({
+          Action: 'dsql:DbConnect',
+          Resource: { 'Fn::GetAtt': [clusterId, 'ResourceArn'] },
+        }),
+      ]);
+    }
+  });
+
+  it('H-05: still exports the cluster ARN the live API and jobs stacks import, until they stop', () => {
+    const outputs = Object.values(
+      (template('DataStack') as { Outputs: Record<string, { Export?: { Name: string } }> }).Outputs,
+    );
+    expect(outputs.map((o) => o.Export?.Name ?? '')).toContainEqual(
+      expect.stringMatching(
+        new RegExp(`^DataStack-${stage}:ExportsOutputFnGetAttClusterResourceArn`),
+      ),
+    );
+  });
+
+  it('H-05: the deploy role may connect as the app role too (the conformance run tests it)', () => {
+    const deploy = grants(template('DataStack')).filter((g) =>
+      JSON.stringify(g.roles).includes('withinmeans-github-deploy'),
+    );
+    expect(deploy.flatMap((g) => g.actions)).toEqual(
+      expect.arrayContaining(['dsql:DbConnectAdmin', 'dsql:DbConnect']),
+    );
+  });
+});

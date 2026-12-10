@@ -5,18 +5,18 @@ import { API_BURST_LIMIT, API_RATE_LIMIT, ApiStack } from './api-stack.js';
 import type { Stage } from './data-stack.js';
 
 const POOL_ARN = 'arn:aws:cognito-idp:us-east-2:111111111111:userpool/us-east-2_Example';
-const CLUSTER_ARN = 'arn:aws:dsql:us-east-2:111111111111:cluster/abcdefghijklmnopqrstuvwxyz';
+const FUNCTION_ROLE_ARN = 'arn:aws:iam::111111111111:role/DataStack-dev-ApiFunctionRole';
 
 function synth(stage: Stage): Template {
   // No bundling: the unit tests must not run esbuild.
   const app = new App({ context: { 'aws:cdk:bundling-stacks': [] } });
   const stack = new ApiStack(app, `ApiStack-${stage}`, {
     stage,
-    clusterArn: CLUSTER_ARN,
     clusterEndpoint: 'abcdefghijklmnopqrstuvwxyz.dsql.us-east-2.on.aws',
     userPoolId: 'us-east-2_Example',
     userPoolArn: POOL_ARN,
     userPoolClientId: 'exampleclientid',
+    functionRoleArn: FUNCTION_ROLE_ARN,
     env: { account: '111111111111', region: 'us-east-2' },
   });
   return Template.fromStack(stack);
@@ -43,16 +43,13 @@ describe('P0-09: ApiStack', () => {
     template.hasResourceProperties('AWS::ApiGatewayV2::Api', { ProtocolType: 'HTTP' });
   });
 
-  it("P0-09: the Lambda's role can connect to the stage's DSQL cluster only", () => {
-    const dsql = statements(synth('dev')).filter((s) =>
+  it('H-05: the function runs as the role DataStack made; this stack adds no database access', () => {
+    const template = synth('dev');
+    template.hasResourceProperties('AWS::Lambda::Function', { Role: FUNCTION_ROLE_ARN });
+    const dsql = statements(template).filter((s) =>
       [s.Action].flat().some((a) => a.startsWith('dsql:')),
     );
-    expect(dsql).toHaveLength(1);
-    expect(dsql[0]).toMatchObject({
-      Effect: 'Allow',
-      Action: 'dsql:DbConnectAdmin',
-      Resource: CLUSTER_ARN,
-    });
+    expect(dsql).toEqual([]);
   });
 
   // H-01 adds AdminGetUser: the API asks whether a login has confirmed its email.

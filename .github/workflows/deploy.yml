@@ -1,8 +1,10 @@
 name: Deploy a stage
 
 # Shared by deploy-dev.yml (merge to main) and deploy-prod.yml (a v* tag). Not run on its own.
-# Order matters: infrastructure first, then the web app (it needs the Cognito IDs), then a
-# wake-up and backup (prod only) and the database migrations, then a smoke test of the live site.
+# Order matters: email, auth and the database first, then a wake-up and backup (prod only) and the
+# database migrations (which also set up the app's database role, H-05), then the API and scheduled
+# jobs that connect as that role, then the web app (it needs the Cognito IDs and the API), then a
+# smoke test of the live site.
 on:
   workflow_call:
     inputs:
@@ -48,26 +50,14 @@ jobs:
             exit 1
           fi
 
-      - name: Deploy auth, database, API and scheduled jobs
+      # H-05: the database first. The API and jobs deploy only after the migrations, which create the
+      # app database role their new code connects as.
+      - name: Deploy email, auth and database
         run: |
           pnpm --filter @withinmeans/infra exec cdk deploy \
-            EmailStack AuthStack-${{ inputs.stage }} DataStack-${{ inputs.stage }} ApiStack-${{ inputs.stage }} \
-            JobsStack-${{ inputs.stage }} \
+            EmailStack AuthStack-${{ inputs.stage }} DataStack-${{ inputs.stage }} \
             --context stage=${{ inputs.stage }} --context certificateArn=$CERTIFICATE_ARN \
             --require-approval never --outputs-file "$RUNNER_TEMP/outputs.json"
-
-      - name: Build the web app
-        run: |
-          export VITE_USER_POOL_ID=$(jq -r '."AuthStack-${{ inputs.stage }}".UserPoolId' "$RUNNER_TEMP/outputs.json")
-          export VITE_USER_POOL_CLIENT_ID=$(jq -r '."AuthStack-${{ inputs.stage }}".UserPoolClientId' "$RUNNER_TEMP/outputs.json")
-          pnpm --filter @withinmeans/web build
-          test -f packages/web/dist/index.html || { echo 'Web build produced no packages/web/dist/index.html' >&2; exit 1; }
-
-      - name: Deploy the website (uploads the build)
-        run: |
-          pnpm --filter @withinmeans/infra exec cdk deploy WebStack-${{ inputs.stage }} \
-            --context stage=${{ inputs.stage }} --context certificateArn=$CERTIFICATE_ARN \
-            --require-approval never
 
       # Prod only: AWS Backup refuses an Aurora DSQL cluster that has been idle, and prod can go days without a
       # connection. This connects once (a query that reads nothing) so the backup below finds it Active. It fails
@@ -84,6 +74,27 @@ jobs:
 
       - name: Run the database migrations
         run: pnpm migrate --stage ${{ inputs.stage }}
+
+      # After the migrations: the code these deploy connects as the app role they just set up.
+      - name: Deploy the API and scheduled jobs
+        run: |
+          pnpm --filter @withinmeans/infra exec cdk deploy \
+            ApiStack-${{ inputs.stage }} JobsStack-${{ inputs.stage }} \
+            --context stage=${{ inputs.stage }} --context certificateArn=$CERTIFICATE_ARN \
+            --require-approval never
+
+      - name: Build the web app
+        run: |
+          export VITE_USER_POOL_ID=$(jq -r '."AuthStack-${{ inputs.stage }}".UserPoolId' "$RUNNER_TEMP/outputs.json")
+          export VITE_USER_POOL_CLIENT_ID=$(jq -r '."AuthStack-${{ inputs.stage }}".UserPoolClientId' "$RUNNER_TEMP/outputs.json")
+          pnpm --filter @withinmeans/web build
+          test -f packages/web/dist/index.html || { echo 'Web build produced no packages/web/dist/index.html' >&2; exit 1; }
+
+      - name: Deploy the website (uploads the build)
+        run: |
+          pnpm --filter @withinmeans/infra exec cdk deploy WebStack-${{ inputs.stage }} \
+            --context stage=${{ inputs.stage }} --context certificateArn=$CERTIFICATE_ARN \
+            --require-approval never
 
       - run: pnpm exec playwright install --with-deps chromium
 

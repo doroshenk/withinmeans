@@ -12,6 +12,15 @@ function synth(stage: Stage, connectRoleName?: string): Template {
   return Template.fromStack(stack);
 }
 
+/** Policies on the deploy role, which is named, not a role this stack makes. */
+function deployRolePolicies(template: Template): { Properties: { PolicyName: unknown } }[] {
+  return (
+    Object.values(template.findResources('AWS::IAM::Policy')) as {
+      Properties: { PolicyName: unknown; Roles: unknown[] };
+    }[]
+  ).filter((p) => p.Properties.Roles.includes('withinmeans-github-deploy'));
+}
+
 describe('P0-07: DataStack', () => {
   it.each(['dev', 'prod'] as const)('P0-07: %s has exactly one single-Region DSQL cluster', (s) => {
     const template = synth(s);
@@ -79,9 +88,7 @@ describe('P0-07: DataStack', () => {
 
   it('P0-13: dev and prod attach differently named policies, since both go on the same deploy role', () => {
     const policyName = (stage: Stage): unknown => {
-      const policies = Object.values(
-        synth(stage, 'withinmeans-github-deploy').findResources('AWS::IAM::Policy'),
-      ) as { Properties: { PolicyName: unknown } }[];
+      const policies = deployRolePolicies(synth(stage, 'withinmeans-github-deploy'));
       expect(policies).toHaveLength(1);
       return policies[0]?.Properties.PolicyName;
     };
@@ -115,8 +122,9 @@ describe('P0-07: DataStack', () => {
     });
   });
 
-  it('P0-07: without connectRoleName no IAM policy is created', () => {
-    synth('prod').resourceCountIs('AWS::IAM::Policy', 0);
+  it('P0-07: without connectRoleName no policy goes on the deploy role', () => {
+    // (H-05: the function roles' own policies are counted separately.)
+    expect(deployRolePolicies(synth('prod'))).toEqual([]);
   });
 
   describe('P0-12: backups', () => {

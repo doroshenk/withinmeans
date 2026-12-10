@@ -7,8 +7,10 @@
 - The deploy role is shared by dev and prod, so anything running on `main` can assume it, and it can now
   connect to prod's database. The prod-migrate guard stops laptop accidents, not a malicious workflow.
   Fine for one owner; a separate prod role trusted only on tags is the later upgrade.
-- Between the API deploy and the migration, new API code briefly runs on the old schema; the
-  two-release migration rule (add → backfill → switch → drop) is what makes that safe.
+- The deploy migrates before it deploys the API and jobs (H-05), so the old API code briefly runs on
+  the new schema; the two-release migration rule (add → backfill → switch → drop) is what makes that
+  safe. `pnpm migrate` first creates the `withinmeans_app` database role if it is missing and maps the
+  API and export functions' IAM roles (DataStack outputs) to it with `AWS IAM GRANT`.
 
 ## Gotchas
 
@@ -16,7 +18,7 @@
   `dev.within.doroshenk.com` while that name's CNAME points at another (even deleted) distribution
   ("incorrectly configured DNS record that points to another CloudFront distribution"). Delete the CNAME
   at Network Solutions, deploy, then add the CNAME for the new `DistributionDomain`. The site is down in between.
-- **Stack outputs are imported across stacks.** `ApiStack` and `JobsStack` import from `DataStack`, and
+- **Stack outputs are imported across stacks.** `ApiStack` and `JobsStack` import from `DataStack` (the cluster and, since H-05, the roles their functions run as), and
   `WebStack` from `ApiStack`, so a stack can't be deleted (or its exported cluster/API value replaced) while
   another uses it. Delete in the order Web, Api, Jobs, Data. A backup vault must be emptied of recovery
   points before its stack can be deleted, and the export bucket (all versions) before `JobsStack`.

@@ -36,7 +36,8 @@ function stripNoise(sql: string): string {
   return out;
 }
 
-const DDL = /^(CREATE|ALTER|DROP|COMMENT)\b/;
+/** H-05: GRANT and REVOKE change the schema's privileges, so DSQL runs them like DDL. */
+const DDL = /^(CREATE|ALTER|DROP|COMMENT|GRANT|REVOKE)\b/;
 const DML = /^(INSERT|UPDATE|DELETE|MERGE|COPY)\b/;
 
 /** Checks one migration file against what Aurora DSQL supports (CLAUDE.md, Data rules). */

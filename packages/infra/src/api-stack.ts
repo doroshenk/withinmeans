@@ -1,7 +1,7 @@
 import { CfnOutput, Duration, RemovalPolicy, Stack, Tags, type StackProps } from 'aws-cdk-lib';
 import { CfnStage, HttpApi } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
-import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
+import { PolicyStatement, Role } from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import type { Construct } from 'constructs';
@@ -20,9 +20,9 @@ export const API_BURST_LIMIT = 50;
 
 export interface ApiStackProps extends StackProps {
   readonly stage: Stage;
-  /** The stage's DSQL cluster: the only thing the function is allowed to connect to. */
-  readonly clusterArn: string;
   readonly clusterEndpoint: string;
+  /** H-05: the IAM role the function runs as, made by DataStack (it grants dsql:DbConnect). */
+  readonly functionRoleArn: string;
   readonly userPoolId: string;
   readonly userPoolArn: string;
   readonly userPoolClientId: string;
@@ -51,6 +51,10 @@ export class ApiStack extends Stack {
       ...nodeLambdaDefaults('packages/api/src/lambda.ts'),
       timeout: Duration.seconds(10),
       logGroup,
+      // H-05: DataStack's role, which may connect to this stage's cluster as the app database role
+      // (read and write rows, nothing else). The permissions below are added to it from here.
+      // Console: IAM → Roles → DataStack-<stage>-ApiFunctionRole….
+      role: Role.fromRoleArn(this, 'FunctionRole', props.functionRoleArn),
       environment: {
         DSQL_ENDPOINT: props.clusterEndpoint,
         USER_POOL_ID: props.userPoolId,
@@ -60,14 +64,6 @@ export class ApiStack extends Stack {
         NODE_OPTIONS: '--enable-source-maps',
       },
     });
-
-    // Phase 0 connects as the DSQL admin role, which is broader than ideal. The policy is pinned
-    // to this one cluster; a scoped database role with dsql:DbConnect is planned for later.
-    // The function's role may mint a database sign-in token for this stage's cluster, and
-    // nothing else beyond writing its own logs. Console: IAM → Roles → the ApiFunction role.
-    fn.addToRolePolicy(
-      new PolicyStatement({ actions: ['dsql:DbConnectAdmin'], resources: [props.clusterArn] }),
-    );
 
     // Sign-up runs in the function (so it never reveals which emails exist), which therefore
     // needs to create, set the password of and delete users in this stage's pool, and nothing

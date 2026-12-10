@@ -8,7 +8,8 @@ export {
   type Role,
 } from './context.js';
 export { createDb, type Database, type DB } from './db.js';
-export { createDsqlDb } from './dsql.js';
+export { APP_ROLE } from './appRole.js';
+export { createDsqlAppDb, createDsqlDb } from './dsql.js';
 export { lintMigration, type Violation } from './lint/migrationLinter.js';
 export { migrate } from './migrate.js';
 export { accounts, type Account } from './repos/accounts.js';

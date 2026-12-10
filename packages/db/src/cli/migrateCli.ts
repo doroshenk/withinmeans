@@ -4,6 +4,10 @@ export interface MigrateCliDeps {
   /** Reads the ClusterEndpoint output of a CloudFormation stack. */
   lookupEndpoint(stack: string): Promise<string>;
   connect(endpoint: string): Database;
+  /** H-05: the ARNs of the IAM roles the API and export functions run as (DataStack outputs). */
+  lookupFunctionRoles(stack: string): Promise<string[]>;
+  /** H-05: creates the app database role if missing and maps the given IAM roles to it. */
+  prepareAppRole(db: Database, iamRoleArns: string[]): Promise<void>;
   migrate(db: Database): Promise<string[]>;
   log(line: string): void;
   /** The process environment; says whether this is the tag workflow. */
@@ -26,8 +30,11 @@ export async function runMigrateCli(argv: string[], deps: MigrateCliDeps): Promi
   if (stage !== 'dev' && stage !== 'prod')
     throw new Error(`Unknown stage "${stage}": use --stage dev`);
 
-  const db = deps.connect(await deps.lookupEndpoint(`DataStack-${stage}`));
+  const stack = `DataStack-${stage}`;
+  const db = deps.connect(await deps.lookupEndpoint(stack));
   try {
+    // H-05: the role the API and export connect as must exist before migrations grant it.
+    await deps.prepareAppRole(db, await deps.lookupFunctionRoles(stack));
     const applied = await deps.migrate(db);
     deps.log(
       applied.length === 0 ? `${stage}: up to date` : `${stage}: applied ${applied.join(', ')}`,
