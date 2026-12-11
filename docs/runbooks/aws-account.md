@@ -217,19 +217,55 @@ a real deploy with it fails.
    (with the `withinmeans` profile). The outputs list `DkimName1..3` and `DkimValue1..3`.
 2. **DKIM records:** at Network Solutions add three CNAMEs, host = each `DkimName` (if the form
    appends `.doroshenk.com`, leave that part off, as for the ACM records), value = its `DkimValue`.
-3. **DMARC record:** add a TXT record, host `_dmarc.within`, value
-   `v=DMARC1; p=none; rua=mailto:<your Gmail address>`. Do **not** touch the root domain's MX, SPF
-   or DMARC records: Gmail relies on them.
+3. **DMARC and MAIL FROM records:** add the rest of the records in "DNS records at Network
+   Solutions" below.
 4. **Verify both people's addresses:** SES console → Configuration → Identities → Create identity
    → Email address, once for yours and once for your partner's. Open each confirmation email and
    click the link.
 5. **Check:** the domain identity shows "Verified" and DKIM "Successful" (DNS can take a few hours).
 6. **Allow the API to build links:** nothing to do; `APP_URL` is set by `ApiStack` per stage.
 
+### DNS records at Network Solutions (H-08)
+
+Every mail record lives on the `within` subdomain. Do **not** add or change anything on the
+root domain `doroshenk.com`: its mail is Gmail, and its MX records belong to Google. Where the form
+appends `.doroshenk.com`, enter the host without it.
+
+| Host | Type | Value | Why |
+|---|---|---|---|
+| each `DkimName1..3` | CNAME | its `DkimValue1..3` (EmailStack outputs) | DKIM: SES signs every message; receivers check the signature here. |
+| `mail.within` | MX | `10 feedback-smtp.us-east-2.amazonses.com` (output `MailFromMx`) | Custom MAIL FROM: bounces come back to SES through this domain. |
+| `mail.within` | TXT | `"v=spf1 include:amazonses.com ~all"` (output `MailFromSpf`) | SPF: says SES may send for `mail.within.doroshenk.com`. |
+| `_dmarc.within` | TXT | see the stages below | DMARC: what receivers do with mail that fails DKIM and SPF, and where they report. |
+
+Until the `mail.within` MX record exists, SES sends with its own `amazonses.com` MAIL FROM, as before
+(SES → Identities → within.doroshenk.com → Custom MAIL FROM domain shows "Pending"). Mail still passes
+DMARC on DKIM alone; the MAIL FROM records add aligned SPF, so DMARC still passes if DKIM breaks.
+
+**DMARC stages.** Change `_dmarc.within` one stage at a time, and move on only if the reports show
+nothing but SES passing:
+
+1. **Report:** `v=DMARC1; p=none; rua=mailto:<an address at doroshenk.com>`. Reports go to an
+   address on `doroshenk.com` because Google and Microsoft only report to another domain if that domain
+   publishes an authorization record, and `gmail.com` does not. The address is public in DNS, so
+   prefer an alias over your own. Daily aggregate reports (zipped XML) arrive from each large mail
+   provider that saw our mail. Read them for about two weeks: every row should show SES's servers with
+   DKIM `pass` (and SPF `pass` once MAIL FROM is set up). Any other sender means something sends as
+   `within.doroshenk.com`; find out what before going on.
+2. **Quarantine:** `v=DMARC1; p=quarantine; rua=mailto:<an address at doroshenk.com>`. Failing mail goes
+   to spam. Send yourself an invite (sign-up with a partner on dev) and check it reaches the
+   inbox in Gmail and Outlook. Wait another two weeks of clean reports.
+3. **Reject:** `v=DMARC1; p=reject; rua=mailto:<an address at doroshenk.com>`. Failing mail is refused.
+   Check an invite reaches the inbox again.
+
+If an invite stops arriving at any stage, go back one stage and read the latest report. Check a
+record from any shell with `nslookup -type=TXT _dmarc.within.doroshenk.com`.
+
 ### Find it in the console
 
 - **SES → Configuration → Identities → within.doroshenk.com:** Identity status Verified; the
-  Authentication tab shows DKIM "Successful" and the three CNAMEs.
+  Authentication tab shows DKIM "Successful" and the three CNAMEs, and the Custom MAIL FROM domain
+  `mail.within.doroshenk.com` "Successful" once its two records are in.
 - **SES → Configuration → Identities:** your and your partner's email addresses, status Verified.
 - **SES → Account dashboard:** "Sandbox" banner and the sending quota.
 - **IAM → Roles → the ApiFunction role → Permissions:** the `ses:SendEmail` statement.
