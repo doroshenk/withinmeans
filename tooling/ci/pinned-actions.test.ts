@@ -38,8 +38,12 @@ describe('H-10: workflows pin every action to a commit', () => {
     'H-10: %s names the version next to each SHA, for people and for Dependabot',
     (file) => {
       const lines = readFileSync(`${dir}/${file}`, 'utf8').split('\n');
-      for (const line of lines.filter((l) => /\buses:\s+(?!\.\/)\S+@/.test(l))) {
-        expect(line, `${file}: ${line.trim()}`).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+\b/);
+      // Commented-out lines don't run; a quoted value ends with its quote before the comment.
+      const actionLines = lines.filter(
+        (l) => !l.trim().startsWith('#') && /\buses:\s+['"]?(?!\.\/)\S+@/.test(l),
+      );
+      for (const line of actionLines) {
+        expect(line, `${file}: ${line.trim()}`).toMatch(/@[0-9a-f]{40}['"]? # v\d+\.\d+\.\d+\b/);
       }
     },
   );
