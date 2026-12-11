@@ -3,7 +3,8 @@
 
 - **Only the owner can create, move or delete `v*` tags** (H-07): the tag ruleset `Release tags` (Settings →
   Rules → Rulesets) blocks everyone else, including apps and workflow tokens. Only the repository
-  admin role bypasses it, and the owner is the only admin: **making someone an admin lets them release**.
+  admin role bypasses it, and the owner is the only admin. Anything given admin access to the repo's
+  settings could also change the ruleset itself.
   The "tag is on main" check lives in the tagged commit's own workflow file, so someone who could push a
   tag could tag a branch that removes it; the ruleset closes that. It is defined in
   `scripts/tag-ruleset.json`; edit that and run `bash scripts/protect-tags.sh`, not the settings page.
