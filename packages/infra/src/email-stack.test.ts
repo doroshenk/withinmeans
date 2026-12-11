@@ -42,3 +42,20 @@ describe('P1-03: EmailStack', () => {
     expect(types.filter((t) => t.startsWith('AWS::SES::'))).toEqual(['AWS::SES::EmailIdentity']);
   });
 });
+
+describe('H-08: a custom MAIL FROM domain, so SPF aligns as well as DKIM', () => {
+  it('H-08: bounces come back to mail.within.doroshenk.com, falling back to Amazon if its MX is missing', () => {
+    synth().hasResourceProperties('AWS::SES::EmailIdentity', {
+      MailFromAttributes: {
+        MailFromDomain: 'mail.within.doroshenk.com',
+        BehaviorOnMxFailure: 'USE_DEFAULT_VALUE',
+      },
+    });
+  });
+
+  it('H-08: outputs the MX and SPF records to copy into Network Solutions', () => {
+    const outputs = synth().findOutputs('*') as Record<string, { Value: unknown }>;
+    expect(outputs['MailFromMx']?.Value).toBe('10 feedback-smtp.us-east-2.amazonses.com');
+    expect(outputs['MailFromSpf']?.Value).toBe('"v=spf1 include:amazonses.com ~all"');
+  });
+});

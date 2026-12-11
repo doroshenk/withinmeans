@@ -143,7 +143,7 @@ These can't be automated by CDK. Each is part of a ticket's checklist.
 | P0-04 | AWS console | Root MFA, admin user with MFA, $1 budget, note the credit expiry |
 | P0-10 | Network Solutions DNS for `doroshenk.com` | CNAME for the ACM certificate validation (name and value copied from the ACM console) |
 | P0-10 | Network Solutions | CNAME `within` → prod CloudFront domain; CNAME `dev.within` → dev CloudFront domain |
-| P1-03 | Network Solutions | 3 DKIM CNAMEs for `within.doroshenk.com`; TXT `_dmarc.within` = `v=DMARC1; p=none; rua=mailto:<your Gmail>` |
+| P1-03 | Network Solutions | 3 DKIM CNAMEs for `within.doroshenk.com`; TXT `_dmarc.within` (H-08: all mail records, and the DMARC stages, in `docs/runbooks/aws-account.md`) |
 | P1-03 | SES console | Verify your and your partner's email addresses |
 | Before the Free plan ends | AWS Billing | Upgrade to the Paid plan |
 
