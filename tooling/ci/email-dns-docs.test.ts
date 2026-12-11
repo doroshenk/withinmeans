@@ -20,8 +20,14 @@ describe('H-08: docs/runbooks/aws-account.md lists the mail DNS records', () => 
   it.each([
     ['the three DKIM CNAMEs', /DkimName/],
     ['the DMARC record', /_dmarc\.within/],
-    ['the MAIL FROM MX record', /mail\.within[\s\S]*feedback-smtp\.us-east-2\.amazonses\.com/],
-    ['the MAIL FROM SPF record', /v=spf1 include:amazonses\.com ~all/],
+    [
+      'the MAIL FROM MX record',
+      /\| `mail\.within` \| MX \|[^\n]*feedback-smtp\.us-east-2\.amazonses\.com/,
+    ],
+    [
+      'the MAIL FROM SPF record',
+      /\| `mail\.within` \| TXT \|[^\n]*v=spf1 include:amazonses\.com ~all/,
+    ],
   ])('H-08: lists %s', (_, pattern) => {
     expect(section()).toMatch(pattern);
   });
@@ -29,7 +35,9 @@ describe('H-08: docs/runbooks/aws-account.md lists the mail DNS records', () => 
   it('H-08: DMARC asks for aggregate reports, at an address on doroshenk.com', () => {
     // Google and Microsoft send reports to another domain only if it authorizes them; gmail.com does not.
     expect(section()).toMatch(/rua=mailto:<[^>]*doroshenk\.com>/);
-    expect(read('docs/runbooks/aws-account.md')).not.toMatch(/rua=mailto:<your Gmail address>/);
+    for (const doc of ['docs/runbooks/aws-account.md', 'docs/PLAN.md']) {
+      expect(read(doc)).not.toMatch(/rua=mailto:<your Gmail/);
+    }
   });
 
   it('H-08: moves from p=none through p=quarantine to p=reject, reading the reports in between', () => {

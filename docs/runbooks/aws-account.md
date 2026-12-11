@@ -234,32 +234,37 @@ appends `.doroshenk.com`, enter the host without it.
 | Host | Type | Value | Why |
 |---|---|---|---|
 | each `DkimName1..3` | CNAME | its `DkimValue1..3` (EmailStack outputs) | DKIM: SES signs every message; receivers check the signature here. |
-| `mail.within` | MX | `10 feedback-smtp.us-east-2.amazonses.com` (output `MailFromMx`) | Custom MAIL FROM: bounces come back to SES through this domain. |
-| `mail.within` | TXT | `"v=spf1 include:amazonses.com ~all"` (output `MailFromSpf`) | SPF: says SES may send for `mail.within.doroshenk.com`. |
+| `mail.within` | MX | priority `10`, server `feedback-smtp.us-east-2.amazonses.com` (output `MailFromMx`) | Custom MAIL FROM: bounces come back to SES through this domain. |
+| `mail.within` | TXT | `v=spf1 include:amazonses.com ~all` (output `MailFromSpf`; leave the quotes off if the form adds its own) | SPF: says SES may send for `mail.within.doroshenk.com`. |
 | `_dmarc.within` | TXT | see the stages below | DMARC: what receivers do with mail that fails DKIM and SPF, and where they report. |
 
 Until the `mail.within` MX record exists, SES sends with its own `amazonses.com` MAIL FROM, as before
-(SES → Identities → within.doroshenk.com → Custom MAIL FROM domain shows "Pending"). Mail still passes
+(SES → Identities → within.doroshenk.com → Custom MAIL FROM domain shows "Pending", and "Failed" after
+about 72 hours without the record). If it shows "Failed" after the records are in, choose **Edit** on the
+Custom MAIL FROM domain and save it unchanged: SES looks for the records again. Mail still passes
 DMARC on DKIM alone; the MAIL FROM records add aligned SPF, so DMARC still passes if DKIM breaks.
 
 **DMARC stages.** Change `_dmarc.within` one stage at a time, and move on only if the reports show
 nothing but SES passing:
 
-1. **Report:** `v=DMARC1; p=none; rua=mailto:<an address at doroshenk.com>`. Reports go to an
-   address on `doroshenk.com` because Google and Microsoft only report to another domain if that domain
-   publishes an authorization record, and `gmail.com` does not. The address is public in DNS, so
-   prefer an alias over your own. Daily aggregate reports (zipped XML) arrive from each large mail
+1. **Report:** `v=DMARC1; p=none; rua=mailto:<an address at doroshenk.com>`. The address is on
+   `doroshenk.com`, the same organizational domain, so no authorization record is needed. A report
+   address on another domain, such as `gmail.com`, only works if that domain publishes one (DMARC,
+   RFC 7489 §7.1), and Google won't. It must receive mail through doroshenk.com's Gmail, and it is
+   public in DNS, so prefer an alias over your own address. Daily aggregate reports (zipped XML) arrive from each large mail
    provider that saw our mail. Read them for about two weeks: every row should show SES's servers with
    DKIM `pass` (and SPF `pass` once MAIL FROM is set up). Any other sender means something sends as
    `within.doroshenk.com`; find out what before going on.
 2. **Quarantine:** `v=DMARC1; p=quarantine; rua=mailto:<an address at doroshenk.com>`. Failing mail goes
    to spam. Send yourself an invite (sign-up with a partner on dev) and check it reaches the
-   inbox in Gmail and Outlook. Wait another two weeks of clean reports.
+   inbox in Gmail and Outlook. While SES is in the sandbox, verify the Outlook address under
+   Identities first, or the send fails for a reason that has nothing to do with DMARC. Wait another two weeks of clean reports.
 3. **Reject:** `v=DMARC1; p=reject; rua=mailto:<an address at doroshenk.com>`. Failing mail is refused.
    Check an invite reaches the inbox again.
 
 If an invite stops arriving at any stage, go back one stage and read the latest report. Check a
-record from any shell with `nslookup -type=TXT _dmarc.within.doroshenk.com`.
+record from any shell with `nslookup -type=TXT _dmarc.within.doroshenk.com`,
+`nslookup -type=MX mail.within.doroshenk.com` and `nslookup -type=TXT mail.within.doroshenk.com`.
 
 ### Find it in the console
 
