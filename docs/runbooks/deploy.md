@@ -9,6 +9,11 @@
   tag could tag a branch that removes it; the ruleset closes that. It is defined in
   `scripts/tag-ruleset.json`; edit that and run `bash scripts/protect-tags.sh`, not the settings page.
   It doesn't stop the owner's own mistakes, or anything signed in as the owner.
+- **Every action is pinned to a commit SHA** (H-10), with its version in a comment:
+  `actions/checkout@<40-character SHA> # v7.0.1`. A tag such as `v7` can be moved to other code by
+  whoever controls the action's repo; a SHA can't. The deploy workflows hold AWS credentials, so this
+  matters most there. Dependabot (H-03) proposes new SHAs and updates the comment; review those PRs
+  like code. A tooling test (`tooling/ci/pinned-actions.test.ts`) fails on any unpinned `uses:`.
 - Each stage has its own deploy role (H-06, see `docs/runbooks/aws-account.md`): the dev role is trusted
   only from `main` and reaches only dev's database; the prod role is trusted only from `v*` tags and is the
   only one that reaches prod's database and backups. Both still assume the shared CDK bootstrap roles, so a
