@@ -19,17 +19,43 @@ function synth(): Template {
   return Template.fromStack(stack);
 }
 
-function onlyRole(template: Template): {
+interface RoleProps {
+  RoleName?: string;
   AssumeRolePolicyDocument: PolicyDoc;
   MaxSessionDuration?: number;
-} {
-  const roles = Object.values(template.findResources('AWS::IAM::Role'));
-  expect(roles).toHaveLength(1);
-  return (roles[0] as { Properties: unknown }).Properties as {
-    AssumeRolePolicyDocument: PolicyDoc;
-    MaxSessionDuration?: number;
-  };
 }
+
+/** The role with this name, and its logical ID (policies point at it with `Ref`). */
+function roleNamed(template: Template, name: string): { id: string; props: RoleProps } {
+  const matches = Object.entries(template.findResources('AWS::IAM::Role')).filter(
+    ([, r]) => (r as { Properties: RoleProps }).Properties.RoleName === name,
+  );
+  expect(matches, `exactly one role named ${name}`).toHaveLength(1);
+  const [id, resource] = matches[0] as [string, { Properties: RoleProps }];
+  return { id, props: resource.Properties };
+}
+
+/** The statements of every policy attached to the role with this name. */
+function policyStatements(template: Template, name: string): Statement[] {
+  const { id } = roleNamed(template, name);
+  return (
+    Object.values(template.findResources('AWS::IAM::Policy')) as {
+      Properties: { PolicyDocument: PolicyDoc; Roles: unknown[] };
+    }[]
+  )
+    .filter((p) => p.Properties.Roles.some((r) => (r as { Ref?: string }).Ref === id))
+    .flatMap((p) => p.Properties.PolicyDocument.Statement);
+}
+
+const subOf = (template: Template, name: string): string[] => {
+  const cond = (roleNamed(template, name).props.AssumeRolePolicyDocument.Statement[0] as Statement)
+    .Condition;
+  return [cond?.StringLike?.[`${GITHUB}:sub`] ?? []].flat().sort();
+};
+
+const LEGACY = 'withinmeans-github-deploy';
+const DEV = 'withinmeans-github-deploy-dev';
+const PROD = 'withinmeans-github-deploy-prod';
 
 interface Statement {
   Effect: string;
@@ -42,7 +68,7 @@ interface PolicyDoc {
   Statement: Statement[];
 }
 
-describe('P0-05: CiStack GitHub OIDC deploy role', () => {
+describe('P0-05: CiStack GitHub OIDC provider', () => {
   it('P0-05: creates exactly one GitHub OIDC provider for sts.amazonaws.com', () => {
     const template = synth();
     template.resourceCountIs('AWS::IAM::OIDCProvider', 1);
@@ -52,9 +78,29 @@ describe('P0-05: CiStack GitHub OIDC deploy role', () => {
     });
   });
 
+  it('H-06: holds the dev and prod deploy roles, and the old shared one until H-06b removes it', () => {
+    const names = Object.values(synth().findResources('AWS::IAM::Role'))
+      .map((r) => (r as { Properties: RoleProps }).Properties.RoleName)
+      .sort();
+    expect(names).toEqual([LEGACY, DEV, PROD]);
+  });
+
+  it('H-06: each role has its own one policy, and there are no others', () => {
+    synth().resourceCountIs('AWS::IAM::Policy', 3);
+  });
+
+  it('P0-05: no policy or trust condition uses a bare wildcard', () => {
+    const json = JSON.stringify(synth().toJSON());
+    expect(json).not.toMatch(/"Resource":"\*"/);
+    expect(json).not.toMatch(/"Action":"\*"/);
+    expect(json).not.toMatch(/:sub":"(repo:)?\*/);
+    expect(json).not.toMatch(/:sub":\[[^\]]*"(repo:)?\*"/);
+  });
+});
+
+describe.each([LEGACY, DEV, PROD])('P0-05: GitHub deploy role %s', (name) => {
   it('P0-05: the role trusts only the GitHub OIDC provider via AssumeRoleWithWebIdentity', () => {
-    const template = synth();
-    const { Statement } = onlyRole(template).AssumeRolePolicyDocument;
+    const { Statement } = roleNamed(synth(), name).props.AssumeRolePolicyDocument;
     expect(Statement).toHaveLength(1);
     const [stmt] = Statement as [Statement];
     expect(stmt.Effect).toBe('Allow');
@@ -66,27 +112,26 @@ describe('P0-05: CiStack GitHub OIDC deploy role', () => {
     expect(stmt.Condition?.StringEquals).toMatchObject({ [`${GITHUB}:aud`]: 'sts.amazonaws.com' });
   });
 
-  it('P0-05: sub is limited to refs/heads/main and refs/tags/v*, never pull requests', () => {
+  it('P0-05: sub is never a pull request, and uses the immutable owner/repo IDs', () => {
     const template = synth();
-    const { Statement } = onlyRole(template).AssumeRolePolicyDocument;
-    const cond = (Statement[0] as Statement).Condition ?? {};
+    const cond = (
+      roleNamed(template, name).props.AssumeRolePolicyDocument.Statement[0] as Statement
+    ).Condition;
     // Must be StringLike: in StringEquals the `*` in `v*` would be a literal character.
-    const sub = cond.StringLike?.[`${GITHUB}:sub`] ?? 'missing';
-    expect([sub].flat().sort()).toEqual([
-      `${SUBJECT}:ref:refs/heads/main`,
-      `${SUBJECT}:ref:refs/tags/v*`,
-    ]);
+    expect(cond?.StringEquals?.[`${GITHUB}:sub`]).toBeUndefined();
     expect(JSON.stringify(cond)).not.toContain('pull_request');
+    const sub = subOf(template, name);
+    expect(sub.length).toBeGreaterThan(0);
+    for (const value of sub) {
+      expect(value).toMatch(/^repo:[^/@]+@\d+\/[^/@]+@\d+:ref:refs\//);
+      expect(value).not.toContain(`repo:${REPO}:`);
+    }
   });
 
   it('P0-05: the role can assume only the CDK bootstrap roles', () => {
-    const template = synth();
-    const policies = Object.values(template.findResources('AWS::IAM::Policy'));
-    expect(policies).toHaveLength(1);
-    const doc = (policies[0] as { Properties: { PolicyDocument: PolicyDoc } }).Properties
-      .PolicyDocument;
-    expect(doc.Statement).toHaveLength(1);
-    const [stmt] = doc.Statement as [Statement];
+    const statements = policyStatements(synth(), name);
+    expect(statements).toHaveLength(1);
+    const [stmt] = statements as [Statement];
     expect(stmt.Effect).toBe('Allow');
     expect(stmt.Action).toBe('sts:AssumeRole');
     const prefix = `arn:aws:iam::${ACCOUNT}:role/cdk-hnb659fds`;
@@ -98,36 +143,35 @@ describe('P0-05: CiStack GitHub OIDC deploy role', () => {
     );
   });
 
-  it('P0-05: sub uses the immutable owner/repo IDs, not the mutable names', () => {
-    const template = synth();
-    const { Statement } = onlyRole(template).AssumeRolePolicyDocument;
-    const cond = (Statement[0] as Statement).Condition ?? {};
-    const sub = [cond.StringLike?.[`${GITHUB}:sub`] ?? []].flat();
-    for (const value of sub) {
-      expect(value).toMatch(/^repo:[^/@]+@\d+\/[^/@]+@\d+:ref:refs\//);
-      expect(value).not.toContain(`repo:${REPO}:`);
-    }
-    expect(sub).toHaveLength(2);
+  it('P0-05: session duration is one hour', () => {
+    expect(roleNamed(synth(), name).props.MaxSessionDuration).toBe(3600);
+  });
+});
+
+describe('H-06: one deploy role per stage', () => {
+  it('H-06: the dev role trusts only runs from main', () => {
+    expect(subOf(synth(), DEV)).toEqual([`${SUBJECT}:ref:refs/heads/main`]);
   });
 
-  it('P0-05: no policy or trust condition uses a bare wildcard', () => {
-    const json = JSON.stringify(synth().toJSON());
-    expect(json).not.toMatch(/"Resource":"\*"/);
-    expect(json).not.toMatch(/"Action":"\*"/);
-    expect(json).not.toMatch(/:sub":"(repo:)?\*/);
-    expect(json).not.toMatch(/:sub":\[[^\]]*"(repo:)?\*"/);
+  it('H-06: the prod role trusts only runs from v* tags', () => {
+    expect(subOf(synth(), PROD)).toEqual([`${SUBJECT}:ref:refs/tags/v*`]);
   });
 
-  it('P0-05: session duration is one hour and the role has a stable name', () => {
-    const template = synth();
-    expect(onlyRole(template).MaxSessionDuration).toBe(3600);
-    template.hasResourceProperties('AWS::IAM::Role', {
-      RoleName: 'withinmeans-github-deploy',
-    });
+  it('P0-05: the old shared role still trusts main and v* tags until H-06b removes it', () => {
+    expect(subOf(synth(), LEGACY)).toEqual([
+      `${SUBJECT}:ref:refs/heads/main`,
+      `${SUBJECT}:ref:refs/tags/v*`,
+    ]);
   });
 
-  it('P0-05: exports the role ARN as a stack output', () => {
+  it('H-06: exports each role ARN as a stack output (the repository variables hold them)', () => {
     const template = synth();
     template.hasOutput('DeployRoleArn', { Value: Match.anyValue() });
+    template.hasOutput('DevDeployRoleArn', {
+      Value: { 'Fn::GetAtt': [roleNamed(template, DEV).id, 'Arn'] },
+    });
+    template.hasOutput('ProdDeployRoleArn', {
+      Value: { 'Fn::GetAtt': [roleNamed(template, PROD).id, 'Arn'] },
+    });
   });
 });

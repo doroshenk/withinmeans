@@ -19,4 +19,4 @@ The owner wants agents to review pull requests, merge them and keep branches up 
 ## Consequences
 
 - GitHub Actions minutes are unlimited on standard runners; Claude reviews use the owner's subscription.
-- Anyone can read the code and plan. Forks can open PRs, so outside contributors' workflow runs need approval, and the AWS deploy role trusts only `main` and `v*` tags.
+- Anyone can read the code and plan. Forks can open PRs, so outside contributors' workflow runs need approval, and the AWS deploy roles trust only `main` (dev) and `v*` tags (prod) (H-06).

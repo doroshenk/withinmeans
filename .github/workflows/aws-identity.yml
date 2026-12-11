@@ -1,7 +1,7 @@
 name: AWS identity check
 
-# Manual check that GitHub can assume the deploy role without stored keys.
-# The role trusts only runs from `main` and `v*` tags, so run this from `main`.
+# Manual check that GitHub can assume the dev deploy role without stored keys.
+# H-06: that role trusts only runs from `main`, so run this from `main`.
 on:
   workflow_dispatch:
 
@@ -16,6 +16,6 @@ jobs:
     steps:
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_DEV_DEPLOY_ROLE_ARN }}
           aws-region: us-east-2
       - run: aws sts get-caller-identity

@@ -22,7 +22,7 @@
 | Email | SES from `no-reply@within.doroshenk.com`, invites only, sandbox mode with both addresses verified. Password reset by Cognito |
 | Infrastructure | AWS CDK (TypeScript) with assertion tests; each infra ticket has a "find it in the console" checklist |
 | Environments | `dev` + `prod` in one account |
-| Delivery | Public repo. GitHub Actions + OIDC (deploy role usable only from `main` and `v*` tags). Branch protection on `main`; merge → dev; tag `v*` → prod |
+| Delivery | Public repo. GitHub Actions + OIDC (one deploy role per stage: dev usable only from `main`, prod only from `v*` tags). Branch protection on `main`; merge → dev; tag `v*` → prod |
 | PR flow | Claude GitHub Action reviews every PR; `/merge-pr` merges only when every check passes; `/sync` updates branches; `pr-reviewer` subagent for a local pre-PR review |
 | Tests | Domain (pure) → repository/API on Postgres in Docker → DSQL conformance on dev after merge; Playwright e2e |
 | Coverage | domain 100/100 + Stryker ≥ 90%; db/api 95/90; web 85/80 |

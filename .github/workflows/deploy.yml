@@ -38,9 +38,20 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # H-06: one deploy role per stage. Only the prod role (trusted from v* tags) reaches the prod
+      # database and backups; the dev role (trusted from main) reaches dev's.
+      - name: Stop if this stage has no deploy role variable
+        env:
+          # Not `a && b || c`: that falls back to c (the dev ARN) when the prod variable is empty.
+          ROLE_ARN: ${{ inputs.stage == 'prod' && vars.AWS_PROD_DEPLOY_ROLE_ARN || inputs.stage != 'prod' && vars.AWS_DEV_DEPLOY_ROLE_ARN || '' }}
+        run: |
+          if [ -z "$ROLE_ARN" ]; then
+            echo "Set the ${{ inputs.stage == 'prod' && 'AWS_PROD_DEPLOY_ROLE_ARN' || 'AWS_DEV_DEPLOY_ROLE_ARN' }} repository variable (docs/runbooks/aws-account.md)" >&2
+            exit 1
+          fi
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ inputs.stage == 'prod' && vars.AWS_PROD_DEPLOY_ROLE_ARN || vars.AWS_DEV_DEPLOY_ROLE_ARN }}
           aws-region: us-east-2
 
       - name: Stop if this stage has no certificate variable

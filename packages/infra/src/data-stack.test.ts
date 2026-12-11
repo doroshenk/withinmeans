@@ -86,7 +86,7 @@ describe('P0-07: DataStack', () => {
     });
   });
 
-  it('P0-13: dev and prod attach differently named policies, since both go on the same deploy role', () => {
+  it('P0-13: dev and prod attach differently named policies (H-06: each on its own deploy role)', () => {
     const policyName = (stage: Stage): unknown => {
       const policies = deployRolePolicies(synth(stage, 'withinmeans-github-deploy'));
       expect(policies).toHaveLength(1);

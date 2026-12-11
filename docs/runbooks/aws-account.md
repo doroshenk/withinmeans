@@ -71,12 +71,23 @@ The ARN must end in `user/withinmeans-admin`, not `:root`.
 - **CDKToolkit:** CloudFormation → Stacks (us-east-2) → `CDKToolkit`, created by `cdk bootstrap`. It holds
   the S3 bucket, the ECR repository and the IAM roles that CDK deploys through. Never delete it.
 
-## GitHub deploy role (P0-05)
+## GitHub deploy roles (P0-05, H-06)
 
 GitHub Actions deploys without stored AWS keys. GitHub gives each run a short-lived signed
-token, an **OIDC identity provider** in AWS makes AWS trust it, and the IAM role
-`withinmeans-github-deploy` accepts only runs from `main` and `v*` tags (never pull requests,
-because the repo is public). The role can only assume the CDK bootstrap roles.
+token, an **OIDC identity provider** in AWS makes AWS trust it, and an IAM role accepts the token
+only from the right place. There is one role per stage (H-06):
+
+| Role | Trusts runs from | Used by | Reaches |
+|---|---|---|---|
+| `withinmeans-github-deploy-dev` | `main` only | Deploy dev, DSQL conformance, AWS identity check | the dev database and stack outputs |
+| `withinmeans-github-deploy-prod` | `v*` tags only | Deploy prod | the prod database, stack outputs and on-demand backups |
+| `withinmeans-github-deploy` (old, shared) | `main` and `v*` tags | nothing, once H-06 is merged | no database; removed by H-06b (#210) |
+
+Never pull requests: the repo is public. In CiStack each role can only assume the CDK bootstrap
+roles; each stage's `DataStack` grants its own role its database (`dsql:DbConnectAdmin`,
+`dsql:DbConnect`), its outputs and its backups. The bootstrap roles are still shared by both
+stages, so the dev role could deploy a prod stack through CloudFormation; separate bootstraps
+would close that.
 
 - **Subject format:** this repo has `use_immutable_subject` on, so GitHub tokens carry numeric
   IDs: `repo:doroshenk@<owner-id>/withinmeans@<repo-id>:ref:refs/heads/main`. The IDs are public
@@ -84,23 +95,47 @@ because the repo is public). The role can only assume the CDK bootstrap roles.
   plain `repo:owner/name` form never matches and fails with "Not authorized to perform
   sts:AssumeRoleWithWebIdentity".
 - **Defined in:** `packages/infra/src/ci-stack.ts` (`CiStack`, one per account, not per stage).
-- **Deployed once by hand** with the admin profile, because the role can't deploy itself:
+- **Deployed by hand** with the admin profile, because the roles can't deploy themselves:
   `AWS_PROFILE=withinmeans pnpm --filter @withinmeans/infra exec cdk deploy CiStack`. Redeploy
-  the same way after changing the stack, until a deploy workflow takes over.
-- **GitHub repository variable** `AWS_DEPLOY_ROLE_ARN` holds the role ARN (it contains the
-  account ID, so it lives in GitHub settings, not in the repo): Settings → Secrets and variables
-  → Actions → Variables.
+  the same way after changing the stack.
+- **GitHub repository variables** hold the role ARNs (they contain the account ID, so they live
+  in GitHub settings, not in the repo): Settings → Secrets and variables → Actions → Variables.
+  - `AWS_DEV_DEPLOY_ROLE_ARN`: the `DevDeployRoleArn` output of CiStack.
+  - `AWS_PROD_DEPLOY_ROLE_ARN`: the `ProdDeployRoleArn` output.
+  - `AWS_DEPLOY_ROLE_ARN`: the old shared role. Delete it in H-06b (#210).
+  
+  The deploy stops with "Set the … repository variable" if its stage's variable is missing.
 - **Check it:** Actions → "AWS identity check" → Run workflow on `main`. The log shows
-  `aws sts get-caller-identity` returning an assumed-role ARN for `withinmeans-github-deploy`.
+  `aws sts get-caller-identity` returning an assumed-role ARN for `withinmeans-github-deploy-dev`.
+
+### Switching to the per-stage roles (H-06, once)
+
+1. **Before merging H-06:** deploy CiStack from the H-06 branch with the admin profile (command
+   above). It adds the two roles and keeps the old one, so `main` still deploys.
+2. Copy `DevDeployRoleArn` and `ProdDeployRoleArn` from the CiStack outputs
+   (CloudFormation → Stacks → `CiStack` → Outputs) into the two repository variables.
+3. Merge H-06. Deploy dev and conformance now run as the dev role. `DataStack-dev` moves the dev
+   database grant from the old role to the dev role.
+   - **Conformance on the merge commit fails once, as expected:** it starts at the same time as
+     Deploy dev, before the dev role has its grant. After Deploy dev is green, re-run it (Actions →
+     DSQL conformance → Run workflow on `main`) and wait for green before tagging.
+   - If Deploy dev fails with AccessDenied on `pnpm migrate` right after the `DataStack-dev` step,
+     IAM had not caught up yet: re-run the failed job.
+4. Release the next version. Deploy prod runs as the prod role, and `DataStack-prod` moves its
+   grants to it. The same IAM delay can hit `pnpm wake` or the backup once: re-run the failed job
+   (the earlier stacks are already deployed, so it starts again from the database steps).
+5. **H-06b (#210):** remove the old role from CiStack, redeploy CiStack, delete
+   `AWS_DEPLOY_ROLE_ARN`, and unmap the old role from the dev database.
 
 ### Find it in the console (set the region to us-east-2)
 
 - **IAM → Identity providers:** `token.actions.githubusercontent.com`, the GitHub OIDC provider.
-- **IAM → Roles → `withinmeans-github-deploy` → Trust relationships:** the trust policy. Read the
-  `sub` condition: only `main` and `v*` tags.
-- **IAM → Roles → `withinmeans-github-deploy` → Permissions:** the one policy, `sts:AssumeRole`
-  on the four `cdk-hnb659fds-*` bootstrap roles.
-- **CloudFormation → Stacks → `CiStack`:** the stack that created all three.
+- **IAM → Roles → `withinmeans-github-deploy-dev` / `-prod` → Trust relationships:** the trust
+  policy. Read the `sub` condition: `refs/heads/main` for dev, `refs/tags/v*` for prod.
+- **IAM → Roles → each role → Permissions:** the CiStack policy, `sts:AssumeRole` on the four
+  `cdk-hnb659fds-*` bootstrap roles, plus `withinmeans-data-connect-<stage>` from that stage's
+  DataStack (dev role: dev only; prod role: prod only).
+- **CloudFormation → Stacks → `CiStack`:** the stack that created the provider and the roles.
 
 ## Website: S3, CloudFront and the domain (P0-10)
 

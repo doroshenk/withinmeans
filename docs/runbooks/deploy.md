@@ -4,9 +4,10 @@
 - **Restrict who can create `v*` tags** (Settings → Rules → Rulesets → New tag ruleset, target `v*`,
   restrict creations to yourself). The "tag is on main" check lives in the tagged commit's own
   workflow file, so a collaborator could tag a branch that removes it; the ruleset closes that.
-- The deploy role is shared by dev and prod, so anything running on `main` can assume it, and it can now
-  connect to prod's database. The prod-migrate guard stops laptop accidents, not a malicious workflow.
-  Fine for one owner; a separate prod role trusted only on tags is the later upgrade.
+- Each stage has its own deploy role (H-06, see `docs/runbooks/aws-account.md`): the dev role is trusted
+  only from `main` and reaches only dev's database; the prod role is trusted only from `v*` tags and is the
+  only one that reaches prod's database and backups. Both still assume the shared CDK bootstrap roles, so a
+  workflow on `main` could deploy a prod stack through CloudFormation; separate bootstraps would close that.
 - The deploy migrates before it deploys the API and jobs (H-05), so the old API code briefly runs on
   the new schema; the two-release migration rule (add → backfill → switch → drop) is what makes that
   safe. `pnpm migrate` first creates the `withinmeans_app` database role if it is missing and maps the
