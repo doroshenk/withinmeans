@@ -1,9 +1,14 @@
 
 ## Hardening notes
 
-- **Restrict who can create `v*` tags** (Settings → Rules → Rulesets → New tag ruleset, target `v*`,
-  restrict creations to yourself). The "tag is on main" check lives in the tagged commit's own
-  workflow file, so a collaborator could tag a branch that removes it; the ruleset closes that.
+- **Only the owner can create, move or delete `v*` tags** (H-07): the tag ruleset `Release tags` (Settings →
+  Rules → Rulesets) blocks everyone else, including apps and workflow tokens. Only the repository
+  admin role bypasses it, and the owner is the only admin. Anything given admin access to the repo's
+  settings could also change the ruleset itself.
+  The "tag is on main" check lives in the tagged commit's own workflow file, so someone who could push a
+  tag could tag a branch that removes it; the ruleset closes that. It is defined in
+  `scripts/tag-ruleset.json`; edit that and run `bash scripts/protect-tags.sh`, not the settings page.
+  It doesn't stop the owner's own mistakes, or anything signed in as the owner.
 - Each stage has its own deploy role (H-06, see `docs/runbooks/aws-account.md`): the dev role is trusted
   only from `main` and reaches only dev's database; the prod role is trusted only from `v*` tags and is the
   only one that reaches prod's database and backups. Both still assume the shared CDK bootstrap roles, so a

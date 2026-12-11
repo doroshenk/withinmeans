@@ -51,7 +51,9 @@ with the first release tagged after it merges.
       Stop on `[-]` or "replace" for the database cluster, the user pool, a bucket or the
       distribution (see [deploy.md](deploy.md)).
 - [ ] The newest daily recovery point in the prod backup vault is less than a day old.
-- [ ] A GitHub tag ruleset restricts creating `v*` tags to you (see [deploy.md](deploy.md)).
+- [ ] The GitHub tag ruleset `Release tags` is **Active** (Settings → Rules → Rulesets). It lets only the
+      repository admin role, which is you, create, move or delete `v*` tags. If it is missing or
+      changed, run `bash scripts/protect-tags.sh` (see [deploy.md](deploy.md)).
 
 ## Release
 
