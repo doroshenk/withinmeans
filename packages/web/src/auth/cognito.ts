@@ -94,7 +94,11 @@ export function createCognitoAuth(config: CognitoConfig): AuthClient {
       const waiting = pending;
       if (!waiting) throw new Error('No sign-in is waiting for a code');
       if (waiting.stale) {
-        await authenticate(waiting.user, waiting.details);
+        // Signed in by the password alone: two-step sign-in was turned off in the meantime.
+        if ((await authenticate(waiting.user, waiting.details)) === 'signed-in') {
+          pending = undefined;
+          return;
+        }
         waiting.stale = false;
       }
       try {
@@ -113,7 +117,7 @@ export function createCognitoAuth(config: CognitoConfig): AuthClient {
     },
 
     cancelSignInCode() {
-      throw new Error('not implemented');
+      pending = undefined;
     },
 
     twoFactor: {

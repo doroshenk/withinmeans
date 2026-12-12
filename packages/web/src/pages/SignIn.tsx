@@ -18,6 +18,16 @@ export function cleanCode(raw: FormDataEntryValue | null): string {
 
 export const EMPTY_CODE = 'Enter the code from your authenticator app.';
 
+/**
+ * H-09: words for a failed code. The password was already right, so NotAuthorizedException here
+ * means the code step timed out (Cognito allows about 3 minutes); the next try starts a new one.
+ */
+function codeProblem(error: unknown): string {
+  return error instanceof Error && error.name === 'NotAuthorizedException'
+    ? "That code has expired or isn't right. Try again."
+    : authErrorMessage(error);
+}
+
 export function SignIn({ auth, onSignedIn, onShowSignUp, onForgotPassword }: SignInProps) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -57,7 +67,7 @@ export function SignIn({ auth, onSignedIn, onShowSignUp, onForgotPassword }: Sig
       await auth.confirmSignInCode?.(code);
       onSignedIn();
     } catch (err) {
-      setError(authErrorMessage(err));
+      setError(codeProblem(err));
     } finally {
       setBusy(false);
     }
@@ -85,6 +95,7 @@ export function SignIn({ auth, onSignedIn, onShowSignUp, onForgotPassword }: Sig
             type="button"
             className="link"
             onClick={() => {
+              auth.cancelSignInCode?.();
               setNeedsCode(false);
               setError(undefined);
             }}
