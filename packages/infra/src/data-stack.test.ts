@@ -178,6 +178,26 @@ describe('P0-07: DataStack', () => {
       });
     });
 
+    // H-13: the restore drill found the stack's role could not restore (no dsql:StartRestoreJob),
+    // so the runbook's "restore with BackupRoleArn" failed. The managed restore policy fixes it.
+    it.each(['dev', 'prod'] as const)(
+      'H-13: %s backup role can also restore, with the managed restore policy',
+      (s) => {
+        synth(s).hasResourceProperties('AWS::IAM::Role', {
+          AssumeRolePolicyDocument: {
+            Statement: [Match.objectLike({ Principal: { Service: 'backup.amazonaws.com' } })],
+          },
+          ManagedPolicyArns: Match.arrayWith([
+            Match.objectLike({
+              'Fn::Join': Match.arrayWith([
+                Match.arrayWith([Match.stringLikeRegexp('AWSBackupServiceRolePolicyForRestores$')]),
+              ]),
+            }),
+          ]),
+        });
+      },
+    );
+
     it('P0-12: outputs what the on-demand backup script needs', () => {
       const outputs = synth('dev').toJSON().Outputs as Record<string, unknown>;
       expect(Object.keys(outputs)).toEqual(
