@@ -178,11 +178,58 @@ describe('P0-07: DataStack', () => {
       });
     });
 
+    // H-13: the restore drill found the stack's role could not restore (no dsql:StartRestoreJob),
+    // so the runbook's "restore with BackupRoleArn" failed. The managed restore policy fixes it.
+    it.each(['dev', 'prod'] as const)(
+      'H-13: %s backup role can also restore, with the managed restore policy',
+      (s) => {
+        synth(s).hasResourceProperties('AWS::IAM::Role', {
+          AssumeRolePolicyDocument: {
+            Statement: [Match.objectLike({ Principal: { Service: 'backup.amazonaws.com' } })],
+          },
+          ManagedPolicyArns: Match.arrayWith([
+            Match.objectLike({
+              'Fn::Join': Match.arrayWith([
+                Match.arrayWith([Match.stringLikeRegexp('AWSBackupServiceRolePolicyForRestores$')]),
+              ]),
+            }),
+          ]),
+        });
+      },
+    );
+
     it('P0-12: outputs what the on-demand backup script needs', () => {
       const outputs = synth('dev').toJSON().Outputs as Record<string, unknown>;
       expect(Object.keys(outputs)).toEqual(
         expect.arrayContaining(['BackupVaultName', 'ClusterArn', 'BackupRoleArn']),
       );
+    });
+
+    // H-13 (ADR 0014, Dec 2026): the owner chose to keep 14 days, one region and no vault lock.
+    // These pin that decision so a change to any of them is deliberate and updates the ADR.
+    it.each(['dev', 'prod'] as const)(
+      'H-13: %s keeps one daily rule of 14 days, with no cold storage and no copy to another vault or region',
+      (s) => {
+        const plans = synth(s).findResources('AWS::Backup::BackupPlan');
+        const rules = Object.values(plans).flatMap(
+          (p) =>
+            (p as { Properties: { BackupPlan: { BackupPlanRule: Record<string, unknown>[] } } })
+              .Properties.BackupPlan.BackupPlanRule,
+        );
+        expect(rules).toHaveLength(1);
+        expect(rules[0]).toMatchObject({ Lifecycle: { DeleteAfterDays: 14 } });
+        expect(rules[0]?.Lifecycle).not.toHaveProperty('MoveToColdStorageAfterDays');
+        expect(rules[0]).not.toHaveProperty('CopyActions');
+      },
+    );
+
+    it.each(['dev', 'prod'] as const)('H-13: %s vault has no vault lock', (s) => {
+      const vaults = synth(s).findResources('AWS::Backup::BackupVault');
+      for (const vault of Object.values(vaults)) {
+        expect((vault as { Properties: object }).Properties).not.toHaveProperty(
+          'LockConfiguration',
+        );
+      }
     });
 
     it('P0-12: prod vault is retained, dev vault is destroyed with the stack', () => {

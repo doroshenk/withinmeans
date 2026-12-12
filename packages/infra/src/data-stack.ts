@@ -88,12 +88,16 @@ export class DataStack extends Stack {
         }),
       ],
     });
-    // The role AWS Backup assumes to read the cluster (console: IAM → Roles). The AWS-managed
-    // policy is the standard one for backups.
+    // The role AWS Backup assumes to read the cluster, and to restore a recovery point into a new
+    // cluster (console: IAM → Roles). The two AWS-managed policies are the standard ones for
+    // backups and for restores; without the second, a restore fails on dsql:StartRestoreJob (H-13).
     const backupRole = new Role(this, 'BackupRole', {
       assumedBy: new ServicePrincipal('backup.amazonaws.com'),
       managedPolicies: [
         ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSBackupServiceRolePolicyForBackup'),
+        ManagedPolicy.fromAwsManagedPolicyName(
+          'service-role/AWSBackupServiceRolePolicyForRestores',
+        ),
       ],
     });
     // Selects this stage's cluster by ARN and nothing else.
@@ -113,7 +117,7 @@ export class DataStack extends Stack {
     });
     new CfnOutput(this, 'BackupRoleArn', {
       value: backupRole.roleArn,
-      description: 'Role AWS Backup assumes for the on-demand backup script',
+      description: 'Role AWS Backup assumes for on-demand backups and for restores',
     });
 
     new CfnOutput(this, 'ClusterEndpoint', {
