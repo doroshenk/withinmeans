@@ -185,6 +185,33 @@ describe('P0-07: DataStack', () => {
       );
     });
 
+    // H-13 (ADR 0014, Dec 2026): the owner chose to keep 14 days, one region and no vault lock.
+    // These pin that decision so a change to any of them is deliberate and updates the ADR.
+    it.each(['dev', 'prod'] as const)(
+      'H-13: %s keeps one daily rule of 14 days, with no cold storage and no copy to another vault or region',
+      (s) => {
+        const plans = synth(s).findResources('AWS::Backup::BackupPlan');
+        const rules = Object.values(plans).flatMap(
+          (p) =>
+            (p as { Properties: { BackupPlan: { BackupPlanRule: Record<string, unknown>[] } } })
+              .Properties.BackupPlan.BackupPlanRule,
+        );
+        expect(rules).toHaveLength(1);
+        expect(rules[0]).toMatchObject({ Lifecycle: { DeleteAfterDays: 14 } });
+        expect(rules[0]?.Lifecycle).not.toHaveProperty('MoveToColdStorageAfterDays');
+        expect(rules[0]).not.toHaveProperty('CopyActions');
+      },
+    );
+
+    it.each(['dev', 'prod'] as const)('H-13: %s vault has no vault lock', (s) => {
+      const vaults = synth(s).findResources('AWS::Backup::BackupVault');
+      for (const vault of Object.values(vaults)) {
+        expect((vault as { Properties: object }).Properties).not.toHaveProperty(
+          'LockConfiguration',
+        );
+      }
+    });
+
     it('P0-12: prod vault is retained, dev vault is destroyed with the stack', () => {
       synth('prod').hasResource('AWS::Backup::BackupVault', { DeletionPolicy: 'Retain' });
       synth('dev').hasResource('AWS::Backup::BackupVault', { DeletionPolicy: 'Delete' });
