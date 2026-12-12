@@ -299,7 +299,8 @@ export function App({ auth, createClient, location = window.location }: AppProps
     const month = target.ym === undefined ? {} : { initialYm: target.ym };
     return withQuickAdd(
       <MemberScreen client={client} route={view} onNavigate={navigate} {...account}>
-        <PageBoundary>
+        {/* Keyed by page, so a failure on one page doesn't stay when another opens. */}
+        <PageBoundary key={view}>
           {view === 'bills' && (
             <BillsPage
               key={target.visit}
