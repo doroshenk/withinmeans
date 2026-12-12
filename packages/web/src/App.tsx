@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type {
   AcceptInviteInput,
   InvitePartnerInput,
@@ -7,33 +16,21 @@ import type {
   WrapUpChoices,
 } from '@withinmeans/domain';
 import type { AuthClient } from './auth/types';
-import { Accept, type InviteDetails } from './pages/Accept';
+import type { InviteDetails } from './pages/Accept';
 import { AuthLayout } from './pages/AuthLayout';
-import { ConfirmEmail } from './pages/ConfirmEmail';
 import type { AccountsPageCalls, BalancesClient, ForecastClient } from './pages/accounts/types';
-import { AccountsPage } from './pages/AccountsPage';
-import { AllocationPage } from './pages/AllocationPage';
 import type { AllocationClient } from './pages/allocation/types';
-import { BillsPage } from './pages/BillsPage';
 import type { BillsPageClient } from './pages/bills/types';
-import { ForgotPassword } from './pages/ForgotPassword';
 import { Hello, type HelloProps } from './pages/Hello';
-import { IncomePage } from './pages/IncomePage';
 import type { IncomeClient } from './pages/investing/types';
 import { MemberScreen } from './pages/MemberScreen';
-import { WeeklyAllocationPage } from './pages/WeeklyAllocationPage';
-import { PaychecksPage } from './pages/PaychecksPage';
 import type { PaychecksPageClient } from './pages/paychecks/types';
-import { RecurringPage, type RecurringClient } from './pages/RecurringPage';
+import type { RecurringClient } from './pages/RecurringPage';
 import { SignIn } from './pages/SignIn';
-import { SetupPage } from './pages/SetupPage';
 import type { SetupClient } from './pages/SetupWizard';
-import { SignUp, type PendingInvite } from './pages/SignUp';
-import { TwoFactor } from './pages/TwoFactor';
+import type { PendingInvite } from './pages/SignUp';
 import type { StartMonthClient } from './pages/startMonth/types';
-import { StartMonthPage } from './pages/StartMonthPage';
 import type { YearReviewClient } from './pages/yearReview/types';
-import { YearReviewPage } from './pages/YearReviewPage';
 import { MovesProvider } from './shell/movesCard';
 import { QuickAddProvider } from './shell/quickAdd/context';
 import type { Route } from './shell/Shell';
@@ -61,6 +58,49 @@ export interface AppProps {
     };
   /** The page address; injected so tests can open an invite link. Defaults to the browser's. */
   location?: { pathname: string; search: string };
+}
+
+// H-15: every page but the dashboard and sign-in is its own chunk, fetched the first time it opens,
+// so the first load carries only what the first screen needs. `Loading` stands in meanwhile.
+const Accept = lazy(() => import('./pages/Accept').then((m) => ({ default: m.Accept })));
+const AccountsPage = lazy(() =>
+  import('./pages/AccountsPage').then((m) => ({ default: m.AccountsPage })),
+);
+const AllocationPage = lazy(() =>
+  import('./pages/AllocationPage').then((m) => ({ default: m.AllocationPage })),
+);
+const BillsPage = lazy(() => import('./pages/BillsPage').then((m) => ({ default: m.BillsPage })));
+const ConfirmEmail = lazy(() =>
+  import('./pages/ConfirmEmail').then((m) => ({ default: m.ConfirmEmail })),
+);
+const ForgotPassword = lazy(() =>
+  import('./pages/ForgotPassword').then((m) => ({ default: m.ForgotPassword })),
+);
+const IncomePage = lazy(() =>
+  import('./pages/IncomePage').then((m) => ({ default: m.IncomePage })),
+);
+const PaychecksPage = lazy(() =>
+  import('./pages/PaychecksPage').then((m) => ({ default: m.PaychecksPage })),
+);
+const RecurringPage = lazy(() =>
+  import('./pages/RecurringPage').then((m) => ({ default: m.RecurringPage })),
+);
+const SetupPage = lazy(() => import('./pages/SetupPage').then((m) => ({ default: m.SetupPage })));
+const SignUp = lazy(() => import('./pages/SignUp').then((m) => ({ default: m.SignUp })));
+const StartMonthPage = lazy(() =>
+  import('./pages/StartMonthPage').then((m) => ({ default: m.StartMonthPage })),
+);
+const TwoFactor = lazy(() => import('./pages/TwoFactor').then((m) => ({ default: m.TwoFactor })));
+const WeeklyAllocationPage = lazy(() =>
+  import('./pages/WeeklyAllocationPage').then((m) => ({ default: m.WeeklyAllocationPage })),
+);
+const YearReviewPage = lazy(() =>
+  import('./pages/YearReviewPage').then((m) => ({ default: m.YearReviewPage })),
+);
+
+/** What shows while a page's code arrives: never a blank screen. */
+function Loading() {
+  return <p role="status">Loading…</p>;
 }
 
 type View =
@@ -196,54 +236,66 @@ export function App({ auth, createClient, location = window.location }: AppProps
   if (view === 'confirm-email' && auth.sendEmailCode && auth.confirmEmail) {
     return (
       <AuthLayout>
-        <ConfirmEmail
-          email={sessionAddress}
-          sendCode={auth.sendEmailCode}
-          confirm={auth.confirmEmail}
-          onConfirmed={() => setView('hello')}
-          onSignOut={signOut}
-          sendOnOpen={freshSignIn}
-        />
+        <Suspense fallback={<Loading />}>
+          <ConfirmEmail
+            email={sessionAddress}
+            sendCode={auth.sendEmailCode}
+            confirm={auth.confirmEmail}
+            onConfirmed={() => setView('hello')}
+            onSignOut={signOut}
+            sendOnOpen={freshSignIn}
+          />
+        </Suspense>
       </AuthLayout>
     );
   }
   if (view === 'two-factor' && auth.twoFactor) {
     return (
       <AuthLayout>
-        <TwoFactor
-          twoFactor={auth.twoFactor}
-          email={sessionAddress}
-          onBack={() => setView('hello')}
-        />
+        <Suspense fallback={<Loading />}>
+          <TwoFactor
+            twoFactor={auth.twoFactor}
+            email={sessionAddress}
+            onBack={() => setView('hello')}
+          />
+        </Suspense>
       </AuthLayout>
     );
   }
   if (view === 'accept' && token !== undefined) {
     return (
-      <Accept
-        auth={auth}
-        token={token}
-        inviteDetails={(input) => client.inviteDetails.query(input)}
-        acceptInvite={(input) => client.acceptInvite.mutate(input)}
-        onSignedIn={onSignedIn}
-        onShowSignIn={() => setView('sign-in')}
-      />
+      <Suspense fallback={<Loading />}>
+        <Accept
+          auth={auth}
+          token={token}
+          inviteDetails={(input) => client.inviteDetails.query(input)}
+          acceptInvite={(input) => client.acceptInvite.mutate(input)}
+          onSignedIn={onSignedIn}
+          onShowSignIn={() => setView('sign-in')}
+        />
+      </Suspense>
     );
   }
   if (view === 'sign-up') {
     return (
-      <SignUp
-        auth={auth}
-        signUp={(input) => client.signUp.mutate(input)}
-        invitePartner={(input) => client.invitePartner.mutate(input)}
-        resendInvite={(input) => client.resendInvite.mutate(input)}
-        onSignedIn={onSignedIn}
-        onShowSignIn={() => setView('sign-in')}
-      />
+      <Suspense fallback={<Loading />}>
+        <SignUp
+          auth={auth}
+          signUp={(input) => client.signUp.mutate(input)}
+          invitePartner={(input) => client.invitePartner.mutate(input)}
+          resendInvite={(input) => client.resendInvite.mutate(input)}
+          onSignedIn={onSignedIn}
+          onShowSignIn={() => setView('sign-in')}
+        />
+      </Suspense>
     );
   }
   if (view === 'setup') {
-    return <SetupPage client={client} onExit={() => setView('hello')} {...account} />;
+    return (
+      <Suspense fallback={<Loading />}>
+        <SetupPage client={client} onExit={() => setView('hello')} {...account} />
+      </Suspense>
+    );
   }
   if (
     view === 'bills' ||
@@ -259,57 +311,67 @@ export function App({ auth, createClient, location = window.location }: AppProps
     const month = target.ym === undefined ? {} : { initialYm: target.ym };
     return withQuickAdd(
       <MemberScreen client={client} route={view} onNavigate={navigate} {...account}>
-        {view === 'bills' && (
-          <BillsPage
-            key={target.visit}
-            client={client}
-            onNavigate={navigate}
-            onViewMoves={(ym) => viewEntry('weekly-allocation', ym)}
-            {...month}
-          />
-        )}
-        {view === 'recurring' && <RecurringPage client={client} />}
-        {view === 'paychecks' && <PaychecksPage key={target.visit} client={client} {...month} />}
-        {view === 'accounts' && <AccountsPage client={client} />}
-        {view === 'investment-income' && (
-          <IncomePage
-            key={target.visit}
-            client={client}
-            onNavigate={navigate}
-            {...month}
-            {...(target.section === undefined ? {} : { initialTab: target.section })}
-          />
-        )}
-        {view === 'weekly-allocation' && (
-          <WeeklyAllocationPage
-            key={target.visit}
-            client={client}
-            onNavigate={navigate}
-            {...month}
-            initialMoves={target.moves ?? false}
-          />
-        )}
-        {view === 'allocation' && <AllocationPage client={client} />}
-        {view === 'year-in-review' && (
-          <YearReviewPage
-            key={target.visit}
-            client={client}
-            onNavigate={navigate}
-            previous={target.previous ?? false}
-          />
-        )}
-        {view === 'start-month' && (
-          <StartMonthPage
-            client={client}
-            initialChoices={startChoices.current}
-            onChoices={(choices) => (startChoices.current = choices)}
-            onNavigate={(route, ym) => (ym === undefined ? navigate(route) : viewEntry(route, ym))}
-          />
-        )}
+        <Suspense fallback={<Loading />}>
+          {view === 'bills' && (
+            <BillsPage
+              key={target.visit}
+              client={client}
+              onNavigate={navigate}
+              onViewMoves={(ym) => viewEntry('weekly-allocation', ym)}
+              {...month}
+            />
+          )}
+          {view === 'recurring' && <RecurringPage client={client} />}
+          {view === 'paychecks' && <PaychecksPage key={target.visit} client={client} {...month} />}
+          {view === 'accounts' && <AccountsPage client={client} />}
+          {view === 'investment-income' && (
+            <IncomePage
+              key={target.visit}
+              client={client}
+              onNavigate={navigate}
+              {...month}
+              {...(target.section === undefined ? {} : { initialTab: target.section })}
+            />
+          )}
+          {view === 'weekly-allocation' && (
+            <WeeklyAllocationPage
+              key={target.visit}
+              client={client}
+              onNavigate={navigate}
+              {...month}
+              initialMoves={target.moves ?? false}
+            />
+          )}
+          {view === 'allocation' && <AllocationPage client={client} />}
+          {view === 'year-in-review' && (
+            <YearReviewPage
+              key={target.visit}
+              client={client}
+              onNavigate={navigate}
+              previous={target.previous ?? false}
+            />
+          )}
+          {view === 'start-month' && (
+            <StartMonthPage
+              client={client}
+              initialChoices={startChoices.current}
+              onChoices={(choices) => (startChoices.current = choices)}
+              onNavigate={(route, ym) =>
+                ym === undefined ? navigate(route) : viewEntry(route, ym)
+              }
+            />
+          )}
+        </Suspense>
       </MemberScreen>,
     );
   }
-  if (view === 'forgot') return <ForgotPassword auth={auth} onBack={() => setView('sign-in')} />;
+  if (view === 'forgot') {
+    return (
+      <Suspense fallback={<Loading />}>
+        <ForgotPassword auth={auth} onBack={() => setView('sign-in')} />
+      </Suspense>
+    );
+  }
   if (view === 'sign-in') {
     return (
       <SignIn
