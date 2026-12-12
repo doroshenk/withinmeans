@@ -119,6 +119,17 @@ export function createCognitoAuth(config: CognitoConfig): AuthClient {
       });
     },
 
+    confirmSignInCode() {
+      return Promise.reject(new Error('not implemented'));
+    },
+
+    twoFactor: {
+      status: () => Promise.reject(new Error('not implemented')),
+      start: () => Promise.reject(new Error('not implemented')),
+      finish: () => Promise.reject(new Error('not implemented')),
+      turnOff: () => Promise.reject(new Error('not implemented')),
+    },
+
     getEmail() {
       return fromSession((session) => {
         const email: unknown = session.getIdToken().payload['email'];

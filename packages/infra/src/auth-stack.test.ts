@@ -125,4 +125,11 @@ describe('H-01: the email that confirms a login', () => {
       'COGNITO_DEFAULT',
     );
   });
+
+  it('H-09: two-step sign-in is optional, with authenticator-app codes only (no SMS)', () => {
+    synth('dev').hasResourceProperties('AWS::Cognito::UserPool', {
+      MfaConfiguration: 'OPTIONAL',
+      EnabledMfas: ['SOFTWARE_TOKEN_MFA'],
+    });
+  });
 });

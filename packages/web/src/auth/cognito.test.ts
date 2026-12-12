@@ -10,6 +10,12 @@ const state = vi.hoisted(() => ({
   resetCalls: [] as unknown[][],
   session: { valid: true, token: 'access-token' } as
     { valid: boolean; token: string } | Error | null,
+  /** H-09: the login has two-step sign-in on, so Cognito asks for an authenticator code. */
+  totpOn: false,
+  /** H-09: what reached Cognito during sign-in, in order. */
+  signInCalls: [] as unknown[][],
+  /** H-09: answers to the codes sent, in order; 'ok' when the queue is empty. */
+  codeResults: [] as ('ok' | Error)[],
 }));
 
 vi.mock('amazon-cognito-identity-js', () => {
@@ -28,10 +34,27 @@ vi.mock('amazon-cognito-identity-js', () => {
     }
     authenticateUser(
       _details: unknown,
-      callbacks: { onSuccess: () => void; onFailure: (e: Error) => void },
+      callbacks: {
+        onSuccess: () => void;
+        onFailure: (e: Error) => void;
+        totpRequired?: (name: string, parameters: unknown) => void;
+      },
     ) {
-      if (state.authResult === 'success') callbacks.onSuccess();
-      else callbacks.onFailure(state.authResult);
+      state.signInCalls.push(['password', this.data.Username]);
+      if (state.authResult !== 'success') callbacks.onFailure(state.authResult);
+      else if (state.totpOn && callbacks.totpRequired)
+        callbacks.totpRequired('SOFTWARE_TOKEN_MFA', {});
+      else callbacks.onSuccess();
+    }
+    sendMFACode(
+      code: string,
+      callbacks: { onSuccess: () => void; onFailure: (e: Error) => void },
+      type?: string,
+    ) {
+      state.signInCalls.push(['code', code, type, this.data.Storage]);
+      const result = state.codeResults.shift() ?? 'ok';
+      if (result === 'ok') callbacks.onSuccess();
+      else callbacks.onFailure(result);
     }
     forgotPassword(callbacks: { onSuccess: () => void; onFailure: (e: Error) => void }) {
       state.resetCalls.push(['forgot', this.data.Username]);
@@ -78,6 +101,9 @@ beforeEach(() => {
   state.resetResult = 'success';
   state.resetCalls = [];
   state.session = { valid: true, token: 'access-token' };
+  state.totpOn = false;
+  state.signInCalls = [];
+  state.codeResults = [];
 });
 
 const auth = () => createCognitoAuth({ userPoolId: 'pool', clientId: 'client' });
@@ -275,5 +301,143 @@ describe('H-01: confirming the email of the saved session', () => {
     await expect(auth().confirmEmail?.('000000')).rejects.toMatchObject({
       name: 'CodeMismatchException',
     });
+  });
+});
+
+describe('H-09: signing in with an authenticator code', () => {
+  const wrongCode = () => Object.assign(new Error('bad'), { name: 'CodeMismatchException' });
+
+  it('a member without two-step sign-in signs in as before', async () => {
+    expect(await auth().signIn('sam@example.com', 'pw', true)).toBe('signed-in');
+    expect(state.signInCalls).toEqual([['password', 'sam@example.com']]);
+  });
+
+  it('says a code is needed when the login has it on, and sends nothing yet', async () => {
+    state.totpOn = true;
+
+    expect(await auth().signIn('sam@example.com', 'pw', true)).toBe('code-needed');
+    expect(state.signInCalls).toEqual([['password', 'sam@example.com']]);
+  });
+
+  it('sends the code as an authenticator-app code, keeping the chosen storage', async () => {
+    state.totpOn = true;
+    const client = auth();
+    await client.signIn('sam@example.com', 'pw', false);
+
+    await client.confirmSignInCode?.('123456');
+
+    expect(state.signInCalls).toEqual([
+      ['password', 'sam@example.com'],
+      ['code', '123456', 'SOFTWARE_TOKEN_MFA', sessionStorage],
+    ]);
+  });
+
+  it('refuses a wrong code, then signs in again before the next try (a challenge is used once)', async () => {
+    state.totpOn = true;
+    state.codeResults = [wrongCode()];
+    const client = auth();
+    await client.signIn('sam@example.com', 'pw', true);
+
+    await expect(client.confirmSignInCode?.('000000')).rejects.toMatchObject({
+      name: 'CodeMismatchException',
+    });
+    await client.confirmSignInCode?.('123456');
+
+    expect(state.signInCalls).toEqual([
+      ['password', 'sam@example.com'],
+      ['code', '000000', 'SOFTWARE_TOKEN_MFA', localStorage],
+      ['password', 'sam@example.com'],
+      ['code', '123456', 'SOFTWARE_TOKEN_MFA', localStorage],
+    ]);
+  });
+
+  it('rejects a code when no sign-in is waiting for one', async () => {
+    await expect(auth().confirmSignInCode?.('123456')).rejects.toThrow();
+    expect(state.signInCalls).toEqual([]);
+  });
+
+  it('a finished sign-in leaves nothing waiting for a code', async () => {
+    state.totpOn = true;
+    const client = auth();
+    await client.signIn('sam@example.com', 'pw', true);
+    await client.confirmSignInCode?.('123456');
+
+    await expect(client.confirmSignInCode?.('123456')).rejects.toThrow();
+  });
+});
+
+describe('H-09: turning two-step sign-in on and off', () => {
+  type Callbacks = { onSuccess: () => void; onFailure: (e: Error) => void };
+  const calls: unknown[][] = [];
+  let verifyOutcome: 'ok' | Error = 'ok';
+  let settings: string[] | undefined;
+
+  beforeEach(() => {
+    calls.length = 0;
+    verifyOutcome = 'ok';
+    settings = undefined;
+    state.currentUser.set(localStorage, {
+      getSession: (cb: (e: Error | null, s: unknown) => void) => cb(null, { isValid: () => true }),
+      getUserData: (cb: (e: Error | null, d: unknown) => void, params: unknown) => {
+        calls.push(['read', params]);
+        cb(null, settings === undefined ? {} : { UserMFASettingList: settings });
+      },
+      associateSoftwareToken: (cb: { associateSecretCode: (secret: string) => void }) => {
+        calls.push(['associate']);
+        cb.associateSecretCode('SECRETKEY234');
+      },
+      verifySoftwareToken: (code: string, name: string, cb: Callbacks) => {
+        calls.push(['verify', code, name]);
+        if (verifyOutcome === 'ok') cb.onSuccess();
+        else cb.onFailure(verifyOutcome);
+      },
+      setUserMfaPreference: (
+        sms: unknown,
+        totp: unknown,
+        cb: (e: Error | null, r?: string) => void,
+      ) => {
+        calls.push(['prefer', sms, totp]);
+        cb(null, 'SUCCESS');
+      },
+    });
+  });
+
+  it.each([
+    [['SOFTWARE_TOKEN_MFA'], true],
+    [[], false],
+    [undefined, false],
+  ])('reads %j from Cognito (not a cached copy) as on: %s', async (list, on) => {
+    settings = list;
+
+    expect(await auth().twoFactor?.status()).toBe(on);
+    expect(calls).toEqual([['read', { bypassCache: true }]]);
+  });
+
+  it('starting gives the secret for the authenticator app', async () => {
+    expect(await auth().twoFactor?.start()).toBe('SECRETKEY234');
+  });
+
+  it('finishing checks the code, then makes the app the preferred second step', async () => {
+    await auth().twoFactor?.finish('123456');
+
+    expect(calls).toEqual([
+      ['verify', '123456', 'Authenticator app'],
+      ['prefer', null, { Enabled: true, PreferredMfa: true }],
+    ]);
+  });
+
+  it('a wrong code turns nothing on', async () => {
+    verifyOutcome = Object.assign(new Error('bad'), { name: 'EnableSoftwareTokenMFAException' });
+
+    await expect(auth().twoFactor?.finish('000000')).rejects.toMatchObject({
+      name: 'EnableSoftwareTokenMFAException',
+    });
+    expect(calls).toEqual([['verify', '000000', 'Authenticator app']]);
+  });
+
+  it('turning it off clears the preference', async () => {
+    await auth().twoFactor?.turnOff();
+
+    expect(calls).toEqual([['prefer', null, { Enabled: false, PreferredMfa: false }]]);
   });
 });

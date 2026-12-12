@@ -35,7 +35,7 @@ interface EmailCheck {
 function start(
   income: Partial<IncomeClient> = {},
   me: MeResult = member,
-  email: Partial<EmailCheck> = {},
+  email: Partial<EmailCheck> & Pick<AuthClient, 'twoFactor'> = {},
   location?: { pathname: string; search: string },
 ) {
   const auth: AuthClient = {
@@ -151,5 +151,30 @@ describe('H-01 accepting an invite', () => {
     await user.type(screen.getByLabelText('Code'), '123456');
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(await screen.findByRole('heading', { name: 'Hello Sam' })).toBeInTheDocument();
+  });
+});
+
+describe('H-09: two-step sign-in from the dashboard', () => {
+  it('the dashboard opens the two-step sign-in screen, and Back returns', async () => {
+    const twoFactor = {
+      status: vi.fn(() => Promise.resolve(false)),
+      start: vi.fn(() => Promise.resolve('SECRET')),
+      finish: vi.fn(() => Promise.resolve()),
+      turnOff: vi.fn(() => Promise.resolve()),
+    };
+    const { user } = start({}, member, { twoFactor });
+
+    await user.click(await screen.findByRole('button', { name: 'Two-step sign-in' }));
+    expect(await screen.findByText('Two-step sign-in is off.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('heading', { name: 'Hello Sam' })).toBeInTheDocument();
+  });
+
+  it('without it, the dashboard has no such button', async () => {
+    start();
+
+    expect(await screen.findByRole('heading', { name: 'Hello Sam' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Two-step sign-in' })).not.toBeInTheDocument();
   });
 });
