@@ -26,6 +26,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # H-12: fail on a high or critical advisory in anything that ships. Dev-tool advisories are
+      # cleared by updates or the overrides in pnpm-workspace.yaml (Dependabot raises new ones).
+      - run: pnpm audit --prod --audit-level high
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
