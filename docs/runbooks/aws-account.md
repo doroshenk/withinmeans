@@ -137,6 +137,48 @@ would close that.
   DataStack (dev role: dev only; prod role: prod only).
 - **CloudFormation → Stacks → `CiStack`:** the stack that created the provider and the roles.
 
+## Sign-in: two-step sign-in with an authenticator app (H-09)
+
+Each member can turn on two-step sign-in from the dashboard ("Two-step sign-in"). After that,
+signing in asks for a 6-digit code from an authenticator app on their phone, as well as the
+password. It is optional per member and never forced on anyone.
+
+- **What it is in AWS:** a setting on the Cognito user pool (`AuthStack-<stage>`): MFA *optional*,
+  with *authenticator apps* (TOTP "software tokens") as the only second step. There is no SMS,
+  so it costs nothing. The secret lives in Cognito; our database never sees it.
+- **Find it in the console:** Cognito → User pools → `AuthStack-<stage>`'s pool → Authentication
+  → Sign-in → Multi-factor authentication. To see one member's setting: the pool → Users → the
+  user → "MFA setting" / "Configured MFA".
+- **Forgot password doesn't skip it:** after a reset, signing in still asks for the code.
+
+### If a member loses their phone (recovery)
+
+Cognito has no backup codes, and there is no self-service way around the code. That is the
+point of it. Recovery is done by the owner, who holds the AWS account:
+
+1. **Confirm it really is them,** in person or by a phone call to a number you already know.
+   Never act on an email alone: someone who has taken over their email could ask for the same.
+2. **Turn two-step sign-in off for that login** (signed in with `aws login --profile withinmeans
+   --region us-east-2`). Find the pool ID in the `AuthStack-<stage>` outputs (`UserPoolId`):
+
+   ```bash
+   AWS_PROFILE=withinmeans aws cognito-idp admin-set-user-mfa-preference \
+     --region us-east-2 \
+     --user-pool-id <UserPoolId> \
+     --username <their sign-in email> \
+     --software-token-mfa-settings Enabled=false,PreferredMfa=false
+   ```
+
+   In PowerShell, set `$env:AWS_PROFILE = 'withinmeans'` first and put the command on one line.
+   This changes only the second step. Their password, data and household are untouched.
+3. **Check it:** Cognito console → the pool → Users → the user: "Configured MFA" is empty (or
+   run `aws cognito-idp admin-get-user` with the same pool and username: no `UserMFASettingList`).
+4. **They sign in with only their password,** then turn two-step sign-in on again from the
+   dashboard with their new phone. Scanning the new QR code replaces the old secret.
+
+If the owner is the one who lost their phone, the steps are the same: their own sign-in to the
+AWS account, which is separate from the app's, is the way back in.
+
 ## Website: S3, CloudFront and the domain (P0-10)
 
 The web app is a set of files in a **private S3 bucket**. **CloudFront** (a content delivery

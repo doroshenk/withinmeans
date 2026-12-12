@@ -2,6 +2,7 @@ import { CfnOutput, Duration, RemovalPolicy, Stack, Tags, type StackProps } from
 import {
   AccountRecovery,
   FeaturePlan,
+  Mfa,
   UserPool,
   UserPoolClient,
   VerificationEmailStyle,
@@ -46,6 +47,11 @@ export class AuthStack extends Stack {
         requireSymbols: false,
       },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
+      // H-09: each member may turn on two-step sign-in with an authenticator app (a TOTP
+      // "software token"; free, no SMS). Optional, so members without it sign in as before.
+      // Console: the pool → Authentication → Sign-in → Multi-factor authentication.
+      mfa: Mfa.OPTIONAL,
+      mfaSecondFactor: { sms: false, otp: true },
       // H-01: the code that confirms a new login's email. Cognito sends it (its own sender, so it
       // works while SES is in its sandbox; about 50 emails a day). Console: Cognito → User pools →
       // Messaging → Message templates → Verification message.

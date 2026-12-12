@@ -17,6 +17,8 @@ export interface TwoFactorClient {
 
 /** What the screens need from the identity provider. The real one wraps Cognito (cognito.ts). */
 export interface AuthClient {
+  // `void`: fakes from before H-09 resolve with nothing, which reads as signed in.
+  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
   signIn(email: string, password: string, keepSignedIn: boolean): Promise<SignInResult | void>;
   /** H-09: finishes a sign-in that answered `code-needed`, with a code from the app. */
   confirmSignInCode?(code: string): Promise<void>;

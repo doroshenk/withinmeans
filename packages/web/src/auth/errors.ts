@@ -15,6 +15,8 @@ export function authErrorMessage(error: unknown): string {
     case 'LimitExceededException':
       return 'Too many attempts. Wait a few minutes and try again.';
     case 'CodeMismatchException':
+    // H-09: a wrong code while turning on two-step sign-in.
+    case 'EnableSoftwareTokenMFAException':
       return "That code isn't right. Check it and try again.";
     case 'ExpiredCodeException':
       return 'That code has expired. Go back and request a new one.';

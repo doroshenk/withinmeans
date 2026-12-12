@@ -28,6 +28,8 @@ export interface HelloProps {
   onStartSetup?: () => void;
   /** The sidebar or tab bar asked for another page. */
   onNavigate?: (route: Route) => void;
+  /** H-09: opens the member's two-step sign-in settings. */
+  onTwoFactor?: (() => void) | undefined;
 }
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; me: MeResult };
@@ -39,6 +41,7 @@ export function Hello({
   onStartSetup,
   onNavigate = () => {},
   saveFile = saveToDisk,
+  onTwoFactor,
 }: HelloProps) {
   const [state, setState] = useState<State>({ kind: 'loading' });
   // The phone Home greets by itself (design/Phone.png).
@@ -90,6 +93,11 @@ export function Hello({
                 </button>
               )}
               <DownloadData exportData={() => client.exportData.query()} saveFile={saveFile} />
+              {onTwoFactor && (
+                <button type="button" className="button button-quiet" onClick={onTwoFactor}>
+                  Two-step sign-in
+                </button>
+              )}
             </>
           )}
           {/* The no-household message has its own. */}

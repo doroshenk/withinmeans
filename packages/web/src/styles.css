@@ -5836,3 +5836,17 @@ a.button {
 .install-app {
   margin-top: 12px;
 }
+
+/* H-09: the QR code for an authenticator app, and its key for typing in by hand. */
+.qr-code {
+  display: block;
+  width: 200px;
+  height: 200px;
+  margin: 0 auto;
+}
+
+.qr-key {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.05em;
+  word-break: break-word;
+}

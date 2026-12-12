@@ -29,6 +29,7 @@ import { SignIn } from './pages/SignIn';
 import { SetupPage } from './pages/SetupPage';
 import type { SetupClient } from './pages/SetupWizard';
 import { SignUp, type PendingInvite } from './pages/SignUp';
+import { TwoFactor } from './pages/TwoFactor';
 import type { StartMonthClient } from './pages/startMonth/types';
 import { StartMonthPage } from './pages/StartMonthPage';
 import type { YearReviewClient } from './pages/yearReview/types';
@@ -70,6 +71,8 @@ type View =
   | 'sign-in'
   | 'sign-up'
   | 'hello'
+  /** H-09: the member's two-step sign-in settings. */
+  | 'two-factor'
   | 'accept'
   | 'setup'
   | 'bills'
@@ -129,10 +132,10 @@ export function App({ auth, createClient, location = window.location }: AppProps
     void auth.getAccessToken().then((token) => (token ? signedIn(false) : setView('sign-in')));
   }, [auth, token, signedIn]);
 
-  /** The session's email, for "Check your email". */
+  /** The session's email, for "Check your email" and the authenticator app's label. */
   const [sessionAddress, setSessionAddress] = useState<string>();
   useEffect(() => {
-    if (view !== 'confirm-email') return;
+    if (view !== 'confirm-email' && view !== 'two-factor') return;
     let cancelled = false;
     void auth.getEmail?.().then((found) => !cancelled && setSessionAddress(found));
     return () => {
@@ -200,6 +203,17 @@ export function App({ auth, createClient, location = window.location }: AppProps
           onConfirmed={() => setView('hello')}
           onSignOut={signOut}
           sendOnOpen={freshSignIn}
+        />
+      </AuthLayout>
+    );
+  }
+  if (view === 'two-factor' && auth.twoFactor) {
+    return (
+      <AuthLayout>
+        <TwoFactor
+          twoFactor={auth.twoFactor}
+          email={sessionAddress}
+          onBack={() => setView('hello')}
         />
       </AuthLayout>
     );
@@ -311,6 +325,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
       client={client}
       onNavigate={navigate}
       onStartSetup={() => setView('setup')}
+      onTwoFactor={auth.twoFactor ? () => setView('two-factor') : undefined}
       {...account}
     />,
   );
