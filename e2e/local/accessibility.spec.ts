@@ -96,6 +96,26 @@ const PAGES: { name: string; url: string; go: Step; ready: string; once?: true }
     ready: 'in review',
   },
   {
+    // H-15: a page that loads on first open, like every page but the dashboard and sign-in.
+    name: 'Setup wizard',
+    once: true,
+    url: '/app.html',
+    go: async (page) => {
+      await page.getByRole('button', { name: 'Start setting up' }).click();
+    },
+    ready: 'Pick your first month',
+  },
+  {
+    // H-09 screen, loaded on first open (H-15).
+    name: 'Two-step sign-in',
+    once: true,
+    url: '/app.html',
+    go: async (page) => {
+      await page.getByRole('button', { name: 'Two-step sign-in' }).click();
+    },
+    ready: 'Two-step sign-in is off',
+  },
+  {
     name: 'Sign in',
     once: true,
     url: '/app.html?signedout',

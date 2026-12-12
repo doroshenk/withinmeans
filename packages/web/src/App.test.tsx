@@ -128,7 +128,10 @@ describe('App', () => {
     const { user } = setup(undefined);
 
     await user.click(await screen.findByRole('button', { name: 'Create an account' }));
-    expect(screen.getByRole('heading', { name: "Who's managing the money?" })).toBeInTheDocument();
+    // H-15: sign-up loads on first open.
+    expect(
+      await screen.findByRole('heading', { name: "Who's managing the money?" }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
@@ -243,7 +246,8 @@ describe('App routes', () => {
     const { user } = setup(undefined);
 
     await user.click(await screen.findByRole('button', { name: 'Forgot password?' }));
-    expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeInTheDocument();
+    // H-15: the reset screen loads on first open.
+    expect(await screen.findByRole('heading', { name: 'Reset your password' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Back to sign in' }));
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
