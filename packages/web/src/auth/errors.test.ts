@@ -23,6 +23,13 @@ describe('authErrorMessage', () => {
     );
   });
 
+  it.each(['CodeMismatchException', 'EnableSoftwareTokenMFAException'])(
+    'H-09: %s reads as a wrong code',
+    (name) => {
+      expect(authErrorMessage(named(name))).toBe("That code isn't right. Check it and try again.");
+    },
+  );
+
   it('falls back to a generic message, including for non-Error values', () => {
     expect(authErrorMessage(new Error('socket hang up'))).toBe(GENERIC_ERROR);
     expect(authErrorMessage('boom')).toBe(GENERIC_ERROR);

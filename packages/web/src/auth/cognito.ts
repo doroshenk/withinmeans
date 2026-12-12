@@ -3,8 +3,9 @@ import {
   CognitoUser,
   CognitoUserPool,
   type CognitoUserSession,
+  type UserData,
 } from 'amazon-cognito-identity-js';
-import type { AuthClient } from './types';
+import type { AuthClient, SignInResult } from './types';
 
 export interface CognitoConfig {
   userPoolId: string;
@@ -49,22 +50,111 @@ export function createCognitoAuth(config: CognitoConfig): AuthClient {
     });
   };
 
+  /** The password step: done, or (H-09) Cognito now wants a code from the authenticator app. */
+  const authenticate = (user: CognitoUser, details: AuthenticationDetails) =>
+    new Promise<SignInResult>((resolve, reject) => {
+      user.authenticateUser(details, {
+        onSuccess: () => resolve('signed-in'),
+        onFailure: reject,
+        totpRequired: () => resolve('code-needed'),
+      });
+    });
+
+  /** Calls a Cognito method that answers with a Node-style callback. */
+  const settle = <T>(call: (done: (error: Error | undefined, value?: T) => void) => void) =>
+    new Promise<T | undefined>((resolve, reject) => {
+      call((error, value) => (error ? reject(error) : resolve(value)));
+    });
+
+  /**
+   * H-09: a sign-in waiting for its authenticator code. Cognito's challenge can be answered only
+   * once, so after a wrong code the password step runs again (from these details, kept in memory
+   * only until the sign-in ends) before the next try.
+   */
+  let pending: { user: CognitoUser; details: AuthenticationDetails; stale: boolean } | undefined;
+
   return {
-    signIn(email, password, keepSignedIn) {
+    async signIn(email, password, keepSignedIn) {
       const pool = keepSignedIn ? persistent : sessionOnly;
       const other = keepSignedIn ? sessionOnly : persistent;
       other.getCurrentUser()?.signOut();
+      pending = undefined;
       const user = new CognitoUser({
         Username: email,
         Pool: pool,
         Storage: keepSignedIn ? localStorage : sessionStorage,
       });
-      return new Promise<void>((resolve, reject) => {
-        user.authenticateUser(new AuthenticationDetails({ Username: email, Password: password }), {
-          onSuccess: () => resolve(),
-          onFailure: reject,
+      const details = new AuthenticationDetails({ Username: email, Password: password });
+      const result = await authenticate(user, details);
+      if (result === 'code-needed') pending = { user, details, stale: false };
+      return result;
+    },
+
+    async confirmSignInCode(code) {
+      const waiting = pending;
+      if (!waiting) throw new Error('No sign-in is waiting for a code');
+      if (waiting.stale) {
+        // Signed in by the password alone: two-step sign-in was turned off in the meantime.
+        if ((await authenticate(waiting.user, waiting.details)) === 'signed-in') {
+          pending = undefined;
+          return;
+        }
+        waiting.stale = false;
+      }
+      try {
+        await new Promise<void>((resolve, reject) => {
+          waiting.user.sendMFACode(
+            code,
+            { onSuccess: () => resolve(), onFailure: reject },
+            'SOFTWARE_TOKEN_MFA',
+          );
         });
-      });
+      } catch (error) {
+        waiting.stale = true;
+        throw error;
+      }
+      pending = undefined;
+    },
+
+    cancelSignInCode() {
+      pending = undefined;
+    },
+
+    twoFactor: {
+      async status() {
+        const { user } = await signedIn();
+        const data = await settle<UserData>((done) =>
+          user.getUserData(done, { bypassCache: true }),
+        );
+        return data?.UserMFASettingList?.includes('SOFTWARE_TOKEN_MFA') ?? false;
+      },
+
+      async start() {
+        const { user } = await signedIn();
+        return new Promise<string>((resolve, reject) => {
+          user.associateSoftwareToken({ associateSecretCode: resolve, onFailure: reject });
+        });
+      },
+
+      async finish(code) {
+        const { user } = await signedIn();
+        await new Promise<void>((resolve, reject) => {
+          user.verifySoftwareToken(code, 'Authenticator app', {
+            onSuccess: () => resolve(),
+            onFailure: reject,
+          });
+        });
+        await settle<string>((done) =>
+          user.setUserMfaPreference(null, { PreferredMfa: true, Enabled: true }, done),
+        );
+      },
+
+      async turnOff() {
+        const { user } = await signedIn();
+        await settle<string>((done) =>
+          user.setUserMfaPreference(null, { PreferredMfa: false, Enabled: false }, done),
+        );
+      },
     },
 
     forgotPassword(email) {
@@ -82,6 +172,7 @@ export function createCognitoAuth(config: CognitoConfig): AuthClient {
     },
 
     signOut() {
+      pending = undefined;
       persistent.getCurrentUser()?.signOut();
       sessionOnly.getCurrentUser()?.signOut();
     },
