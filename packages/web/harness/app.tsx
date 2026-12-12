@@ -52,6 +52,13 @@ const auth: AuthClient = {
   isEmailVerified: () => Promise.resolve(!unconfirmed),
   sendEmailCode: () => Promise.resolve(),
   confirmEmail: () => Promise.resolve(),
+  // H-09: off, so the two-step sign-in screen opens on its "Turn on" state.
+  twoFactor: {
+    status: () => Promise.resolve(false),
+    start: unused,
+    finish: unused,
+    turnOff: unused,
+  },
 };
 
 const client = {
