@@ -1,13 +1,4 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
   AcceptInviteInput,
   InvitePartnerInput,
@@ -16,6 +7,7 @@ import type {
   WrapUpChoices,
 } from '@withinmeans/domain';
 import type { AuthClient } from './auth/types';
+import { PageBoundary } from './PageBoundary';
 import type { InviteDetails } from './pages/Accept';
 import { AuthLayout } from './pages/AuthLayout';
 import type { AccountsPageCalls, BalancesClient, ForecastClient } from './pages/accounts/types';
@@ -61,7 +53,8 @@ export interface AppProps {
 }
 
 // H-15: every page but the dashboard and sign-in is its own chunk, fetched the first time it opens,
-// so the first load carries only what the first screen needs. `Loading` stands in meanwhile.
+// so the first load carries only what the first screen needs. `PageBoundary` shows Loading meanwhile,
+// and a reload button if the download fails.
 const Accept = lazy(() => import('./pages/Accept').then((m) => ({ default: m.Accept })));
 const AccountsPage = lazy(() =>
   import('./pages/AccountsPage').then((m) => ({ default: m.AccountsPage })),
@@ -97,11 +90,6 @@ const WeeklyAllocationPage = lazy(() =>
 const YearReviewPage = lazy(() =>
   import('./pages/YearReviewPage').then((m) => ({ default: m.YearReviewPage })),
 );
-
-/** What shows while a page's code arrives: never a blank screen. */
-function Loading() {
-  return <p role="status">Loading…</p>;
-}
 
 type View =
   | 'checking'
@@ -236,7 +224,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
   if (view === 'confirm-email' && auth.sendEmailCode && auth.confirmEmail) {
     return (
       <AuthLayout>
-        <Suspense fallback={<Loading />}>
+        <PageBoundary>
           <ConfirmEmail
             email={sessionAddress}
             sendCode={auth.sendEmailCode}
@@ -245,26 +233,26 @@ export function App({ auth, createClient, location = window.location }: AppProps
             onSignOut={signOut}
             sendOnOpen={freshSignIn}
           />
-        </Suspense>
+        </PageBoundary>
       </AuthLayout>
     );
   }
   if (view === 'two-factor' && auth.twoFactor) {
     return (
       <AuthLayout>
-        <Suspense fallback={<Loading />}>
+        <PageBoundary>
           <TwoFactor
             twoFactor={auth.twoFactor}
             email={sessionAddress}
             onBack={() => setView('hello')}
           />
-        </Suspense>
+        </PageBoundary>
       </AuthLayout>
     );
   }
   if (view === 'accept' && token !== undefined) {
     return (
-      <Suspense fallback={<Loading />}>
+      <PageBoundary>
         <Accept
           auth={auth}
           token={token}
@@ -273,12 +261,12 @@ export function App({ auth, createClient, location = window.location }: AppProps
           onSignedIn={onSignedIn}
           onShowSignIn={() => setView('sign-in')}
         />
-      </Suspense>
+      </PageBoundary>
     );
   }
   if (view === 'sign-up') {
     return (
-      <Suspense fallback={<Loading />}>
+      <PageBoundary>
         <SignUp
           auth={auth}
           signUp={(input) => client.signUp.mutate(input)}
@@ -287,14 +275,14 @@ export function App({ auth, createClient, location = window.location }: AppProps
           onSignedIn={onSignedIn}
           onShowSignIn={() => setView('sign-in')}
         />
-      </Suspense>
+      </PageBoundary>
     );
   }
   if (view === 'setup') {
     return (
-      <Suspense fallback={<Loading />}>
+      <PageBoundary>
         <SetupPage client={client} onExit={() => setView('hello')} {...account} />
-      </Suspense>
+      </PageBoundary>
     );
   }
   if (
@@ -311,7 +299,7 @@ export function App({ auth, createClient, location = window.location }: AppProps
     const month = target.ym === undefined ? {} : { initialYm: target.ym };
     return withQuickAdd(
       <MemberScreen client={client} route={view} onNavigate={navigate} {...account}>
-        <Suspense fallback={<Loading />}>
+        <PageBoundary>
           {view === 'bills' && (
             <BillsPage
               key={target.visit}
@@ -361,15 +349,15 @@ export function App({ auth, createClient, location = window.location }: AppProps
               }
             />
           )}
-        </Suspense>
+        </PageBoundary>
       </MemberScreen>,
     );
   }
   if (view === 'forgot') {
     return (
-      <Suspense fallback={<Loading />}>
+      <PageBoundary>
         <ForgotPassword auth={auth} onBack={() => setView('sign-in')} />
-      </Suspense>
+      </PageBoundary>
     );
   }
   if (view === 'sign-in') {
