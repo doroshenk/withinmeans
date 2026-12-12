@@ -22,6 +22,8 @@ export interface AuthClient {
   signIn(email: string, password: string, keepSignedIn: boolean): Promise<SignInResult | void>;
   /** H-09: finishes a sign-in that answered `code-needed`, with a code from the app. */
   confirmSignInCode?(code: string): Promise<void>;
+  /** H-09: gives up on a sign-in waiting for a code, forgetting its password. */
+  cancelSignInCode?(): void;
   /** H-09: turning two-step sign-in on and off. */
   twoFactor?: TwoFactorClient;
   /** Cognito emails a reset code. Resolves the same whether or not the address has an account. */

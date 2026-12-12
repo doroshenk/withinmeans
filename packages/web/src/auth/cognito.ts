@@ -112,6 +112,10 @@ export function createCognitoAuth(config: CognitoConfig): AuthClient {
       pending = undefined;
     },
 
+    cancelSignInCode() {
+      throw new Error('not implemented');
+    },
+
     twoFactor: {
       async status() {
         const { user } = await signedIn();

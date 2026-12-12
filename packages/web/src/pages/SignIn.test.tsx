@@ -7,10 +7,12 @@ import { SignIn } from './SignIn';
 function fakeAuth(
   signIn: AuthClient['signIn'],
   confirmSignInCode?: AuthClient['confirmSignInCode'],
+  cancelSignInCode?: AuthClient['cancelSignInCode'],
 ): AuthClient {
   return {
     signIn,
     ...(confirmSignInCode ? { confirmSignInCode } : {}),
+    ...(cancelSignInCode ? { cancelSignInCode } : {}),
     signOut: vi.fn(),
     forgotPassword: vi.fn(() => Promise.resolve()),
     resetPassword: vi.fn(() => Promise.resolve()),
@@ -162,11 +164,15 @@ describe('SignIn', () => {
 });
 
 describe('H-09: two-step sign-in', () => {
-  function open(signIn: AuthClient['signIn'], confirm?: AuthClient['confirmSignInCode']) {
+  function open(
+    signIn: AuthClient['signIn'],
+    confirm?: AuthClient['confirmSignInCode'],
+    cancel?: AuthClient['cancelSignInCode'],
+  ) {
     const onSignedIn = vi.fn();
     render(
       <SignIn
-        auth={fakeAuth(signIn, confirm)}
+        auth={fakeAuth(signIn, confirm, cancel)}
         onSignedIn={onSignedIn}
         onShowSignUp={vi.fn()}
         onForgotPassword={vi.fn()}
@@ -233,16 +239,38 @@ describe('H-09: two-step sign-in', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it('"Back to sign in" returns to the password form', async () => {
+  it('"Back to sign in" returns to the password form and forgets the waiting sign-in', async () => {
     const user = userEvent.setup();
+    const cancel = vi.fn();
     open(
       vi.fn(() => Promise.resolve('code-needed' as const)),
       vi.fn(),
+      cancel,
     );
 
     await fillAndSubmit(user);
     await user.click(await screen.findByRole('button', { name: 'Back to sign in' }));
 
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it('a code step that has timed out does not read as a wrong password', async () => {
+    const user = userEvent.setup();
+    const confirm = vi.fn(() =>
+      Promise.reject(cognitoError('NotAuthorizedException', 'Invalid session for the user.')),
+    );
+    open(
+      vi.fn(() => Promise.resolve('code-needed' as const)),
+      confirm,
+    );
+
+    await fillAndSubmit(user);
+    await user.type(await screen.findByLabelText('Code'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "That code has expired or isn't right. Try again.",
+    );
   });
 });

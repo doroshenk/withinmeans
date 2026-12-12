@@ -356,6 +356,35 @@ describe('H-09: signing in with an authenticator code', () => {
     expect(state.signInCalls).toEqual([]);
   });
 
+  it('cancelling forgets the waiting sign-in (and its password)', async () => {
+    state.totpOn = true;
+    const client = auth();
+    await client.signIn('sam@example.com', 'pw', true);
+
+    client.cancelSignInCode?.();
+
+    await expect(client.confirmSignInCode?.('123456')).rejects.toThrow();
+    expect(state.signInCalls).toEqual([['password', 'sam@example.com']]);
+  });
+
+  it('if two-step sign-in was turned off between tries, signing in again finishes it', async () => {
+    state.totpOn = true;
+    state.codeResults = [wrongCode()];
+    const client = auth();
+    await client.signIn('sam@example.com', 'pw', true);
+    await expect(client.confirmSignInCode?.('000000')).rejects.toThrow();
+    state.totpOn = false;
+
+    await client.confirmSignInCode?.('123456');
+
+    expect(state.signInCalls).toEqual([
+      ['password', 'sam@example.com'],
+      ['code', '000000', 'SOFTWARE_TOKEN_MFA', localStorage],
+      ['password', 'sam@example.com'],
+    ]);
+    await expect(client.confirmSignInCode?.('123456')).rejects.toThrow();
+  });
+
   it('a finished sign-in leaves nothing waiting for a code', async () => {
     state.totpOn = true;
     const client = auth();
