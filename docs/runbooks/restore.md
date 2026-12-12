@@ -1,6 +1,8 @@
 # Restore runbook (Aurora DSQL)
 
-Last drill: 2026-11-22, on dev, from the console: restored a recovery point into a new cluster with the stack's backup role (job Completed), then deleted the restored cluster. The row check was not done in this drill; do it next time.
+Last drill: 2026-12-12 (H-13), on dev, from the CLI: restored the **oldest** kept recovery point (the 2026-11-29 daily one, 13 days old and due to expire the next day) into a new cluster. The restore job took about 2 minutes. Row check: the restored cluster had 17 tables, 1 household and its last migration was `0009_card_statement_due_date.sql` (applied 2026-11-27), against 24 tables, 2 households and `0021` on the live cluster that day, which is what a Nov 29 copy should show. The restore first **failed** with the stack's backup role (`not authorized to perform: dsql:StartRestoreJob`): it only had the backup policy. It succeeded with the console's `service-role/AWSBackupDefaultServiceRole`, which is also what the 2026-11-22 drill had used. H-13 adds the AWS-managed restore policy to the stack's role, so after it is deployed the steps below work with `BackupRoleArn`.
+
+Earlier drill: 2026-11-22, on dev, from the console, with `AWSBackupDefaultServiceRole` (job Completed); no row check.
 
 ## What is backed up
 
@@ -29,7 +31,18 @@ scripts/backup-now.sh dev   # waits until the job is COMPLETED
 
 1. AWS Backup → Vaults → the stage's vault → pick a recovery point → **Restore**.
 2. Choose a restore into a new cluster. Choose the backup role from the `BackupRoleArn` output when it asks
-   for a role (the 2026-11-22 drill restored with it, so it needs no extra policy).
+   for a role (it has the AWS-managed restore policy since H-13; before that deploy, pick
+   `AWSBackupDefaultServiceRole` instead).
+
+   From the CLI instead (what the 2026-12-12 drill did):
+
+   ```bash
+   aws backup start-restore-job --region us-east-2 --resource-type DSQL --metadata '{}' \
+     --recovery-point-arn <recovery point ARN> --iam-role-arn <BackupRoleArn output>
+   aws backup describe-restore-job --region us-east-2 --restore-job-id <id>   # until COMPLETED
+   ```
+
+   `CreatedResourceArn` in the job is the new cluster; its endpoint is `<cluster id>.dsql.us-east-2.on.aws`.
 3. Wait until the restore job (AWS Backup → Jobs → Restore jobs) shows **Completed**.
 4. Aurora DSQL → Clusters: the new cluster appears. Note its endpoint.
 
@@ -42,8 +55,9 @@ cluster at the time of the recovery point. Never paste real data into issues or 
 ## Clean up the drill
 
 Delete the restored cluster (Aurora DSQL → Clusters → select → Delete). It was created outside
-CloudFormation, so the stack knows nothing about it. Production clusters have deletion protection,
-which has to be switched off first.
+CloudFormation, so the stack knows nothing about it. A restored cluster comes back with deletion
+protection **on** (the 2026-12-12 one did), as do production clusters: switch it off first
+(Aurora DSQL → Clusters → the cluster → Modify).
 
 ## After a real restore
 
