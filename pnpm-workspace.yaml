@@ -7,9 +7,10 @@ overrides:
   # Stryker → typed-rest-client pins qs 6.15.1: GHSA-q8mj-m7cp-5q26, GHSA-x5fp-wj9c-mxmx,
   # GHSA-4mjr-xmp4-gh2g, GHSA-6pq8-jhm2-2vcw (fixed in 6.16.1, same major).
   qs@<6.16.1: ^6.17.2
-  # Stryker (~10.2) and glob 10 use minimatch below 11.0.10: GHSA-g3hv-75wg-m249,
-  # GHSA-c859-jr93-m5j4, GHSA-3924-r96c-gp9w (fixed only in 11).
+  # Stryker asks for minimatch ~10.2: GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4,
+  # GHSA-3924-r96c-gp9w (fixed only in 11). Remove when Stryker allows 11.0.10 or later.
   minimatch@>=7 <11.0.10: ^11.0.12
   # Testcontainers → archiver-utils wants glob ^10: GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g
   # (fixed only in 14.0.6+). archiver-utils calls only glob.sync, which glob 15 still has.
+  # This also catches glob 7 and 8 (callback API): a new tool that needs them gets glob 15.
   glob@<14.0.6: ^15.0.3

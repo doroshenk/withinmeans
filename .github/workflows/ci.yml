@@ -26,13 +26,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # H-12: fail on a high or critical advisory in anything that ships. Dev-tool advisories are
-      # cleared by updates or the overrides in pnpm-workspace.yaml (Dependabot raises new ones).
-      - run: pnpm audit --prod --audit-level high
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm coverage
+      # H-12: fail on a high or critical advisory in anything that ships. Dev-tool advisories are
+      # cleared by updates or the overrides in pnpm-workspace.yaml (Dependabot raises new ones).
+      # Last, so a registry outage or a newly published advisory still leaves the other results.
+      - run: pnpm audit --prod --audit-level high
 
   # Playwright against a page built on this runner: no AWS, no sign-in (playwright.local.config.ts).
   browser:
