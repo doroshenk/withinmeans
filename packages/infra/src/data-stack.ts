@@ -117,7 +117,7 @@ export class DataStack extends Stack {
     });
     new CfnOutput(this, 'BackupRoleArn', {
       value: backupRole.roleArn,
-      description: 'Role AWS Backup assumes for the on-demand backup script',
+      description: 'Role AWS Backup assumes for on-demand backups and for restores',
     });
 
     new CfnOutput(this, 'ClusterEndpoint', {

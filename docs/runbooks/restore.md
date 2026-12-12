@@ -1,6 +1,6 @@
 # Restore runbook (Aurora DSQL)
 
-Last drill: 2026-12-12 (H-13), on dev, from the CLI: restored the **oldest** kept recovery point (the 2026-11-29 daily one, 13 days old and due to expire the next day) into a new cluster. The restore job took about 2 minutes. Row check: the restored cluster had 17 tables, 1 household and its last migration was `0009_card_statement_due_date.sql` (applied 2026-11-27), against 24 tables, 2 households and `0021` on the live cluster that day, which is what a Nov 29 copy should show. The restore first **failed** with the stack's backup role (`not authorized to perform: dsql:StartRestoreJob`): it only had the backup policy. It succeeded with the console's `service-role/AWSBackupDefaultServiceRole`, which is also what the 2026-11-22 drill had used. H-13 adds the AWS-managed restore policy to the stack's role, so after it is deployed the steps below work with `BackupRoleArn`.
+Last drill: 2026-12-12 (H-13), on dev, from the CLI: restored the **oldest** kept recovery point (the 2026-11-29 daily one, 13 days old and due to expire the next day) into a new cluster. The restore job took about 2 minutes. Row check: the restored cluster had 17 tables, 1 household and its last migration was `0009_card_statement_due_date.sql` (applied 2026-11-27), against 24 tables, 2 households and `0021` on the live cluster that day, which is what a Nov 29 copy should show. The restore first **failed** with the stack's backup role (`not authorized to perform: dsql:StartRestoreJob`): it only had the backup policy. It succeeded with the console's `service-role/AWSBackupDefaultServiceRole`, which is also what the 2026-11-22 drill had used. H-13 adds the AWS-managed restore policy to the stack's role; that it then restores with `BackupRoleArn` is still to be confirmed with a restore on dev after the deploy (update this line when done).
 
 Earlier drill: 2026-11-22, on dev, from the console, with `AWSBackupDefaultServiceRole` (job Completed); no row check.
 
@@ -8,7 +8,8 @@ Earlier drill: 2026-11-22, on dev, from the console, with `AWSBackupDefaultServi
 
 - AWS Backup takes a recovery point of each stage's DSQL cluster **daily at 05:00 UTC** and keeps it
   **14 days**. Prod also gets an on-demand recovery point before every migration
-  (`scripts/backup-now.sh prod`). ADR 0014.
+  (`scripts/backup-now.sh prod`), which has **no** lifecycle: those are kept until deleted by hand
+  (H-13). ADR 0014.
 - Recovery points live in the stage's **backup vault**. The names are the `BackupVaultName` output
   of `DataStack-<stage>`.
 - A backup is never restored over the live cluster. You restore into a **new** cluster, check it,
