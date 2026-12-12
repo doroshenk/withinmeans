@@ -31,20 +31,26 @@ describe('H-12: dependency advisories', () => {
   });
 
   it('every override in pnpm-workspace.yaml names the advisory it fixes, in a comment above it', () => {
-    const lines = read('pnpm-workspace.yaml').split('\n');
-    const start = lines.findIndex((l) => /^overrides:\s*$/.test(l));
-    if (start < 0) return;
-    let comment = '';
-    for (const line of lines.slice(start + 1)) {
-      if (/^\S/.test(line)) break;
-      if (/^\s+#/.test(line)) comment += line;
-      else if (line.trim() !== '') {
-        expect(
-          comment,
-          `override "${line.trim()}" needs a comment naming its GHSA advisory`,
-        ).toMatch(/GHSA-\w{4}-\w{4}-\w{4}/);
-        comment = '';
-      }
+    const text = read('pnpm-workspace.yaml');
+    const keys = Object.keys(
+      (parse(text) as { overrides?: Record<string, string> }).overrides ?? {},
+    );
+    const lines = text.split('\n');
+    for (const key of keys) {
+      const at = lines.findIndex((l) => l.trim().startsWith(`${key}:`));
+      expect(at, `override "${key}" must be on its own line`).toBeGreaterThan(-1);
+      const comment: string[] = [];
+      for (let i = at - 1; i >= 0 && /^\s+#/.test(lines[i] ?? ''); i--)
+        comment.push(lines[i] ?? '');
+      expect(
+        comment.join('\n'),
+        `override "${key}" needs a comment naming its GHSA advisory`,
+      ).toMatch(/GHSA-\w{4}-\w{4}-\w{4}/);
     }
+  });
+
+  it('overrides live only in pnpm-workspace.yaml (where they must name their advisory)', () => {
+    const manifest = JSON.parse(read('package.json')) as { pnpm?: { overrides?: unknown } };
+    expect(manifest.pnpm?.overrides).toBeUndefined();
   });
 });
