@@ -14,6 +14,14 @@
   whoever controls the action's repo; a SHA can't. The deploy workflows hold AWS credentials, so this
   matters most there. Dependabot (H-03) proposes new SHAs and updates the comment; review those PRs
   like code. A tooling test (`tooling/ci/pinned-actions.test.ts`) fails on any unpinned `uses:`.
+- **Dependency advisories** (H-12): CI's `checks` job runs `pnpm audit --prod --audit-level high`
+  and fails on a high or critical advisory in anything that ships. Dev tools aren't in that gate:
+  Dependabot alerts (H-03) raise those. Clear one by updating the tool, or, if its own version range
+  doesn't allow the fix yet, with an override in `pnpm-workspace.yaml` that names the GHSA advisory in
+  a comment (a tooling test enforces the comment). Remove an override once the tool's next release
+  takes the fixed version (`pnpm why <package>`). At H-12 all of `pnpm audit` was clean. If the audit
+  step fails on a PR that didn't touch dependencies, a new advisory was published: fix it on its own
+  branch with an update or an override.
 - Each stage has its own deploy role (H-06, see `docs/runbooks/aws-account.md`): the dev role is trusted
   only from `main` and reaches only dev's database; the prod role is trusted only from `v*` tags and is the
   only one that reaches prod's database and backups. Both still assume the shared CDK bootstrap roles, so a
