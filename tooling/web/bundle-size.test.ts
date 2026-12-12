@@ -52,6 +52,9 @@ describe('H-15: first-load size', () => {
     const preloaded = [...html.matchAll(/<link rel="modulepreload"[^>]*href="\/([^"]+\.js)"/g)].map(
       (m) => m[1] ?? '',
     );
+    // Every script index.html names must be counted, whatever the attribute order a future Vite uses.
+    const named = new Set([...html.matchAll(/["/](assets\/[^"]+\.js)"/g)].map((m) => m[1]));
+    expect(new Set([entry, ...preloaded])).toEqual(named);
     const sizes = [entry ?? '', ...preloaded].map(
       (file) => [file, gzipSync(readFileSync(join(outDir, file))).length] as const,
     );
