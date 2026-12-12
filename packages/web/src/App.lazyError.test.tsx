@@ -81,4 +81,19 @@ describe('H-15: a page whose code fails to load', () => {
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
     expect(within(nav()).getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
   });
+
+  it('H-15: another page still opens after one failed to load', async () => {
+    const user = start();
+    await screen.findByRole('heading', { name: 'Hello Sam' });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await user.click(within(nav()).getByRole('link', { name: 'Accounts' }));
+    await screen.findByRole('alert');
+
+    await user.click(within(nav()).getByRole('link', { name: 'Recurring bills' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Recurring bills' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });
