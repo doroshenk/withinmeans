@@ -19,9 +19,9 @@
     "conformance": "vitest run --maxWorkers=4 --exclude=\"src/testing/**\" && vitest run --no-file-parallelism src/testing"
   },
   "dependencies": {
-    "@aws-sdk/client-cloudformation": "^3.1175.0",
-    "@aws-sdk/credential-providers": "^3.1175.0",
-    "@aws-sdk/dsql-signer": "^3.1175.0",
+    "@aws-sdk/client-cloudformation": "^3.1189.0",
+    "@aws-sdk/credential-providers": "^3.1189.0",
+    "@aws-sdk/dsql-signer": "^3.1189.0",
     "@aws/aurora-dsql-node-postgres-connector": "^0.1.9",
     "@withinmeans/domain": "workspace:*",
     "kysely": "^0.29.9",
@@ -31,6 +31,6 @@
     "@testcontainers/postgresql": "^12.2.2",
     "@types/pg": "^8.23.1",
     "testcontainers": "^12.2.2",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   }
 }

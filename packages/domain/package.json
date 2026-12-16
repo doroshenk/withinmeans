@@ -11,7 +11,7 @@
     "mutation": "stryker run"
   },
   "dependencies": {
-    "temporal-polyfill": "^1.0.8",
+    "temporal-polyfill": "^1.0.9",
     "zod": "^4.6.7"
   },
   "devDependencies": {
