@@ -12,10 +12,10 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@fontsource/dm-sans": "^5.3.0",
-    "@fontsource/fraunces": "^5.3.0",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/fraunces": "^5.3.2",
     "@react-pdf/renderer": "^4.9.2",
-    "@trpc/client": "^11.29.7",
+    "@trpc/client": "^11.36.14",
     "@withinmeans/api": "workspace:*",
     "@withinmeans/domain": "workspace:*",
     "amazon-cognito-identity-js": "^6.3.22",
@@ -27,13 +27,13 @@
   "devDependencies": {
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
-    "@trpc/server": "^11.29.7",
-    "@types/react": "^19.3.0",
+    "@testing-library/user-event": "^14.6.15",
+    "@trpc/server": "^11.36.14",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "jsdom": "^31.0.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.2.0",
     "pdfjs-dist": "^6.5.438",
-    "vite": "^8.3.8"
+    "vite": "^8.4.2"
   }
 }
