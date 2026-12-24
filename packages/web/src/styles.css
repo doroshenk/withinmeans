@@ -195,6 +195,7 @@ h2,
 
 /* A login with no household (P2-15). */
 .no-household {
+  max-width: 640px;
   display: grid;
   gap: 16px;
   justify-items: start;
