@@ -25,6 +25,7 @@ aws() {
   case "$1 $2" in
     "cloudformation describe-stacks") echo "$STUB_OUTPUT" ;;
     "backup start-backup-job")
+      printf '%s\\n' "$*" >>"$STUB_LOG.start"
       [ -z "\${STUB_START_FAILS:-}" ] || return 254
       local starts=0 line
       while read -r line; do
@@ -84,6 +85,7 @@ function backup(stub: Stub = {}) {
   const log = join(dir, 'calls.log');
   const env = join(dir, 'stub.sh');
   writeFileSync(log, '');
+  writeFileSync(`${log}.start`, '');
   writeFileSync(env, STUB);
   const run = spawnSync(findBash(), ['scripts/backup-now.sh', 'prod'], {
     cwd: root,
@@ -118,6 +120,8 @@ function backup(stub: Stub = {}) {
     sleeps: calls.filter((c) => c.startsWith('sleep ')),
     polls: calls.filter((c) => c === 'backup describe-backup-job').length,
     started: calls.includes('backup start-backup-job'),
+    /** The full arguments of each start-backup-job call. */
+    startArgs: readFileSync(`${log}.start`, 'utf8').split('\n').filter(Boolean),
   };
 }
 
@@ -254,5 +258,22 @@ describe('P2-16: a backup of an idle cluster is tried again', () => {
     expect(run.status).not.toBe(0);
     expect(run.starts).toBe(1);
     expect(run.stderr).toContain('AccessDeniedException');
+  });
+});
+
+describe('H-13: pre-release backups expire like the daily ones', () => {
+  it('H-13: the on-demand backup is kept 14 days, the same as the daily backups', () => {
+    const run = backup();
+
+    expect(run.status).toBe(0);
+    expect(run.startArgs).toHaveLength(1);
+    expect(run.startArgs[0]).toMatch(/--lifecycle DeleteAfterDays=14(\s|$)/);
+  });
+
+  it('H-13: a retried job is kept 14 days too', () => {
+    const run = backup({ states: 'FAILED COMPLETED', message: IDLE });
+
+    expect(run.startArgs).toHaveLength(2);
+    for (const args of run.startArgs) expect(args).toMatch(/--lifecycle DeleteAfterDays=14(\s|$)/);
   });
 });

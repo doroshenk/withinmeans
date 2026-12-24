@@ -8,8 +8,7 @@ Earlier drill: 2026-11-22, on dev, from the console, with `AWSBackupDefaultServi
 
 - AWS Backup takes a recovery point of each stage's DSQL cluster **daily at 05:00 UTC** and keeps it
   **14 days**. Prod also gets an on-demand recovery point before every migration
-  (`scripts/backup-now.sh prod`), which has **no** lifecycle: those are kept until deleted by hand
-  (H-13). ADR 0014.
+  (`scripts/backup-now.sh prod`), also kept **14 days** (H-13). ADR 0014.
 - Recovery points live in the stage's **backup vault**. The names are the `BackupVaultName` output
   of `DataStack-<stage>`.
 - A backup is never restored over the live cluster. You restore into a **new** cluster, check it,

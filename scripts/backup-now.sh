@@ -27,6 +27,8 @@ need() {
 vault="$(need BackupVaultName)"
 cluster_arn="$(need ClusterArn)"
 role_arn="$(need BackupRoleArn)"
+# AWS Backup deletes the recovery point after 14 days, the same as the daily ones (ADR 0014).
+keep_days=14
 
 # AWS Backup refuses to back up an Aurora DSQL cluster that has had no connection for a while
 # (state Idle or Inactive). The deploy connects first (pnpm wake), and if the cluster is still waking
@@ -81,7 +83,8 @@ trap 'rm -f "$errors"' EXIT
 attempt=1
 while true; do
   if job="$(aws backup start-backup-job --region "$region" --backup-vault-name "$vault" \
-    --resource-arn "$cluster_arn" --iam-role-arn "$role_arn" --query BackupJobId --output text \
+    --resource-arn "$cluster_arn" --iam-role-arn "$role_arn" \
+    --lifecycle "DeleteAfterDays=$keep_days" --query BackupJobId --output text \
     2>"$errors")"; then
     echo "Started backup job $job"
     status=0
