@@ -40,6 +40,8 @@ const signedOut = params.has('signedout');
 const filled = !params.has('empty');
 /** `?unconfirmed`: signed in, with the email not yet confirmed (H-01). */
 const unconfirmed = params.has('unconfirmed');
+/** `?nohousehold`: a login that is in no household (P2-15). */
+const noHousehold = params.has('nohousehold');
 
 const unused = () => Promise.reject(new Error('not used in this harness'));
 const auth: AuthClient = {
@@ -66,7 +68,7 @@ const client = {
     query: () =>
       Promise.resolve({
         user: { name: 'Sam', email: 'sam@example.com' },
-        household: { name: 'The Examples', role: 'owner' as const },
+        household: noHousehold ? null : { name: 'The Examples', role: 'owner' as const },
       }),
   },
   exportData: { query: unused },
