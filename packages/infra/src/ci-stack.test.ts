@@ -53,7 +53,6 @@ const subOf = (template: Template, name: string): string[] => {
   return [cond?.StringLike?.[`${GITHUB}:sub`] ?? []].flat().sort();
 };
 
-const LEGACY = 'withinmeans-github-deploy';
 const DEV = 'withinmeans-github-deploy-dev';
 const PROD = 'withinmeans-github-deploy-prod';
 
@@ -78,15 +77,15 @@ describe('P0-05: CiStack GitHub OIDC provider', () => {
     });
   });
 
-  it('H-06: holds the dev and prod deploy roles, and the old shared one until H-06b removes it', () => {
+  it('H-06b: holds only the dev and prod deploy roles (the old shared one is gone)', () => {
     const names = Object.values(synth().findResources('AWS::IAM::Role'))
       .map((r) => (r as { Properties: RoleProps }).Properties.RoleName)
       .sort();
-    expect(names).toEqual([LEGACY, DEV, PROD]);
+    expect(names).toEqual([DEV, PROD]);
   });
 
   it('H-06: each role has its own one policy, and there are no others', () => {
-    synth().resourceCountIs('AWS::IAM::Policy', 3);
+    synth().resourceCountIs('AWS::IAM::Policy', 2);
   });
 
   it('P0-05: no policy or trust condition uses a bare wildcard', () => {
@@ -98,7 +97,7 @@ describe('P0-05: CiStack GitHub OIDC provider', () => {
   });
 });
 
-describe.each([LEGACY, DEV, PROD])('P0-05: GitHub deploy role %s', (name) => {
+describe.each([DEV, PROD])('P0-05: GitHub deploy role %s', (name) => {
   it('P0-05: the role trusts only the GitHub OIDC provider via AssumeRoleWithWebIdentity', () => {
     const { Statement } = roleNamed(synth(), name).props.AssumeRolePolicyDocument;
     expect(Statement).toHaveLength(1);
@@ -157,21 +156,20 @@ describe('H-06: one deploy role per stage', () => {
     expect(subOf(synth(), PROD)).toEqual([`${SUBJECT}:ref:refs/tags/v*`]);
   });
 
-  it('P0-05: the old shared role still trusts main and v* tags until H-06b removes it', () => {
-    expect(subOf(synth(), LEGACY)).toEqual([
-      `${SUBJECT}:ref:refs/heads/main`,
-      `${SUBJECT}:ref:refs/tags/v*`,
-    ]);
-  });
-
   it('H-06: exports each role ARN as a stack output (the repository variables hold them)', () => {
     const template = synth();
-    template.hasOutput('DeployRoleArn', { Value: Match.anyValue() });
     template.hasOutput('DevDeployRoleArn', {
       Value: { 'Fn::GetAtt': [roleNamed(template, DEV).id, 'Arn'] },
     });
     template.hasOutput('ProdDeployRoleArn', {
       Value: { 'Fn::GetAtt': [roleNamed(template, PROD).id, 'Arn'] },
     });
+  });
+
+  it('H-06b: outputs no DeployRoleArn, so nothing points at the old shared role', () => {
+    expect(Object.keys(synth().toJSON().Outputs ?? {}).sort()).toEqual([
+      'DevDeployRoleArn',
+      'ProdDeployRoleArn',
+    ]);
   });
 });
