@@ -100,8 +100,8 @@ the migrations recorded as finished and runs the failed file again from its firs
    it before changing any file.
 4. Data damaged: restore into a new cluster, following [restore.md](restore.md). Use the
    recovery point taken by the **first run of the release** (its job ID is in that attempt's backup
-   log): a re-run takes another backup, of the database as the failure left it. Never restore over
-   the live cluster.
+   log): a re-run takes another backup, of the database as the failure left it. That recovery point
+   is kept **14 days** (ADR 0014); after that, use a daily one. Never restore over the live cluster.
 
 ## Migration rules from v0.2.0
 
