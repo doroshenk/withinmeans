@@ -77,7 +77,13 @@ export const novemberIncome: IncomeData = {
     incomeType,
     split: balanced[incomeType],
   })),
-  carryIn: { savings: 0, checking: 1_240, reinvest_weekly: 1_875, reinvest_monthly: 4_120 },
+  carryIn: {
+    savings: 0,
+    checking: 1_240,
+    reinvest_weekly: 1_875,
+    reinvest_monthly: 4_120,
+    reinvest_quarterly: 0,
+  },
   moves: [
     ...checked(1, [34_256, 23_904, 21_551, 34_213]),
     ...checked(2, [17_200, 11_901, 19_009, 8_805]),

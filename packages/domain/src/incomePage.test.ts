@@ -32,7 +32,8 @@ const amounts = (
   checking: number,
   reinvest_weekly: number,
   reinvest_monthly: number,
-): BucketAmounts => ({ savings, checking, reinvest_weekly, reinvest_monthly });
+  reinvest_quarterly = 0,
+): BucketAmounts => ({ savings, checking, reinvest_weekly, reinvest_monthly, reinvest_quarterly });
 
 const balanced = (SPLIT_PRESETS[0] as (typeof SPLIT_PRESETS)[number]).splits;
 const settings: SplitSettingItem[] = (['options', 'weekly', 'monthly'] as const).map(
@@ -177,12 +178,16 @@ describe('P3-09 week cards', () => {
     const third = moveWeekCards(november)[2];
 
     expect(BUCKETS.map((bucket) => third?.moves.buckets[bucket].availableCents)).toEqual([
-      7_176, 5_093, 1_420, 14_025,
+      7_176,
+      5_093,
+      1_420,
+      14_025,
+      0, // F-04: nothing for reinvest quarterly
     ]);
     expect(third).toMatchObject({
       range: 'Nov 15 – 21',
       incomeCents: 25_155,
-      shown: { options: 0, weekly: 1_235, monthly: 23_920 },
+      shown: { options: 0, weekly: 1_235, monthly: 23_920, quarterly: 0 },
       activity: '1 weekly/daily payment · CONY paid',
       state: 'to-do',
     });
@@ -421,7 +426,7 @@ describe('P3-09 page helpers', () => {
   });
 
   it('says what is new in a week', () => {
-    expect(newThisWeekText({ options: -100, weekly: 1_235, monthly: 23_920 })).toBe(
+    expect(newThisWeekText({ options: -100, weekly: 1_235, monthly: 23_920, quarterly: 0 })).toBe(
       'New this week: Options −$1.00 · Weekly $12.35 · Monthly $239.20',
     );
   });

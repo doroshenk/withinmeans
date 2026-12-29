@@ -95,7 +95,8 @@ const amounts = (
   checking: number,
   reinvest_weekly: number,
   reinvest_monthly: number,
-): BucketAmounts => ({ savings, checking, reinvest_weekly, reinvest_monthly });
+  reinvest_quarterly = 0,
+): BucketAmounts => ({ savings, checking, reinvest_weekly, reinvest_monthly, reinvest_quarterly });
 
 const FROM_OCTOBER = amounts(0, 1_240, 1_875, 4_120);
 

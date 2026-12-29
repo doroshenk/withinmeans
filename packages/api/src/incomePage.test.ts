@@ -140,7 +140,7 @@ describe('P3-09 income page API', () => {
       carryIn: { savings: 0, checking: 1_240, reinvest_weekly: 0, reinvest_monthly: 0 },
       moves: [{ week: 3, bucket: 'reinvest_weekly', movedCents: 1_000 }],
     });
-    expect(page.settings).toHaveLength(3);
+    expect(page.settings).toHaveLength(4); // F-04: four income types
   });
 
   it('gives another month, not started, with none of this month’s moves', async () => {

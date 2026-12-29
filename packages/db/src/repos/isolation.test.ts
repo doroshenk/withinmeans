@@ -52,8 +52,19 @@ interface Case {
   run(db: Database, ctx: HouseholdContext, t: Seeded): Promise<unknown>;
 }
 
-const evenSplit = { savings: 25, checking: 25, reinvest_weekly: 25, reinvest_monthly: 25 };
-const newSplits = { options: evenSplit, weekly: evenSplit, monthly: evenSplit };
+const evenSplit = {
+  savings: 25,
+  checking: 25,
+  reinvest_weekly: 25,
+  reinvest_monthly: 25,
+  reinvest_quarterly: 0,
+};
+const newSplits = {
+  options: evenSplit,
+  weekly: evenSplit,
+  monthly: evenSplit,
+  quarterly: evenSplit,
+};
 
 /** The fixtures give each household one split row; moving money needs all three. */
 const withSplits = (db: Database, t: Seeded) =>

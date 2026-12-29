@@ -18,6 +18,7 @@ const BUCKET_CAPTIONS: Record<Bucket, string> = {
   checking: 'Everyday checking',
   reinvest_weekly: 'Brokerage · weekly basket',
   reinvest_monthly: 'Brokerage · monthly basket',
+  reinvest_quarterly: 'Brokerage · quarterly basket',
 };
 
 /** What the four colours stand for. */

@@ -26,13 +26,16 @@ const split = (
   checking: number,
   reinvest_weekly: number,
   reinvest_monthly: number,
-): Split => ({ savings, checking, reinvest_weekly, reinvest_monthly });
+  reinvest_quarterly = 0,
+): Split => ({ savings, checking, reinvest_weekly, reinvest_monthly, reinvest_quarterly });
 
-const set = (options: Split, weekly: Split, monthly: Split): SplitSet => ({
-  options,
-  weekly,
-  monthly,
-});
+/** F-04: quarterly dividends are split as households start with them unless a test says not. */
+const set = (
+  options: Split,
+  weekly: Split,
+  monthly: Split,
+  quarterly: Split = split(0, 0, 0, 0, 100),
+): SplitSet => ({ options, weekly, monthly, quarterly });
 
 const balanced = set(split(40, 20, 20, 20), split(0, 25, 75, 0), split(30, 20, 0, 50));
 const before = set(split(40, 20, 20, 20), split(0, 30, 70, 0), split(30, 20, 0, 50));
@@ -81,14 +84,14 @@ describe('P3-05 splits by month', () => {
 });
 
 describe('P3-05 four percentages total 100', () => {
-  it('Each type’s four percentages must total 100; the remainder shows live', () => {
+  it('Each type’s five percentages must total 100; the remainder shows live', () => {
     expect(splitRemainderText(split(40, 20, 20, 20))).toBe('100% ✓');
     expect(splitRemainderText(split(40, 20, 20, 0))).toBe('20% left to assign');
     expect(splitRemainderText(split(40, 30, 20, 20))).toBe('10% over');
     expect(splitTotal(split(1, 2, 3, 4))).toBe(10);
     expect(splitError(split(40, 20, 20, 20))).toBeUndefined();
-    expect(splitError(split(40, 20, 20, 19))).toBe('The four percentages must total 100%.');
-    expect(splitError(split(40, 20, 20, 21))).toBe('The four percentages must total 100%.');
+    expect(splitError(split(40, 20, 20, 19))).toBe('The five percentages must total 100%.');
+    expect(splitError(split(40, 20, 20, 21))).toBe('The five percentages must total 100%.');
   });
 
   it.each([split(101, -1, 0, 0), split(99.5, 0.5, 0, 0), split(Number.NaN, 0, 0, 100)])(
@@ -117,8 +120,8 @@ describe('P3-05 setup presets', () => {
     expect(SPLIT_PRESETS.every((p) => p.description.length > 0)).toBe(true);
   });
 
-  it('writes a split as savings · checking · reinvest weekly · reinvest monthly', () => {
-    expect(splitNumbersText(split(40, 20, 15, 25))).toBe('40 · 20 · 15 · 25');
+  it('writes a split as savings · checking · reinvest weekly, monthly and quarterly', () => {
+    expect(splitNumbersText(split(40, 20, 15, 25))).toBe('40 · 20 · 15 · 25 · 0'); // F-04
   });
 
   it('starting splits apply from the first tracked month, or from now if that is later', () => {
@@ -135,6 +138,7 @@ describe('P3-05 a month’s income by bucket', () => {
       checking: 19_200,
       reinvest_weekly: 19_200,
       reinvest_monthly: 19_200,
+      reinvest_quarterly: 0,
     });
   });
 
@@ -145,6 +149,7 @@ describe('P3-05 a month’s income by bucket', () => {
       checking: 13_489,
       reinvest_weekly: 0,
       reinvest_monthly: 33_722,
+      reinvest_quarterly: 0,
     });
     // Three thirds of a cent round away: the first of the largest takes it.
     expect(splitAmounts(1, split(34, 33, 33, 0))).toEqual({
@@ -152,6 +157,7 @@ describe('P3-05 a month’s income by bucket', () => {
       checking: 0,
       reinvest_weekly: 0,
       reinvest_monthly: 0,
+      reinvest_quarterly: 0,
     });
   });
 
@@ -161,6 +167,7 @@ describe('P3-05 a month’s income by bucket', () => {
       checking: 0,
       reinvest_weekly: 0,
       reinvest_monthly: 0,
+      reinvest_quarterly: 0,
     });
   });
 });

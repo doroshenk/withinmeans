@@ -88,8 +88,15 @@ describe('F-04 the reinvest quarterly bucket', () => {
       })
       .execute();
 
-    const buckets = await t.db.selectFrom('money_moves').select('bucket').execute();
-    expect(buckets).toEqual([{ bucket: 'reinvest_quarterly' }]);
+    const saved = (table: 'money_moves' | 'carry_ins') =>
+      t.db
+        .selectFrom(table)
+        .select('bucket')
+        .where('household_id', '=', A.householdId)
+        .where('bucket', '=', 'reinvest_quarterly')
+        .execute();
+    expect(await saved('money_moves')).toHaveLength(1);
+    expect(await saved('carry_ins')).toHaveLength(1);
   });
 });
 
@@ -124,10 +131,10 @@ describe('F-04 splits with a fifth percentage', () => {
   it('a row saved without the fifth percentage still saves, and reads it as 0', async () => {
     await oldRow('options', [40, 20, 20, 20]);
 
-    const [row] = await splitSettings.list(t.db, A.ctx());
+    const rows = await splitSettings.list(t.db, A.ctx());
 
-    expect(row?.reinvest_quarterly_pct).toBeNull();
-    expect(splitSettingItem(row!).split.reinvest_quarterly).toBe(0);
+    expect(rows.map((row) => row.reinvest_quarterly_pct)).toEqual([null]);
+    expect(rows.map((row) => splitSettingItem(row).split.reinvest_quarterly)).toEqual([0]);
   });
 
   it('the five percentages must still total 100, in the database too', async () => {
@@ -159,6 +166,6 @@ describe('F-04 splits with a fifth percentage', () => {
 
     const tables = await householdExport.read(t.db, A.ctx());
 
-    expect(tables.split_settings[0]).toHaveProperty('reinvest_quarterly_pct');
+    expect(tables.split_settings?.[0]).toHaveProperty('reinvest_quarterly_pct');
   });
 });

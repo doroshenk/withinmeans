@@ -1040,6 +1040,13 @@ button.category-swatch {
   gap: 16px;
 }
 
+/* F-04: a household with quarterly payers has a fifth tile; narrower screens wrap as before. */
+@media (min-width: 1101px) {
+  .tiles.tiles-five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 .tile {
   padding: 18px 22px;
   border: 1px solid var(--color-border-card);
@@ -3212,6 +3219,11 @@ button.category-swatch {
   background: var(--color-monthly);
 }
 
+.bucket-reinvest_quarterly,
+.income-quarterly {
+  background: var(--color-quarterly);
+}
+
 .income-options {
   background: var(--color-options);
 }
@@ -3319,6 +3331,10 @@ button.category-swatch {
 
 .split-slider-reinvest_monthly {
   accent-color: var(--color-monthly);
+}
+
+.split-slider-reinvest_quarterly {
+  accent-color: var(--color-quarterly);
 }
 
 .split-history-scroll {
@@ -3482,6 +3498,10 @@ button.category-swatch {
 
 .dot-monthly {
   background: var(--color-monthly);
+}
+
+.dot-quarterly {
+  background: var(--color-quarterly);
 }
 
 .split-line {
@@ -4277,6 +4297,10 @@ button.category-swatch {
   background: var(--color-monthly);
 }
 
+.bar-quarterly {
+  background: var(--color-quarterly);
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -4311,6 +4335,10 @@ button.category-swatch {
 
 .key-monthly {
   background: var(--color-monthly);
+}
+
+.key-quarterly {
+  background: var(--color-quarterly);
 }
 
 .covered-head {
@@ -4410,6 +4438,10 @@ button.category-swatch {
 
 .where-reinvest_monthly span {
   background: var(--color-monthly);
+}
+
+.where-reinvest_quarterly span {
+  background: var(--color-quarterly);
 }
 
 @media (max-width: 767px) {
@@ -5178,6 +5210,10 @@ button.category-swatch {
 .review-stack .where-reinvest_monthly,
 .key.where-reinvest_monthly {
   background: var(--color-monthly);
+}
+.review-stack .where-reinvest_quarterly,
+.key.where-reinvest_quarterly {
+  background: var(--color-quarterly);
 }
 .review-boxes {
   display: grid;

@@ -34,6 +34,7 @@ const SPLIT_TITLES: Record<IncomeType, string> = {
   options: 'Options split',
   weekly: 'Weekly & daily split',
   monthly: 'Monthly split',
+  quarterly: 'Quarterly split',
 };
 
 const SHORT_BUCKETS: Record<Bucket, string> = {
@@ -41,6 +42,7 @@ const SHORT_BUCKETS: Record<Bucket, string> = {
   checking: 'Checking',
   reinvest_weekly: 'Reinvest · weekly',
   reinvest_monthly: 'Reinvest · monthly',
+  reinvest_quarterly: 'Reinvest · quarterly',
 };
 
 /** The Monday of the week the screen opens on: the page's, and never one still to come. */

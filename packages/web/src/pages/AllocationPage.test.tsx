@@ -11,7 +11,13 @@ import { splitsStub } from './splitsStub';
 const balanced = SPLIT_PRESETS[0]?.splits as SplitSet;
 const older: SplitSet = {
   ...balanced,
-  options: { savings: 50, checking: 20, reinvest_weekly: 15, reinvest_monthly: 15 },
+  options: {
+    savings: 50,
+    checking: 20,
+    reinvest_weekly: 15,
+    reinvest_monthly: 15,
+    reinvest_quarterly: 0,
+  },
 };
 
 const rows = (effectiveYm: string, splits: SplitSet): SplitSettingItem[] =>
@@ -25,7 +31,7 @@ const data: AllocationData = {
   currentYm: '2026-11',
   startYm: '2026-09',
   settings: [...rows('2026-09', older), ...rows('2026-10', balanced)],
-  income: { options: 96_000, weekly: 27_873, monthly: 67_445 },
+  income: { options: 96_000, weekly: 27_873, monthly: 67_445, quarterly: 0 },
 };
 
 function open(over: Partial<AllocationData> = {}, role: Role = 'owner') {
@@ -120,7 +126,13 @@ describe('P3-05 Allocation settings', () => {
       applyFrom: 'next',
       splits: {
         ...balanced,
-        options: { savings: 50, checking: 10, reinvest_weekly: 20, reinvest_monthly: 20 },
+        options: {
+          savings: 50,
+          checking: 10,
+          reinvest_weekly: 20,
+          reinvest_monthly: 20,
+          reinvest_quarterly: 0,
+        },
       },
     });
     expect(await screen.findByRole('status')).toHaveTextContent(

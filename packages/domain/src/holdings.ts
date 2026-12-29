@@ -4,12 +4,13 @@ import { parseDollars } from './accounts';
 import { addCents, formatMoney, permilleOf, subCents, sumCents, type Cents } from './money';
 import { TICKER_MAX_LENGTH, tooLongMessage } from './textLimits';
 
-export const HOLDING_PAY_FREQUENCIES = ['daily', 'weekly', 'monthly', 'none'] as const;
+export const HOLDING_PAY_FREQUENCIES = ['daily', 'weekly', 'monthly', 'quarterly', 'none'] as const;
 export type HoldingPayFrequency = (typeof HOLDING_PAY_FREQUENCIES)[number];
 export const HOLDING_PAY_LABELS: Record<HoldingPayFrequency, string> = {
   daily: 'Daily',
   weekly: 'Weekly',
   monthly: 'Monthly',
+  quarterly: 'Quarterly',
   none: 'None',
 };
 
@@ -125,7 +126,13 @@ export function shareValueCents(micro: number, price: Cents): Cents {
   return Number((BigInt(micro) * BigInt(price) + half) / BigInt(MICRO));
 }
 
-const PAY_ORDER: Record<HoldingPayFrequency, number> = { daily: 0, weekly: 1, monthly: 2, none: 3 };
+const PAY_ORDER: Record<HoldingPayFrequency, number> = {
+  daily: 0,
+  weekly: 1,
+  monthly: 2,
+  quarterly: 3,
+  none: 4,
+};
 
 /** Spec §5.8: brokerage value = Σ shares × price + brokerage cash, listed as the design does. */
 export function brokerageSummary(

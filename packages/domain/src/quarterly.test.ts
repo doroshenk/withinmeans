@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { dividendIncomeType } from './dividends';
 import { HOLDING_PAY_FREQUENCIES } from './holdings';
+import { newThisWeekText } from './incomePage';
 import { INCOME_TYPES, investmentIncome, movableIncome } from './investmentIncome';
 import { moneyMoves, newMoney } from './moneyMoves';
 import { reinvestSuggestion, REINVEST_BUCKETS, type ReinvestHolding } from './reinvest';
@@ -182,6 +183,19 @@ describe('F-04 splits (spec §5.2)', () => {
 
     expect(parsed.splits.options.reinvest_quarterly).toBe(0);
     expect(parsed.splits.quarterly).toBeUndefined();
+  });
+});
+
+describe('F-04 a week’s new income in words', () => {
+  it('names quarterly dividends only in a week they came in', () => {
+    const shown = { options: 0, weekly: 1_000, monthly: 0, quarterly: 0 };
+
+    expect(newThisWeekText(shown)).toBe(
+      'New this week: Options $0.00 · Weekly $10.00 · Monthly $0.00',
+    );
+    expect(newThisWeekText({ ...shown, quarterly: 4_850 })).toBe(
+      'New this week: Options $0.00 · Weekly $10.00 · Monthly $0.00 · Quarterly $48.50',
+    );
   });
 });
 

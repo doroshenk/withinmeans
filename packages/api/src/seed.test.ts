@@ -95,13 +95,19 @@ describe('P3-12 seeded data reproduces T4–T10 through the real API (spec §10)
     const data = await incomePage();
     const { income, moves } = incomeMonth(data);
 
-    expect(income.totals).toEqual({ options: 96_000, weekly: 27_873, monthly: 67_445 });
+    expect(income.totals).toEqual({
+      options: 96_000,
+      weekly: 27_873,
+      monthly: 67_445,
+      quarterly: 0,
+    }); // F-04
     expect(income.totalCents).toBe(191_318);
     expect(data.carryIn).toEqual({
       savings: 0,
       checking: 1_240,
       reinvest_weekly: 1_875,
       reinvest_monthly: 4_120,
+      reinvest_quarterly: 0, // F-04
     });
     expect(moves?.carryInCents).toBe(7_235);
   });

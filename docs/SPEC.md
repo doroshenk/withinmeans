@@ -45,10 +45,10 @@ A household is one person or two partners. Partners share all data but each has 
 | **Money out** | Recurring bills (at estimate until the actual is entered) + one-time bills + planned credit card payments. |
 | **Kept** | Money in − money out, for a month or a year. |
 | **Spent %** | Money out ÷ money in × 100, rounded. |
-| **Investment income** | Options premiums (net of buy-back costs) + weekly/daily dividends + monthly dividends. Always shown in full, separate from money in. |
-| **Income type** | One of three: `options`, `weekly` (includes daily payers such as STRC), `monthly`. |
-| **Bucket** | One of four destinations for investment income: `savings` (long-term savings), `checking`, `reinvest_weekly`, `reinvest_monthly`. |
-| **Splits** | For each income type, the percentage that goes to each bucket. Each type's four percentages sum to 100. |
+| **Investment income** | Options premiums (net of buy-back costs) + weekly/daily dividends + monthly dividends + quarterly dividends. Always shown in full, separate from money in. |
+| **Income type** | One of four: `options`, `weekly` (includes daily payers such as STRC), `monthly`, `quarterly` (F-04). |
+| **Bucket** | One of five destinations for investment income: `savings` (long-term savings), `checking`, `reinvest_weekly`, `reinvest_monthly`, `reinvest_quarterly` (F-04). |
+| **Splits** | For each income type, the percentage that goes to each bucket. Each type's five percentages sum to 100. |
 | **Money moves** | The weekly checklist of transfers, one per bucket per week. |
 | **Carry-over** | Any bucket amount not moved. It carries to the next week, and from the last week of a month into the next month. |
 | **Bills covered** | How many recurring bills the money actually moved to checking would pay, applied smallest bill first. |
@@ -130,13 +130,13 @@ A signed-in login that is in no household (for example one made outside sign-up)
 - One-tap suggestions: Mortgage, Rent, Electric, Water & sewer, Internet, Phone, Car insurance, Streaming, HOA dues, Gym. A suggestion is crossed out once it's used.
 - The category list comes from step 4.
 
-**Step 8 presets** (each row is savings / checking / reinvest weekly / reinvest monthly, in %):
+**Step 8 presets** (each row is savings / checking / reinvest weekly / reinvest monthly / reinvest quarterly, in %):
 
-| Preset | Options | Weekly | Monthly |
-|---|---|---|---|
-| Balanced | 40/20/20/20 | 0/25/75/0 | 30/20/0/50 |
-| Build savings | 60/20/10/10 | 30/30/40/0 | 50/20/0/30 |
-| Reinvest more | 20/10/35/35 | 0/10/90/0 | 10/10/0/80 |
+| Preset | Options | Weekly | Monthly | Quarterly |
+|---|---|---|---|---|
+| Balanced | 40/20/20/20/0 | 0/25/75/0/0 | 30/20/0/50/0 | 0/0/0/0/100 |
+| Build savings | 60/20/10/10/0 | 30/30/40/0/0 | 50/20/0/30/0 | 0/0/0/0/100 |
+| Reinvest more | 20/10/35/35/0 | 0/10/90/0/0 | 10/10/0/80/0 | 0/0/0/0/100 |
 
 ---
 
@@ -172,18 +172,19 @@ PaySchedule      id, name, frequency(weekly|biweekly|semimonthly|monthly), ancho
 Paycheck         id, schedule_id, expected_date, expected_cents, received_date?, received_cents?, received_at?   -- generated per month
 OtherIncome      id, date, source, type(side_work|sale|refund|gift|bonus|other), amount_cents, account_id, note?   -- one-time income
 
-Holding          id, ticker(upper, 1-6 letters), pay_frequency(daily|weekly|monthly|none), shares(decimal 6dp), price_cents, price_updated_on(date)
+Holding          id, ticker(upper, 1-6 letters), pay_frequency(daily|weekly|monthly|quarterly|none), shares(decimal 6dp), price_cents, price_updated_on(date)
                  -- shares are stored as whole millionths of a share; price_updated_on is the date the price was typed in (empty: never)
 ShareTrade       id, date, ticker, side(buy|sell), shares, price_cents, total_cents   -- changes Holding.shares and brokerage cash
 
 OptionTrade      id, ticker, kind(put|call), strike_cents, expiration, contracts, open_date, premium_cents,
                  status(open|expired|closed|rolled|assigned), close_date?, close_cost_cents?, rolled_from_id?
                  -- premium_cents and close_cost_cents are totals for all contracts; close_date is empty only while open
-DividendPayment  id, date, ticker, amount_cents, income_type(weekly|monthly)   -- daily payers are income_type=weekly
+DividendPayment  id, date, ticker, amount_cents, income_type(weekly|monthly|quarterly)   -- daily payers are income_type=weekly
                  -- income_type is taken from the holding's pay frequency when the payment is logged, and kept
 
-SplitSetting     id, effective_ym, income_type(options|weekly|monthly),
-                 savings_pct, checking_pct, reinvest_weekly_pct, reinvest_monthly_pct   -- sum = 100
+SplitSetting     id, effective_ym, income_type(options|weekly|monthly|quarterly),
+                 savings_pct, checking_pct, reinvest_weekly_pct, reinvest_monthly_pct,
+                 reinvest_quarterly_pct?   -- sum = 100; NULL (rows saved before F-04) reads as 0
 MoneyMove        id, ym, week(1..5), bucket, moved_cents, done_at?, note
 CarryIn          household_id, ym, bucket, amount_cents    -- written when a month starts (from the prior month's last week's carry-out)
 ```
@@ -215,6 +216,7 @@ Months before December 2026 keep calendar dates: week 1 = days 1–7, 2 = 8–14
 ### 5.2 Splits by month
 
 - `splitsFor(ym, income_type)` returns the SplitSetting with the latest `effective_ym ≤ ym`.
+- **Quarterly dividends (F-04)** have a starting split, 0/0/0/0/100 (all to reinvest quarterly), used for any month with no quarterly split saved: no row is written for it. Splits saved before F-04 read 0% for reinvest quarterly.
 - Saving new splits asks "Apply from" (this month or next month) and creates a new SplitSetting row. Earlier months keep their own splits.
 - There is one row per month and income type. Saving replaces anything saved for the chosen month or a later one. A closed month can't be changed (§5.11).
 - The household's first splits (setup step 8) apply from the first tracked month, or from this month if that is earlier. Setup never overwrites splits that exist.
@@ -231,9 +233,9 @@ Months before December 2026 keep calendar dates: week 1 = days 1–7, 2 = 8–14
   - `rolled`: close the old trade at a cost and open a new trade linked by `rolled_from_id`, both on one date. The new trade's premium counts in its own open week.
   - `assigned`: record the date. **Do not change holdings.** Show a link to Accounts to record the share trade.
 - **Deleting a trade:** removing the new trade of a roll reopens the old one; a rolled trade can't be removed while its new trade exists. Closed months apply (§5.11).
-- **Weekly/daily and monthly dividends:** the sum of DividendPayments in the week. A holding's pay frequency decides whether its payments count as `weekly` or `monthly`. A payment needs a holding that pays, and can't be dated after today.
+- **Weekly/daily, monthly and quarterly dividends:** the sum of DividendPayments in the week. A holding's pay frequency decides whether its payments count as `weekly`, `monthly` or `quarterly`. A payment needs a holding that pays, and can't be dated after today.
 - **A month's investment income** = the sum of its weeks, as shown: a negative options week lowers the month.
-- **A week where buy-backs exceed premiums:** the options value is shown negative, and options give $0 to that week's new moves. The shortfall comes out of the same week's dividends, `weekly` and `monthly` each giving up its share in proportion (to the cent, weekly rounded halves up, monthly the rest). A shortfall the dividends can't cover is dropped: new moves are $0, carry-over is untouched and later weeks aren't reduced.
+- **A week where buy-backs exceed premiums:** the options value is shown negative, and options give $0 to that week's new moves. The shortfall comes out of the same week's dividends, `weekly`, `monthly` and `quarterly` each giving up its share in proportion (to the cent: weekly and quarterly rounded halves up, monthly the rest, and quarterly never more than weekly leaves, so a week without quarterly dividends is as before F-04). A shortfall the dividends can't cover is dropped: new moves are $0, carry-over is untouched and later weeks aren't reduced.
 
 ### 5.4 Money moves (weekly, per bucket)
 
@@ -247,7 +249,7 @@ carryIn[1][b] = CarryIn(ym, b)            (from last month's last week's carryOu
 carryIn[w+1][b] = carryOut[w][b]
 ```
 
-- Round each bucket's `new` amount to cents, once, over all income types (halves up). If rounding leaves a cent over or short, the bucket with the largest share of that week's new money takes the difference (the first of savings, checking, reinvest weekly, reinvest monthly when level). No bucket's new amount goes below $0: what the largest can't give back, the next largest does.
+- Round each bucket's `new` amount to cents, once, over all income types (halves up). If rounding leaves a cent over or short, the bucket with the largest share of that week's new money takes the difference (the first of savings, checking, reinvest weekly, reinvest monthly, reinvest quarterly when level). No bucket's new amount goes below $0: what the largest can't give back, the next largest does.
 - **Checking off a move** records `moved = available` by default.
 - **"Moved a different amount"** lets the user enter less than available, and the rest carries over. Moving more than available is rejected.
 - **"Carry over"** (F-03) checks the move off at $0.00, so everything available carries over: into the next week, or from the month's last week into the next month. Entering $0.00 as the amount moved does the same. It is offered on a move that isn't done and has money available.
@@ -257,14 +259,15 @@ carryIn[w+1][b] = carryOut[w][b]
 - **"Use"** on a reinvest suggestion checks the move off for the suggestion's total (§5.5), worked out at the current prices when it is saved.
 - The **week card** shows carry-in, + new, = available, moved and carries over, plus a total row.
 - The month header shows "Carried in from {prev}" and "Carries into {next}".
-- The **sidebar card** "This week's money moves" shows the current week: "{done} of 4 done · ${left to move} ready to move", where left to move is the week's total available less what has been moved (never below $0).
+- The **sidebar card** "This week's money moves" shows the current week: "{done} of 5 done · ${left to move} ready to move", where left to move is the week's total available less what has been moved (never below $0).
 
 ### 5.5 Reinvest buy suggestions
 
-The two reinvest buckets get a suggestion of what to buy with that bucket's available cash:
+The reinvest buckets get a suggestion of what to buy with that bucket's available cash:
 
 - `reinvest_weekly` draws from holdings that pay daily or weekly.
 - `reinvest_monthly` draws from holdings that pay monthly.
+- `reinvest_quarterly` draws from holdings that pay quarterly (F-04).
 
 Only holdings with a price above zero count. Goal: **buy as many different tickers as possible first, then as many shares as possible.**
 
@@ -513,13 +516,15 @@ Desktop-first, with a left sidebar. The nav links, in this order, are Dashboard,
 
 ### 6.6 Investment income — `Income.dc.html`
 
-- **Tabs:** Options (the default), Weekly & daily, Monthly.
+- **Tabs:** Options (the default), Weekly & daily, Monthly, Quarterly.
   - **Options:** a trade list with status chips. "Log a trade" form: date, ticker, put/call, strike, expiration, contracts, premium. An action panel per open trade: expired, close (cost), roll (cost + new trade), assigned.
   - **Weekly & daily:**
     - Per ticker. Daily payers (STRC) get a whole-week grid, Mon–Fri, for the selected week. Leave a day blank if nothing paid; saving replaces that week's days. The grid's week is a calendar Monday–Friday (each payment still counts in the §5.1 week of its date).
     - Also a single-payment mode: date and amount.
     - Add a new ticker with its frequency.
   - **Monthly:** payments by ticker, with a "{n} of {m} paid this month" count.
+  - **Quarterly (F-04):** payments by ticker, as Monthly but with no "paid this month" count.
+- **Summary tiles:** one per income type and the month's total. The quarterly tile shows only for a household with a quarterly payer, or quarterly income that month.
 - **Past and future months:** summary stats; future months show a preview.
 - The month's money moves and the prices panel are on Weekly allocation (§6.6a).
 
@@ -529,14 +534,14 @@ Its own screen since F-02 (owner, Dec 9, 2026); before, these were part of §6.6
 
 - **Money moves:**
   - Carry-in from the previous month.
-  - A card for each week (4 or 5), the current week open: 4 bucket rows, each with available, a suggestion, a "Use" button, a "Carry over" button (§5.4), an amount moved and a done checkbox. A total row.
+  - A card for each week (4 or 5), the current week open: 5 bucket rows, each with available, a suggestion, a "Use" button, a "Carry over" button (§5.4), an amount moved and a done checkbox. A total row.
   - Carry-out to the next month.
 - **Prices panel:** §5.5, next to the suggestions it drives.
 - A month navigator; past and future months as in §6.6.
 
 ### 6.7 Allocation settings — `Settings.dc.html`
 
-- **Split editors:** three income types, each with 4 sliders and number inputs. They must total 100%; show the remainder live.
+- **Split editors:** four income types, each with 5 sliders and number inputs. They must total 100%; show the remainder live.
 - **"Apply from"** (this month / next month) and Save.
 - **"Splits by month"** history table.
 - No reinvest-targets section (removed).
@@ -587,7 +592,7 @@ Tone rules:
 - **Phone-specific screens:**
   1. **Home:** the month verdict (in / out / kept, spent bar), the checking forecast line, and This week with inline actions.
   2. **Paychecks:** "It landed — mark received" opens a bottom sheet with a large amount field, the date (early or on time) and Mark received. Afterward it shows the new money-in total, the difference from expected, and Undo.
-  3. **Log income:** type tabs, ticker chips, a Mon–Fri grid for daily payers, a large amount field, "Same as Tue" chips and a live split preview. For options, the premium screen leads on to strike and expiration.
+  3. **Log income:** type tabs (Options, Weekly/daily, Monthly, Quarterly), ticker chips, a Mon–Fri grid for daily payers, a large amount field, "Same as Tue" chips and a live split preview. For options, the premium screen leads on to strike and expiration.
   4. **Money moves:** the amount left to move with a progress bar, then 4 checkable moves with suggestions and "Moved a different amount".
 - **Every other page** stacks into a single column: tables become cards and charts scroll sideways.
 - **Forms** open as bottom sheets with numeric keyboards (`inputmode="decimal"`).
@@ -615,6 +620,7 @@ Tone rules:
 | options | `#6B57C9` | |
 | weekly/daily | `#A87A00` | also reinvest weekly |
 | monthly | `#C2417F` | also reinvest monthly |
+| quarterly | `#9C5B3B` | also reinvest quarterly (F-04; category color 7) |
 | savings bucket | `#0F6E74` | |
 | checking bucket | `#8A7D70` | |
 | warning bg / text | `#FFF8EC`, `#FBEFD6` / `#7A4F00` | Tight, missing info |
@@ -755,7 +761,7 @@ Seed a household named "Our household" with John (owner) and a partner (full acc
 | CONY | monthly | $7.80 |
 | JEPQ | monthly | $57.40 |
 
-**November investment income:** options $960.00, weekly/daily $278.73, monthly $674.45, for a total of $1,913.18.
+**November investment income:** options $960.00, weekly/daily $278.73, monthly $674.45, for a total of $1,913.18. (The test data has no quarterly payers: quarterly income and reinvest quarterly are $0 throughout.)
 
 **Carry-in from October:** savings $0, checking $12.40, reinvest weekly $18.75, reinvest monthly $41.20 (total $72.35).
 

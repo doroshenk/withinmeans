@@ -23,9 +23,10 @@ import { PHONE_QUERY, useMediaQuery } from '../../shell/useMediaQuery';
 const TITLE: Record<DividendIncomeType, string> = {
   weekly: 'Weekly & daily dividends',
   monthly: 'Monthly dividends',
+  quarterly: 'Quarterly dividends',
 };
 
-/** Spec §6.6, the two dividend tabs. */
+/** Spec §6.6, the dividend tabs: weekly & daily, monthly and quarterly. */
 export function DividendTab({
   type,
   data,

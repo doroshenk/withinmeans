@@ -1,4 +1,4 @@
-import { formatMoney, movesCard, type IncomeData } from '@withinmeans/domain';
+import { BUCKETS, formatMoney, movesCard, type IncomeData } from '@withinmeans/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GENERIC_ERROR } from '../auth/errors';
 import { useCan } from '../permissions';
@@ -167,7 +167,7 @@ export function WeeklyAllocationPage({
           >
             <span>
               <strong>This week’s money moves</strong>
-              <small>{`${formatMoney(week.readyCents)} left · ${week.doneCount} of 4 done`}</small>
+              <small>{`${formatMoney(week.readyCents)} left · ${week.doneCount} of ${BUCKETS.length} done`}</small>
             </span>
             <span aria-hidden="true">→</span>
           </button>

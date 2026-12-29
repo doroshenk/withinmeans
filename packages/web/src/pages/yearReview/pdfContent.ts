@@ -75,12 +75,14 @@ const TYPE_COLORS = {
   options: tokens.options,
   weekly: tokens.weeklyDaily,
   monthly: tokens.monthly,
+  quarterly: tokens.quarterly,
 };
 const BUCKET_COLORS = {
   savings: tokens.savingsBucket,
   checking: tokens.checkingBucket,
   reinvest_weekly: tokens.weeklyDaily,
   reinvest_monthly: tokens.monthly,
+  reinvest_quarterly: tokens.quarterly,
 };
 
 const percent = (pct: number | null) => (pct === null ? '–' : `${pct}%`);

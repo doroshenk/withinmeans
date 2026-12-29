@@ -11,7 +11,7 @@ export function Investment({ review }: { review: YearReview }) {
         <div>
           <h2>Investment income</h2>
           <p className="help">
-            Options, weekly &amp; daily, and monthly dividends
+            Options, and weekly &amp; daily, monthly and quarterly dividends
             {review.comparedWith !== null && ` · change vs ${review.comparedWith}`}
           </p>
         </div>

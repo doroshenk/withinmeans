@@ -333,10 +333,12 @@ describe('P3-12 the dev seed, part 2: investments (spec §10)', () => {
     expect(carried.map((c) => [c.bucket, Number(c.amount_cents)])).toEqual([
       ['checking', 1_240],
       ['reinvest_monthly', 4_120],
+      ['reinvest_quarterly', 0], // F-04: the fifth bucket, with nothing in it
       ['reinvest_weekly', 1_875],
       ['savings', 0],
     ]);
-    expect(moves.map((m) => m.week)).toEqual([1, 1, 1, 1, 2, 2, 2, 2]);
+    // F-04: weeks 1 and 2 check off all five buckets, reinvest quarterly at $0.
+    expect(moves.map((m) => m.week)).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2]);
   });
 
   it('adds the four cards of design/Bills.png, the Gas card not yet entered', async () => {
@@ -386,7 +388,7 @@ describe('P2-11 running it again', () => {
     expect((await creditCards.list(t.db, ctx)).map((c) => c.nickname)).not.toContain('Extra');
     expect(await creditCards.list(t.db, ctx)).toHaveLength(4);
     expect(await holdings.list(t.db, ctx)).toHaveLength(8);
-    expect(await moneyMoves.list(t.db, ctx)).toHaveLength(8);
+    expect(await moneyMoves.list(t.db, ctx)).toHaveLength(10); // F-04: five buckets a week
     expect(await recurringBills.list(t.db, ctx)).toHaveLength(12);
     expect(await people()).toHaveLength(2);
     expect(moneyIn(await november())).toBe(738_943);

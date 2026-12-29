@@ -81,7 +81,8 @@ export function MoneyChart({
 }
 
 function stackTotal(month: TypeMonth): number {
-  return Math.max(0, month.income.options) + month.income.weekly + month.income.monthly;
+  const { options, weekly, monthly, quarterly } = month.income;
+  return Math.max(0, options) + weekly + monthly + quarterly;
 }
 
 /** Spec §6.1: investment income by type, stacked by month. */
@@ -91,7 +92,7 @@ export function TypeChart({ year }: { year: DashboardYear }) {
   return (
     <section className="card" aria-label="Investment income, by type">
       <h2>Investment income, by type</h2>
-      <p className="help">Options premiums, weekly dividends and monthly dividends</p>
+      <p className="help">Options premiums, and weekly, monthly and quarterly dividends</p>
       <p className="legend">
         <span className="key key-options" />
         <span>{`Options ${formatMoney(typeTotals.options, WHOLE)}`}</span>
@@ -99,12 +100,18 @@ export function TypeChart({ year }: { year: DashboardYear }) {
         <span>{`Weekly ${formatMoney(typeTotals.weekly, WHOLE)}`}</span>
         <span className="key key-monthly" />
         <span>{`Monthly ${formatMoney(typeTotals.monthly, WHOLE)}`}</span>
+        <span className="key key-quarterly" />
+        <span>{`Quarterly ${formatMoney(typeTotals.quarterly, WHOLE)}`}</span>
       </p>
       <figure className="chart chart-small" aria-hidden="true">
         <div className="chart-bars">
           {year.typeMonths.map((month) => (
             <span key={month.ym} className="chart-col chart-col-idle">
               <span className="chart-stack">
+                <span
+                  className="bar bar-quarterly"
+                  style={{ height: height(month.income.quarterly, tallest) }}
+                />
                 <span
                   className="bar bar-monthly"
                   style={{ height: height(month.income.monthly, tallest) }}

@@ -36,7 +36,7 @@ describe('P2-10 Quick Add types (spec §5.14)', () => {
       {
         id: 'dividend',
         label: 'Dividend',
-        hint: 'Daily, weekly or monthly payer',
+        hint: 'Daily, weekly, monthly or quarterly payer', // F-04
         heading: 'Add a dividend',
         help: 'One payment from a ticker you hold.',
       },

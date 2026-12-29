@@ -39,7 +39,7 @@ const paid =
 const weekly = paid('weekly');
 const monthly = paid('monthly');
 
-const NONE = { options: 0, weekly: 0, monthly: 0 };
+const NONE = { options: 0, weekly: 0, monthly: 0, quarterly: 0 };
 
 /** The design's November (spec §10): its options trades and dividend payments. */
 const trades = [
@@ -83,7 +83,12 @@ describe('P3-04 investment income by week and type', () => {
   it('November seed totals: options $960.00, weekly/daily $278.73, monthly $674.45 (total $1,913.18)', () => {
     const month = investmentIncome('2026-11', { trades, dividends });
 
-    expect(month.totals).toEqual({ options: 96_000, weekly: 27_873, monthly: 67_445 });
+    expect(month.totals).toEqual({
+      options: 96_000,
+      weekly: 27_873,
+      monthly: 67_445,
+      quarterly: 0,
+    });
     expect(month.totalCents).toBe(191_318);
   });
 
@@ -91,7 +96,7 @@ describe('P3-04 investment income by week and type', () => {
     const { weeks } = investmentIncome('2026-11', { trades, dividends });
 
     expect([1, 2, 3, 4].map((w) => weeks[w as 1].totalCents)).toEqual([109_959, 56_204, 25_155, 0]);
-    expect(weeks[3].shown).toEqual({ options: 0, weekly: 1_235, monthly: 23_920 });
+    expect(weeks[3].shown).toEqual({ options: 0, weekly: 1_235, monthly: 23_920, quarterly: 0 });
     expect(weeks[3].movable).toEqual(weeks[3].shown);
     expect(weeks[4]).toEqual({ shown: NONE, totalCents: 0, movable: NONE });
   });
@@ -102,7 +107,7 @@ describe('P3-04 investment income by week and type', () => {
       dividends: [weekly('2026-11-29', 100), weekly('2026-12-01', 7), monthly('2027-12-01', 9)],
     });
 
-    expect(month.totals).toEqual({ options: -600, weekly: 7, monthly: 0 });
+    expect(month.totals).toEqual({ options: -600, weekly: 7, monthly: 0, quarterly: 0 });
   });
 
   it('When buy-backs exceed premiums in a week, options show negative and that week’s new move amounts are $0', () => {
@@ -134,15 +139,20 @@ describe('P3-04 investment income by week and type', () => {
       dividends: [weekly('2026-11-16', 5_000), monthly('2026-11-17', 20_000)],
     });
 
-    expect(weeks[3].shown).toEqual({ options: -9_600, weekly: 5_000, monthly: 20_000 });
+    expect(weeks[3].shown).toEqual({
+      options: -9_600,
+      weekly: 5_000,
+      monthly: 20_000,
+      quarterly: 0,
+    });
     expect(weeks[3].totalCents).toBe(15_400);
-    expect(weeks[3].movable).toEqual({ options: 0, weekly: 3_080, monthly: 12_320 });
+    expect(weeks[3].movable).toEqual({ options: 0, weekly: 3_080, monthly: 12_320, quarterly: 0 });
   });
 });
 
 describe('P3-04 what a week’s moves are split from', () => {
   it('is what came in, when options did not lose', () => {
-    const shown = { options: 1, weekly: 2, monthly: 3 };
+    const shown = { options: 1, weekly: 2, monthly: 3, quarterly: 0 };
 
     expect(movableIncome(shown)).toEqual(shown);
     expect(movableIncome(NONE)).toEqual(NONE);
@@ -159,10 +169,11 @@ describe('P3-04 what a week’s moves are split from', () => {
     // Halves round up on the weekly side: 1 × 1/2.
     [-1, 1, 1, 0, 1],
   ])('options %i takes from weekly %i and monthly %i', (options, w, m, leftW, leftM) => {
-    expect(movableIncome({ options, weekly: w, monthly: m })).toEqual({
+    expect(movableIncome({ options, weekly: w, monthly: m, quarterly: 0 })).toEqual({
       options: 0,
       weekly: leftW,
       monthly: leftM,
+      quarterly: 0,
     });
   });
 
@@ -171,6 +182,6 @@ describe('P3-04 what a week’s moves are split from', () => {
     [-4_000, 1_000, 3_000],
     [-9_600, 0, 0],
   ])('a shortfall of %i at least the dividends leaves nothing to move', (options, w, m) => {
-    expect(movableIncome({ options, weekly: w, monthly: m })).toEqual(NONE);
+    expect(movableIncome({ options, weekly: w, monthly: m, quarterly: 0 })).toEqual(NONE);
   });
 });

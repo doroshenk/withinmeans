@@ -1,4 +1,10 @@
-import { formatMoney, movesCard, type IncomeData, type MovesCard } from '@withinmeans/domain';
+import {
+  BUCKETS,
+  formatMoney,
+  movesCard,
+  type IncomeData,
+  type MovesCard,
+} from '@withinmeans/domain';
 import { createContext, useContext, useEffect, useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useCan } from '../permissions';
@@ -113,7 +119,7 @@ function CardBody({
           ))}
         </span>
         <p className="moves-card-note">
-          {`${card.doneCount} of 4 done · `}
+          {`${card.doneCount} of ${BUCKETS.length} done · `}
           <strong>{formatMoney(card.readyCents)}</strong>
           {' ready to move'}
         </p>

@@ -151,12 +151,13 @@ export interface DashboardMonthView {
   plannedCheckingCents: Cents;
 }
 
-const NO_TYPES: IncomeByType = { options: 0, weekly: 0, monthly: 0 };
+const NO_TYPES: IncomeByType = { options: 0, weekly: 0, monthly: 0, quarterly: 0 };
 const NO_BUCKETS: BucketAmounts = {
   savings: 0,
   checking: 0,
   reinvest_weekly: 0,
   reinvest_monthly: 0,
+  reinvest_quarterly: 0,
 };
 
 const shortName = (ym: YearMonth): string => monthName(ym).slice(0, 3);
@@ -178,6 +179,7 @@ function bucketsOf(data: DashboardData, month: DashboardMonth, income: MonthInco
     checking: total('checking'),
     reinvest_weekly: total('reinvest_weekly'),
     reinvest_monthly: total('reinvest_monthly'),
+    reinvest_quarterly: total('reinvest_quarterly'),
   };
 }
 
@@ -207,8 +209,8 @@ function openingMonth(data: DashboardData, totals: YearTotals): YearMonth | null
 }
 
 function typeText(label: string, income: IncomeByType): string {
-  const { options, weekly, monthly } = income;
-  return `${label}: options ${formatMoney(options)}, weekly ${formatMoney(weekly)}, monthly ${formatMoney(monthly)}`;
+  const { options, weekly, monthly, quarterly } = income;
+  return `${label}: options ${formatMoney(options)}, weekly ${formatMoney(weekly)}, monthly ${formatMoney(monthly)}, quarterly ${formatMoney(quarterly)}`;
 }
 
 /** Spec §6.1: the year's tiles, chips, charts and table. */
@@ -266,6 +268,7 @@ export function dashboardYear(data: DashboardData): DashboardYear {
       options: sumCents(typeMonths.map((m) => m.income.options)),
       weekly: sumCents(typeMonths.map((m) => m.income.weekly)),
       monthly: sumCents(typeMonths.map((m) => m.income.monthly)),
+      quarterly: sumCents(typeMonths.map((m) => m.income.quarterly)),
     },
     buckets: BUCKETS.map((bucket): BucketShare => ({
       bucket,

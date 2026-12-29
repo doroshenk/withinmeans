@@ -218,9 +218,14 @@ describe('P4-02 the year (spec §6.1)', () => {
 
   it('splits investment income by type for each month and for the year', () => {
     const { typeMonths, typeTotals } = dashboardYear(data());
-    expect(at(typeMonths, 10).income).toEqual({ options: 96_000, weekly: 27_873, monthly: 67_445 });
-    expect(at(typeMonths, 0).income).toEqual({ options: 0, weekly: 0, monthly: 0 });
-    expect(typeTotals).toEqual({ options: 96_000, weekly: 27_873, monthly: 67_445 });
+    expect(at(typeMonths, 10).income).toEqual({
+      options: 96_000,
+      weekly: 27_873,
+      monthly: 67_445,
+      quarterly: 0,
+    });
+    expect(at(typeMonths, 0).income).toEqual({ options: 0, weekly: 0, monthly: 0, quarterly: 0 });
+    expect(typeTotals).toEqual({ options: 96_000, weekly: 27_873, monthly: 67_445, quarterly: 0 });
   });
 
   it('says where the year’s investment income went, by bucket, with shares that name every bucket', () => {
@@ -230,6 +235,7 @@ describe('P4-02 the year (spec §6.1)', () => {
       'checking',
       'reinvest_weekly',
       'reinvest_monthly',
+      'reinvest_quarterly', // F-04
     ]);
     expect(buckets.reduce((total, b) => total + b.cents, 0)).toBe(191_318);
     expect(buckets.find((b) => b.bucket === 'checking')?.cents).toBe(39_657);
@@ -329,7 +335,7 @@ describe('P4-02 details that are easy to get wrong', () => {
   it('writes each month of the charts out in full', () => {
     const year = dashboardYear(data());
     expect(at(year.typeMonths, 10).text).toBe(
-      'Nov: options $960.00, weekly $278.73, monthly $674.45',
+      'Nov: options $960.00, weekly $278.73, monthly $674.45, quarterly $0.00', // F-04
     );
     expect(at(year.typeMonths, 11).text).toBe('Dec: not started');
     expect(year.chartText.split('\n')[10]).toBe('Nov: money in $7,389.43, money out $5,639.57');
@@ -343,6 +349,7 @@ describe('P4-02 details that are easy to get wrong', () => {
       checking: 0,
       reinvest_weekly: 0,
       reinvest_monthly: 0,
+      reinvest_quarterly: 0, // F-04
     });
     expect(dashboardYear(none).buckets.every((b) => b.cents === 0)).toBe(true);
     expect(dashboardMonth(none, '2026-11').plannedCheckingCents).toBe(0);
@@ -351,7 +358,7 @@ describe('P4-02 details that are easy to get wrong', () => {
   it('counts no investment income in a month not started', () => {
     const view = dashboardMonth(data(), '2026-12');
     expect(view.investmentCents).toBe(0);
-    expect(view.byType).toEqual({ options: 0, weekly: 0, monthly: 0 });
+    expect(view.byType).toEqual({ options: 0, weekly: 0, monthly: 0, quarterly: 0 });
     expect(view.plannedCheckingCents).toBe(0);
   });
 

@@ -237,12 +237,14 @@ describe('P5-01 Year in review (spec §5.12)', () => {
       ['options', '$10,220', 67],
       ['weekly', '$4,334', 83],
       ['monthly', '$7,264', 43],
+      ['quarterly', '$0', null], // F-04: no quarterly payers in this data
     ]);
     expect(investment.byBucket.map((b) => [b.bucket, whole(b.cents)])).toEqual([
       ['savings', '$6,267'],
       ['checking', '$4,580'],
       ['reinvest_weekly', '$5,295'],
       ['reinvest_monthly', '$5,676'],
+      ['reinvest_quarterly', '$0'], // F-04
     ]);
   });
 
@@ -394,7 +396,8 @@ describe('P5-01 projected months', () => {
 
     // Actual 2,400 in all; each projected month adds 400 + 200 + 200.
     expect(review.investment.totalCents).toBe(240_000 + 2 * 80_000);
-    expect(review.investment.byType.map((t) => t.cents)).toEqual([200_000, 100_000, 100_000]);
+    // F-04: and no quarterly dividends.
+    expect(review.investment.byType.map((t) => t.cents)).toEqual([200_000, 100_000, 100_000, 0]);
   });
 
   it('leaves projections out of the highlights', () => {
@@ -676,6 +679,7 @@ describe('P5-01 the edges', () => {
       [0, null],
       [0, null],
       [0, null],
+      [0, null], // F-04: reinvest quarterly
     ]);
     expect(result.verdict.text).toBe(
       'You spent 50% of your spending money, and no month went over.',
@@ -733,7 +737,7 @@ describe('P5-01 review findings', () => {
 
     // $96.00 comes out of the week's $30.00 of dividends, so nothing is left to split.
     expect(result.investment.totalCents).toBe(-6_600);
-    expect(result.investment.byBucket.map((b) => b.cents)).toEqual([0, 0, 0, 0]);
+    expect(result.investment.byBucket.map((b) => b.cents)).toEqual([0, 0, 0, 0, 0]); // F-04: five
   });
 
   it('says when a projected month is to go over', () => {

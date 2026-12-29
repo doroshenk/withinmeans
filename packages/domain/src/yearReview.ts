@@ -315,12 +315,14 @@ function projectedMonth(data: YearReviewData, ym: YearMonth, recent: Counted[]):
       options: average((m) => m.income.options),
       weekly: average((m) => m.income.weekly),
       monthly: average((m) => m.income.monthly),
+      quarterly: average((m) => m.income.quarterly),
     },
     movable: [
       {
         options: average((m) => sumCents(m.movable.map((week) => week.options))),
         weekly: average((m) => sumCents(m.movable.map((week) => week.weekly))),
         monthly: average((m) => sumCents(m.movable.map((week) => week.monthly))),
+        quarterly: average((m) => sumCents(m.movable.map((week) => week.quarterly))),
       },
     ],
   };
@@ -442,7 +444,11 @@ function verdictText(input: {
     const how = keptChange.cents < 0 ? 'less' : 'more';
     sentences.push(`You kept ${whole(size(keptChange.cents))} ${how} than in ${comparedWith}.`);
   }
-  const reinvested = sumCents([buckets.reinvest_weekly, buckets.reinvest_monthly]);
+  const reinvested = sumCents([
+    buckets.reinvest_weekly,
+    buckets.reinvest_monthly,
+    buckets.reinvest_quarterly,
+  ]);
   if (buckets.savings > 0 || reinvested > 0) {
     sentences.push(
       `Investments also added ${whole(buckets.savings)} to savings and ${whole(reinvested)} to reinvesting.`,
@@ -637,6 +643,7 @@ export function yearReview(data: YearReviewData): YearReview {
     checking: bucket('checking'),
     reinvest_weekly: bucket('reinvest_weekly'),
     reinvest_monthly: bucket('reinvest_monthly'),
+    reinvest_quarterly: bucket('reinvest_quarterly'),
   };
   const allBuckets = sumCents(BUCKETS.map((name) => buckets[name]));
 

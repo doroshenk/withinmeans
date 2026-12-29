@@ -4,18 +4,26 @@ import { monthName } from './firstMonth';
 import { INCOME_TYPES, type IncomeType } from './investmentIncome';
 import { addCents, proportionOf, subCents, sumCents, type Cents } from './money';
 
-export const BUCKETS = ['savings', 'checking', 'reinvest_weekly', 'reinvest_monthly'] as const;
+export const BUCKETS = [
+  'savings',
+  'checking',
+  'reinvest_weekly',
+  'reinvest_monthly',
+  'reinvest_quarterly',
+] as const;
 export type Bucket = (typeof BUCKETS)[number];
 export const BUCKET_LABELS: Record<Bucket, string> = {
   savings: 'Long-term savings',
   checking: 'Checking',
   reinvest_weekly: 'Reinvest · weekly payers',
   reinvest_monthly: 'Reinvest · monthly payers',
+  reinvest_quarterly: 'Reinvest · quarterly payers',
 };
 export const SPLIT_TYPE_LABELS: Record<IncomeType, string> = {
   options: 'Options premiums',
   weekly: 'Weekly dividends',
   monthly: 'Monthly dividends',
+  quarterly: 'Quarterly dividends',
 };
 
 /** Whole percents of one income type, by bucket. */
@@ -42,7 +50,14 @@ const split = (
   checking: number,
   reinvest_weekly: number,
   reinvest_monthly: number,
-): Split => ({ savings, checking, reinvest_weekly, reinvest_monthly });
+  reinvest_quarterly = 0,
+): Split => ({ savings, checking, reinvest_weekly, reinvest_monthly, reinvest_quarterly });
+
+/**
+ * F-04: where quarterly dividends go until a household saves its own split: all of it back into
+ * quarterly payers. It also covers every month saved before quarterly dividends existed.
+ */
+export const QUARTERLY_STARTING_SPLIT: Split = split(0, 0, 0, 0, 100);
 
 /** Spec §3 step 8: the starting splits setup offers. */
 export const SPLIT_PRESETS: readonly SplitPreset[] = [
@@ -54,6 +69,7 @@ export const SPLIT_PRESETS: readonly SplitPreset[] = [
       options: split(40, 20, 20, 20),
       weekly: split(0, 25, 75, 0),
       monthly: split(30, 20, 0, 50),
+      quarterly: QUARTERLY_STARTING_SPLIT,
     },
   },
   {
@@ -64,6 +80,7 @@ export const SPLIT_PRESETS: readonly SplitPreset[] = [
       options: split(60, 20, 10, 10),
       weekly: split(30, 30, 40, 0),
       monthly: split(50, 20, 0, 30),
+      quarterly: QUARTERLY_STARTING_SPLIT,
     },
   },
   {
@@ -74,6 +91,7 @@ export const SPLIT_PRESETS: readonly SplitPreset[] = [
       options: split(20, 10, 35, 35),
       weekly: split(0, 10, 90, 0),
       monthly: split(10, 10, 0, 80),
+      quarterly: QUARTERLY_STARTING_SPLIT,
     },
   },
 ];
@@ -89,10 +107,10 @@ export interface SplitHistoryRow {
 
 const WHOLE = 100;
 const RANGE_MESSAGE = 'Enter whole percents from 0 to 100.';
-const TOTAL_MESSAGE = 'The four percentages must total 100%.';
+const TOTAL_MESSAGE = 'The five percentages must total 100%.';
 
-/** Spec §5.2: the split with the latest `effectiveYm` up to `ym`; undefined before the first. */
-export function splitsFor(
+/** The split saved with the latest `effectiveYm` up to `ym`, if any. */
+function savedSplit(
   settings: readonly SplitSettingItem[],
   ym: YearMonth,
   incomeType: IncomeType,
@@ -105,23 +123,37 @@ export function splitsFor(
   return latest?.split;
 }
 
-/** All three splits of month `ym`; undefined unless every income type has one. */
+/**
+ * Spec §5.2: the split with the latest `effectiveYm` up to `ym`; undefined before the first.
+ * Quarterly dividends have a starting split instead (F-04).
+ */
+export function splitsFor(
+  settings: readonly SplitSettingItem[],
+  ym: YearMonth,
+  incomeType: IncomeType,
+): Split | undefined {
+  const saved = savedSplit(settings, ym, incomeType);
+  return saved ?? (incomeType === 'quarterly' ? QUARTERLY_STARTING_SPLIT : undefined);
+}
+
+/** All the splits of month `ym`; undefined unless options, weekly and monthly have one. */
 export function splitSetFor(
   settings: readonly SplitSettingItem[],
   ym: YearMonth,
 ): SplitSet | undefined {
-  const options = splitsFor(settings, ym, 'options');
-  const weekly = splitsFor(settings, ym, 'weekly');
-  const monthly = splitsFor(settings, ym, 'monthly');
+  const options = savedSplit(settings, ym, 'options');
+  const weekly = savedSplit(settings, ym, 'weekly');
+  const monthly = savedSplit(settings, ym, 'monthly');
   if (options === undefined || weekly === undefined || monthly === undefined) return undefined;
-  return { options, weekly, monthly };
+  const quarterly = savedSplit(settings, ym, 'quarterly') ?? QUARTERLY_STARTING_SPLIT;
+  return { options, weekly, monthly, quarterly };
 }
 
 export function splitTotal(value: Split): number {
   return BUCKETS.reduce((total, bucket) => total + value[bucket], 0);
 }
 
-/** "100% ✓", or how far from 100 the four percentages are. */
+/** "100% ✓", or how far from 100 the five percentages are. */
 export function splitRemainderText(value: Split): string {
   const total = splitTotal(value);
   if (total === WHOLE) return '100% ✓';
@@ -135,7 +167,7 @@ export function splitError(value: Split): string | undefined {
   return splitTotal(value) === WHOLE ? undefined : TOTAL_MESSAGE;
 }
 
-/** "40 · 20 · 20 · 20": savings · checking · reinvest weekly · reinvest monthly. */
+/** "40 · 20 · 20 · 20 · 0": savings · checking · reinvest weekly, monthly and quarterly. */
 export function splitNumbersText(value: Split): string {
   return BUCKETS.map((bucket) => value[bucket]).join(' · ');
 }
@@ -154,6 +186,7 @@ export function roundShares(total: Cents, hundredths: Record<Bucket, number>): B
     checking: 0,
     reinvest_weekly: 0,
     reinvest_monthly: 0,
+    reinvest_quarterly: 0,
   };
   for (const bucket of BUCKETS) amounts[bucket] = proportionOf(hundredths[bucket], 1, WHOLE);
   let left = subCents(total, sumCents(BUCKETS.map((bucket) => amounts[bucket])));
@@ -173,6 +206,7 @@ export function splitAmounts(total: Cents, value: Split): BucketAmounts {
     checking: whole * value.checking,
     reinvest_weekly: whole * value.reinvest_weekly,
     reinvest_monthly: whole * value.reinvest_monthly,
+    reinvest_quarterly: whole * value.reinvest_quarterly,
   });
 }
 
@@ -236,12 +270,20 @@ const splitInput = z
     checking: percentInput,
     reinvest_weekly: percentInput,
     reinvest_monthly: percentInput,
+    // A page loaded before F-04 sends four percentages: the fifth is then 0.
+    reinvest_quarterly: percentInput.default(0),
   })
   .refine((value) => splitTotal(value) === WHOLE, { message: TOTAL_MESSAGE });
 
 export const saveSplitsInput = z.object({
   applyFrom: z.enum(['this', 'next']),
-  splits: z.object({ options: splitInput, weekly: splitInput, monthly: splitInput }),
+  splits: z.object({
+    options: splitInput,
+    weekly: splitInput,
+    monthly: splitInput,
+    // Optional for a page loaded before F-04: the quarterly split in force is then kept.
+    quarterly: splitInput.optional(),
+  }),
 });
 
 export const saveStartingSplitsInput = z.object({ preset: z.enum(SPLIT_PRESET_IDS) });

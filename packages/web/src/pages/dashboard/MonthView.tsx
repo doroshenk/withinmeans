@@ -34,7 +34,7 @@ export function MonthView({
   const before = open[at - 1];
   const after = open[at + 1];
   const { covered } = month;
-  const byType = `Options ${formatMoney(month.byType.options)} · Weekly ${formatMoney(month.byType.weekly)} · Monthly ${formatMoney(month.byType.monthly)}`;
+  const byType = `Options ${formatMoney(month.byType.options)} · Weekly ${formatMoney(month.byType.weekly)} · Monthly ${formatMoney(month.byType.monthly)} · Quarterly ${formatMoney(month.byType.quarterly)}`;
   return (
     <section className="card month-view" aria-label="Month view">
       <div className="month-nav">

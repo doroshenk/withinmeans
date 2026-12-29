@@ -8,12 +8,13 @@ export type QuickAddType =
 export type QuickAddRoute = 'bills' | 'paychecks' | 'investment-income' | 'accounts';
 
 /** The Investment income tab an entry is on. */
-export type QuickAddSection = 'options' | 'weekly' | 'monthly';
+export type QuickAddSection = 'options' | 'weekly' | 'monthly' | 'quarterly';
 
 const SECTION_NAMES: Record<QuickAddSection, string> = {
   options: 'Options',
   weekly: 'Weekly & daily',
   monthly: 'Monthly',
+  quarterly: 'Quarterly',
 };
 
 export interface QuickAddTypeInfo {
@@ -51,7 +52,7 @@ export const QUICK_ADD_TYPES: readonly QuickAddTypeInfo[] = [
   {
     id: 'dividend',
     label: 'Dividend',
-    hint: 'Daily, weekly or monthly payer',
+    hint: 'Daily, weekly, monthly or quarterly payer',
     heading: 'Add a dividend',
     help: 'One payment from a ticker you hold.',
   },

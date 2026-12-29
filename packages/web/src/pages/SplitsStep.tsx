@@ -22,7 +22,12 @@ export interface SplitsStepProps {
 
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: AllocationData };
 
-const SHORT_TYPE = { options: 'Options', weekly: 'Weekly & daily', monthly: 'Monthly' } as const;
+const SHORT_TYPE = {
+  options: 'Options',
+  weekly: 'Weekly & daily',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+} as const;
 
 /**
  * Spec §3 step 8: the starting splits, from a preset. The wizard saves the choice on continue.

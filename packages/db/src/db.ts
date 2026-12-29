@@ -195,7 +195,7 @@ export interface HoldingsTable {
   household_id: string;
   /** 1 to 6 capital letters. */
   ticker: string;
-  pay_frequency: 'daily' | 'weekly' | 'monthly' | 'none';
+  pay_frequency: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'none';
   /** Millionths of a share. */
   shares_micro: number;
   price_cents: number;
@@ -209,11 +209,13 @@ export interface SplitSettingsTable {
   household_id: string;
   /** 'YYYY-MM' */
   effective_ym: string;
-  income_type: 'options' | 'weekly' | 'monthly';
+  income_type: 'options' | 'weekly' | 'monthly' | 'quarterly';
   savings_pct: number;
   checking_pct: number;
   reinvest_weekly_pct: number;
   reinvest_monthly_pct: number;
+  /** F-04. NULL on rows saved before it, which reads as 0. */
+  reinvest_quarterly_pct: ColumnType<number | null, number | null | undefined, number | null>;
   created_at: Generated<Date>;
 }
 
@@ -246,7 +248,7 @@ export interface DividendPaymentsTable {
   date: string;
   ticker: string;
   amount_cents: number;
-  income_type: 'weekly' | 'monthly';
+  income_type: 'weekly' | 'monthly' | 'quarterly';
   created_at: Generated<Date>;
 }
 

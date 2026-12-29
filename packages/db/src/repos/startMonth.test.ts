@@ -201,6 +201,7 @@ const CARRY_OUT = {
   checking: 3_740,
   reinvest_weekly: 2_500,
   reinvest_monthly: 2_500,
+  reinvest_quarterly: 0, // F-04: no quarterly income, and no splits send money there
 };
 
 describe('P4-06 startMonth', () => {

@@ -16,6 +16,7 @@ export const splitSettingItem = (row: SplitSetting): SplitSettingItem => ({
     checking: row.checking_pct,
     reinvest_weekly: row.reinvest_weekly_pct,
     reinvest_monthly: row.reinvest_monthly_pct,
+    reinvest_quarterly: row.reinvest_quarterly_pct ?? 0,
   },
 });
 
@@ -45,6 +46,7 @@ const insert = (trx: Transaction<DB>, ctx: HouseholdContext, { effectiveYm, spli
         checking_pct: splits[type].checking,
         reinvest_weekly_pct: splits[type].reinvest_weekly,
         reinvest_monthly_pct: splits[type].reinvest_monthly,
+        reinvest_quarterly_pct: splits[type].reinvest_quarterly,
       })),
     )
     .execute();

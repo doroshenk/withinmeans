@@ -1,10 +1,10 @@
 import { Temporal } from 'temporal-polyfill';
 import { monthOf, week, type Week, type YearMonth } from './dates';
 import type { DividendItem } from './dividends';
-import { addCents, proportionOf, subCents, sumCents, type Cents } from './money';
+import { proportionOf, subCents, sumCents, type Cents } from './money';
 import { optionsIncomeByWeek, type OptionTradeItem } from './options';
 
-export const INCOME_TYPES = ['options', 'weekly', 'monthly'] as const;
+export const INCOME_TYPES = ['options', 'weekly', 'monthly', 'quarterly'] as const;
 export type IncomeType = (typeof INCOME_TYPES)[number];
 
 export type IncomeByType = Record<IncomeType, Cents>;
@@ -26,20 +26,26 @@ export interface MonthIncome {
 
 /**
  * Spec §5.3: what a week's new moves are split from. Options never go below $0 there. What was
- * paid out beyond the week's premiums comes out of its weekly and monthly dividends, each giving
- * up its share; anything the dividends cannot cover is dropped.
+ * paid out beyond the week's premiums comes out of its weekly, monthly and quarterly dividends,
+ * each giving up its share; anything the dividends cannot cover is dropped. Weekly and quarterly
+ * round halves up and monthly gives the rest, so a week with no quarterly income is as before
+ * F-04. Quarterly never takes more than weekly left, so monthly never gives below $0.
  */
 export function movableIncome(shown: IncomeByType): IncomeByType {
-  const { options, weekly, monthly } = shown;
-  if (options >= 0) return { options, weekly, monthly };
+  const { options, weekly, monthly, quarterly } = shown;
+  if (options >= 0) return { options, weekly, monthly, quarterly };
   const shortfall = subCents(0, options);
-  const dividends = addCents(weekly, monthly);
-  if (shortfall >= dividends) return { options: 0, weekly: 0, monthly: 0 };
+  const dividends = sumCents([weekly, monthly, quarterly]);
+  if (shortfall >= dividends) return { options: 0, weekly: 0, monthly: 0, quarterly: 0 };
   const fromWeekly = proportionOf(shortfall, weekly, dividends);
+  const afterWeekly = subCents(shortfall, fromWeekly);
+  const quarterlyShare = proportionOf(shortfall, quarterly, dividends);
+  const fromQuarterly = quarterlyShare < afterWeekly ? quarterlyShare : afterWeekly;
   return {
     options: 0,
     weekly: subCents(weekly, fromWeekly),
-    monthly: subCents(monthly, subCents(shortfall, fromWeekly)),
+    monthly: subCents(monthly, subCents(afterWeekly, fromQuarterly)),
+    quarterly: subCents(quarterly, fromQuarterly),
   };
 }
 
@@ -65,7 +71,12 @@ export function investmentIncome(
           .filter((p) => p.ym === ym && p.week === n && p.incomeType === type)
           .map((p) => p.amountCents),
       );
-    const shown = { options: options[n], weekly: paid('weekly'), monthly: paid('monthly') };
+    const shown = {
+      options: options[n],
+      weekly: paid('weekly'),
+      monthly: paid('monthly'),
+      quarterly: paid('quarterly'),
+    };
     return { shown, totalCents: total(shown), movable: movableIncome(shown) };
   };
   // A month with four weeks has nothing in its fifth.
@@ -81,6 +92,7 @@ export function investmentIncome(
     options: monthTotal('options'),
     weekly: monthTotal('weekly'),
     monthly: monthTotal('monthly'),
+    quarterly: monthTotal('quarterly'),
   };
   return { weeks, totals, totalCents: total(totals) };
 }
