@@ -19,18 +19,11 @@ export interface NewInvite {
 
 /**
  * H-11: what an invite stores for its link's token: the SHA-256 hash, never the token itself.
- * The prefix marks it as a hash (a token never contains ':').
+ * The prefix marks it as a hash (a token never contains ':'). A link is found only by this hash:
+ * H-11b (migration 0023) retired every token stored plainly.
  */
 export function hashInviteToken(token: string): string {
   return `sha256:${createHash('sha256').update(token, 'utf8').digest('hex')}`;
-}
-
-/**
- * The stored values a link's token can match: only its hash. H-11b retired every token stored
- * plainly (migration 0023), and a stored value is never itself a link.
- */
-export function storedTokenMatches(token: string): string[] {
-  return [hashInviteToken(token)];
 }
 
 export const invites = {
@@ -99,7 +92,7 @@ export const invites = {
     return db
       .selectFrom('invites')
       .selectAll()
-      .where('token', 'in', storedTokenMatches(token))
+      .where('token', '=', hashInviteToken(token))
       .executeTakeFirst();
   },
 
