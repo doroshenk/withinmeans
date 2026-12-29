@@ -14,7 +14,7 @@ import {
   type MoveWeekCard,
   type MoveWeekState,
 } from '@withinmeans/domain';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import type { IncomeClient, MoveKeyInput } from './types';
 import { Messages } from './Messages';
 import { useAct, type Act } from './useAct';
@@ -157,9 +157,14 @@ function MoveRow({ ym, week, bucket, row, holdings, client, changeable, act }: M
   const key: MoveKeyInput = { ym, week, bucket };
   const shown = dollarText(row.movedCents);
   const suggestion = moveSuggestion(bucket, row.availableCents, holdings);
+  // Only what was typed is saved: a move not done shows 0.00, and typing 0.00 records $0 (F-03).
+  const typed = useRef(false);
 
   const commit = (box: HTMLInputElement) => {
-    if (box.value === shown) return;
+    if (!typed.current) return;
+    // Reset before saving: a refused save puts the saved amount back, and leaving the box again
+    // without typing doesn't retry it.
+    typed.current = false;
     const movedCents = parseDollars(box.value);
     if (box.value.trim() === '' || movedCents === undefined || movedCents < 0) {
       if (box.value.trim() !== '') act.setProblem('Enter an amount, like 25.00.');
@@ -180,6 +185,9 @@ function MoveRow({ ym, week, bucket, row, holdings, client, changeable, act }: M
         ? client.applyMoveSuggestion.mutate({ ym, week, bucket })
         : client.checkOffMove.mutate(key),
     );
+
+  /** F-03: done at $0, so everything available carries over. */
+  const carryOver = () => void act.act(() => client.checkOffMove.mutate({ ...key, movedCents: 0 }));
 
   return (
     <tr>
@@ -206,6 +214,7 @@ function MoveRow({ ym, week, bucket, row, holdings, client, changeable, act }: M
             inputMode="decimal"
             aria-label={`You moved: ${where}`}
             defaultValue={shown}
+            onChange={() => (typed.current = true)}
             onBlur={(e) => commit(e.currentTarget)}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           />
@@ -231,6 +240,17 @@ function MoveRow({ ym, week, bucket, row, holdings, client, changeable, act }: M
             onClick={use}
           >
             Use
+          </button>
+        )}
+        {changeable && !row.done && row.availableCents > 0 && (
+          <button
+            type="button"
+            className="button button-quiet"
+            aria-label={`Carry over: ${where}`}
+            disabled={act.saving}
+            onClick={carryOver}
+          >
+            Carry over
           </button>
         )}
       </td>

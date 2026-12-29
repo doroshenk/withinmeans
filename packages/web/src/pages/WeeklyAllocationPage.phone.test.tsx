@@ -294,3 +294,49 @@ describe('P6-04 review findings', () => {
     expect(screen.queryByRole('heading', { name: 'Money moves' })).not.toBeInTheDocument();
   });
 });
+
+describe('F-03 carry a move over at $0 on phone', () => {
+  it('"Carry over" records the same $0 move as desktop', async () => {
+    const carry = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(button('Carry over: Checking, week 3'));
+
+    const sent = await onBoth(novemberIncome, carry, carry);
+
+    expect(sent.phone).toEqual(sent.desktop);
+    expect(sent.phone.checked).toEqual([
+      [{ ym: '2026-11', week: 3, bucket: 'checking', movedCents: 0 }],
+    ]);
+  });
+
+  it('"Moved a different amount" records $0 too', async () => {
+    const { client, user } = await movesScreen();
+    await user.click(button('Moved a different amount: Checking'));
+    const box = screen.getByRole('textbox', { name: 'Amount moved: Checking' });
+
+    await user.clear(box);
+    await user.type(box, '0.00');
+    await user.click(button('Save'));
+
+    expect(client.checkOffMove.mutate).toHaveBeenCalledWith({
+      ym: '2026-11',
+      week: 3,
+      bucket: 'checking',
+      movedCents: 0,
+    });
+  });
+
+  it('is not offered on a move that is done', async () => {
+    await movesScreen({ data: withWeek3({ week: 3, bucket: 'checking', movedCents: 0 }) });
+
+    expect(done('Checking')).toBeChecked();
+    expect(row('Checking')).toHaveTextContent('$50.93 carries over');
+    expect(screen.queryByRole('button', { name: 'Carry over: Checking, week 3' })).toBeNull();
+    expect(button('Carry over: Long-term savings, week 3')).toBeInTheDocument();
+  });
+
+  it('is not offered to a view-only member', async () => {
+    await movesScreen({ role: 'view' });
+
+    expect(screen.queryByRole('button', { name: /^Carry over/ })).toBeNull();
+  });
+});
