@@ -384,3 +384,90 @@ describe('F-02 Weekly allocation, its own screen', () => {
     expect(query).toHaveBeenCalledWith({ ym: '2026-10' });
   });
 });
+
+describe('F-03 carry a move over at $0', () => {
+  const carryOver = (name: string) => screen.queryByRole('button', { name: `Carry over: ${name}` });
+
+  it('"Carry over" checks the move off at $0, then reloads', async () => {
+    const { user, client } = open();
+    await loaded();
+
+    await user.click(screen.getByRole('button', { name: 'Carry over: Long-term savings, week 3' }));
+
+    expect(client.checkOffMove.mutate).toHaveBeenCalledWith({
+      ym: '2026-11',
+      week: 3,
+      bucket: 'savings',
+      movedCents: 0,
+    });
+    expect(client.incomePage.query).toHaveBeenCalledTimes(2);
+  });
+
+  it('records $0 when 0.00 is typed in "You moved" on a move not done', async () => {
+    const { user, client } = open();
+    await loaded();
+    const box = screen.getByRole('textbox', { name: 'You moved: Checking, week 3' });
+
+    await user.clear(box);
+    await user.type(box, '0.00{Enter}');
+
+    expect(client.checkOffMove.mutate).toHaveBeenCalledWith({
+      ym: '2026-11',
+      week: 3,
+      bucket: 'checking',
+      movedCents: 0,
+    });
+  });
+
+  it('records nothing when "You moved" is only passed through', async () => {
+    const { user, client } = open();
+    await loaded();
+
+    await user.click(screen.getByRole('textbox', { name: 'You moved: Checking, week 3' }));
+    await user.tab();
+
+    expect(client.checkOffMove.mutate).not.toHaveBeenCalled();
+  });
+
+  it('shows a move done at $0 as done, with everything carrying over', async () => {
+    open({
+      ...novemberIncome,
+      moves: [...novemberIncome.moves, { week: 3, bucket: 'savings', movedCents: 0 }],
+    });
+    await loaded();
+    const row = within(weekCard(3)).getByRole('row', { name: /^Long-term savings/ });
+
+    expect(screen.getByRole('checkbox', { name: 'Done: Long-term savings, week 3' })).toBeChecked();
+    // Available, and all of it carries over.
+    expect(within(row).getAllByRole('cell', { name: '$71.76' })).toHaveLength(2);
+    expect(row).toHaveTextContent('Moved');
+    expect(carryOver('Long-term savings, week 3')).not.toBeInTheDocument();
+  });
+
+  it('is offered only on a move not done, with money to move', async () => {
+    const { user } = open();
+    await loaded();
+    await user.click(weekHead(1));
+
+    expect(carryOver('Checking, week 3')).toBeInTheDocument();
+    expect(carryOver('Checking, week 1')).not.toBeInTheDocument();
+  });
+
+  it('is not offered in a week with nothing to move', async () => {
+    open({ ...novemberIncome, trades: [], payments: [], moves: [], carryIn: emptyIncome.carryIn });
+    await loaded();
+
+    expect(screen.queryByRole('button', { name: /^Carry over/ })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a view-only member', novemberIncome, 'view'],
+    ['a closed month', { ...novemberIncome, status: 'closed' }, 'owner'],
+    ['a month not started', { ...novemberIncome, status: 'not-started', moves: [] }, 'owner'],
+  ] as const)('is not offered to %s', async (_what, data, role) => {
+    open(data as IncomeData, role);
+    await loaded();
+
+    expect(screen.queryByRole('button', { name: /^Carry over/ })).not.toBeInTheDocument();
+  });
+});
