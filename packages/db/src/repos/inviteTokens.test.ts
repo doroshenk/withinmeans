@@ -95,21 +95,6 @@ describe('H-11: invite tokens are stored hashed', () => {
     expect((await invites.findByToken(t.db, 'new-link'))?.id).toBe(created.id);
   });
 
-  it('H-11: an invite made before the switch still works until it expires', async () => {
-    const { id } = await legacyInvite('old-link');
-
-    expect((await invites.findByToken(t.db, 'old-link'))?.id).toBe(id);
-    expect((await acceptInvite.preview(t.db, 'old-link', NOW))?.inviteeName).toBe('Pat');
-    expect(await acceptInvite.preview(t.db, 'old-link', NEXT_WEEK)).toBeUndefined();
-    await acceptInvite.accept(t.db, {
-      token: 'old-link',
-      userName: 'Pat',
-      email: 'pat@example.test',
-      cognitoSub: 'sub-pat',
-      now: NOW,
-    });
-  });
-
   it('H-11: the stored hash is not a link: sending it back finds nothing', async () => {
     await invites.create(t.db, A.ctx(), invite(LINK));
 
@@ -164,5 +149,65 @@ describe('H-11 migration: retire the tokens of invites that can no longer be use
     expect(tokenOf(used.id)).toBe(`retired:${used.id}`);
     expect(rows.map((r) => r.token)).toContain(hashOf(LINK));
     expect(await invites.findByToken(t.db, `retired:${expired.id}`)).toBeUndefined();
+  });
+});
+
+describe('H-11b: plain invite tokens are retired', () => {
+  const retirePlain = async () => {
+    const text = readFileSync(
+      new URL('0023_retire_plain_invite_tokens.sql', MIGRATIONS_DIR),
+      'utf8',
+    );
+    for (const statement of splitStatements(text)) await sql.raw(statement).execute(t.db);
+  };
+  const DAY_MS = 86_400_000;
+
+  it('H-11b: after the migration no invite holds a value other than sha256:… or retired:…', async () => {
+    const now = Date.now();
+    const open = await legacyInvite('open-link', { expires_at: new Date(now + DAY_MS) });
+    const expired = await legacyInvite('expired-link', { expires_at: new Date(now - DAY_MS) });
+    const used = await legacyInvite('used-link', {
+      expires_at: new Date(now + DAY_MS),
+      accepted_at: new Date(now - DAY_MS),
+    });
+    const alreadyRetired = await legacyInvite('placeholder');
+    await t.db
+      .updateTable('invites')
+      .set({ token: `retired:${alreadyRetired.id}` })
+      .where('id', '=', alreadyRetired.id)
+      .execute();
+    const hashed = await invites.create(t.db, A.ctx(), {
+      ...invite(LINK),
+      email: 'other@example.test',
+    });
+
+    await retirePlain();
+    await retirePlain();
+
+    const rows = await t.db.selectFrom('invites').select(['id', 'token']).execute();
+    for (const row of rows) expect(row.token).toMatch(/^(sha256:|retired:)/);
+    const tokenOf = (id: string) => rows.find((r) => r.id === id)?.token;
+    expect(tokenOf(open.id)).toBe(`retired:${open.id}`);
+    expect(tokenOf(expired.id)).toBe(`retired:${expired.id}`);
+    expect(tokenOf(used.id)).toBe(`retired:${used.id}`);
+    expect(tokenOf(alreadyRetired.id)).toBe(`retired:${alreadyRetired.id}`);
+    expect(tokenOf(hashed.id)).toBe(hashOf(LINK));
+    expect((await invites.findByToken(t.db, LINK))?.id).toBe(hashed.id);
+  });
+
+  it('H-11b: a plain token stored the old way no longer finds an invite', async () => {
+    await legacyInvite('old-link');
+
+    expect(await invites.findByToken(t.db, 'old-link')).toBeUndefined();
+    expect(await acceptInvite.preview(t.db, 'old-link', NOW)).toBeUndefined();
+    await expect(
+      acceptInvite.accept(t.db, {
+        token: 'old-link',
+        userName: 'Pat',
+        email: 'pat@example.test',
+        cognitoSub: 'sub-pat',
+        now: NOW,
+      }),
+    ).rejects.toThrow('Invite not found');
   });
 });
