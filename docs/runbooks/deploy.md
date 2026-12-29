@@ -41,6 +41,9 @@
   `WebStack` from `ApiStack`, so a stack can't be deleted (or its exported cluster/API value replaced) while
   another uses it. Delete in the order Web, Api, Jobs, Data. A backup vault must be emptied of recovery
   points before its stack can be deleted, and the export bucket (all versions) before `JobsStack`.
+- **AccessDenied right after a `DataStack-<stage>` step that changed a grant:** IAM can take a minute
+  to apply it, so `pnpm migrate`, `pnpm wake` or the backup can fail once with AccessDenied. Re-run the
+  failed job; the stacks already deployed are not touched again.
 - **Deleting the cluster behind a stack leaves the stack unable to update** (CloudFormation reads the
   missing cluster and fails). After a restore drill, delete the *restored* cluster, never the original.
 - **Read the prod diff before tagging** (you run it, never deploy from a laptop):

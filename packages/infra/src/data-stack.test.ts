@@ -3,6 +3,9 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from 'vitest';
 import { DataStack, type Stage } from './data-stack.js';
 
+/** A made-up deploy role name: DataStack only refers to the role, by name. */
+const DEPLOY_ROLE = 'test-deploy-role';
+
 function synth(stage: Stage, connectRoleName?: string): Template {
   const stack = new DataStack(new App(), `DataStack-${stage}`, {
     stage,
@@ -18,7 +21,7 @@ function deployRolePolicies(template: Template): { Properties: { PolicyName: unk
     Object.values(template.findResources('AWS::IAM::Policy')) as {
       Properties: { PolicyName: unknown; Roles: unknown[] };
     }[]
-  ).filter((p) => p.Properties.Roles.includes('withinmeans-github-deploy'));
+  ).filter((p) => p.Properties.Roles.includes(DEPLOY_ROLE));
 }
 
 describe('P0-07: DataStack', () => {
@@ -56,9 +59,9 @@ describe('P0-07: DataStack', () => {
   });
 
   it('P0-07: connectRoleName grants dsql:DbConnectAdmin on this cluster only', () => {
-    const template = synth('dev', 'withinmeans-github-deploy');
+    const template = synth('dev', DEPLOY_ROLE);
     template.hasResourceProperties('AWS::IAM::Policy', {
-      Roles: ['withinmeans-github-deploy'],
+      Roles: [DEPLOY_ROLE],
       PolicyDocument: {
         Statement: Match.arrayWith([
           Match.objectLike({
@@ -72,7 +75,7 @@ describe('P0-07: DataStack', () => {
   });
 
   it('P0-07: connectRoleName can also read this stack outputs, and nothing wider', () => {
-    const template = synth('dev', 'withinmeans-github-deploy');
+    const template = synth('dev', DEPLOY_ROLE);
     template.hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {
         Statement: Match.arrayWith([
@@ -88,7 +91,7 @@ describe('P0-07: DataStack', () => {
 
   it('P0-13: dev and prod attach differently named policies (H-06: each on its own deploy role)', () => {
     const policyName = (stage: Stage): unknown => {
-      const policies = deployRolePolicies(synth(stage, 'withinmeans-github-deploy'));
+      const policies = deployRolePolicies(synth(stage, DEPLOY_ROLE));
       expect(policies).toHaveLength(1);
       return policies[0]?.Properties.PolicyName;
     };
@@ -97,7 +100,7 @@ describe('P0-07: DataStack', () => {
   });
 
   it('P0-13: connectRoleName can run the on-demand backup: start it on this cluster, watch it, pass only the backup role', () => {
-    const template = synth('prod', 'withinmeans-github-deploy');
+    const template = synth('prod', DEPLOY_ROLE);
     template.hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {
         Statement: Match.arrayWith([
