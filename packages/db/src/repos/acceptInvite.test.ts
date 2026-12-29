@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Conflict, NotFound } from '../context.js';
 import { createTestDb, type TestDb } from '../testing/harness.js';
 import { acceptInvite } from './acceptInvite.js';
+import { hashInviteToken } from './invites.js';
 
 let t: TestDb;
 beforeAll(async () => {
@@ -49,7 +50,7 @@ beforeEach(async () => {
       email: 'pat@example.test',
       role: 'view',
       note: 'Welcome!',
-      token: 'tok-1',
+      token: hashInviteToken('tok-1'), // as invites.create stores it (H-11)
       expires_at: new Date('2026-11-25T12:00:00Z'),
       accepted_at: null,
       invited_by: sam.id,
