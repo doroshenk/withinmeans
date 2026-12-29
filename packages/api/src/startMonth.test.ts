@@ -175,6 +175,28 @@ describe('P4-06 the Start flow', () => {
     expect((await owner.startMonthPage()).start).toBeNull();
   });
 
+  it('F-04: carries reinvest quarterly into the next month', async () => {
+    await november();
+    const owner = await caller('2026-11-30');
+    await owner.addHolding({
+      ticker: 'KO',
+      payFrequency: 'quarterly',
+      sharesMicro: 1_000_000,
+      priceCents: 6_000,
+    });
+    await owner.logDividend({ ticker: 'KO', date: '2026-11-17', amountCents: 4_850 });
+    const water = (await owner.startMonthPage()).start?.bills[0]?.id ?? '';
+
+    await owner.startMonth({
+      from: '2026-11',
+      bills: [{ id: water, choice: 'paid' }],
+      paychecks: [],
+    });
+
+    // Quarterly dividends go all to reinvest quarterly until other splits are saved.
+    expect((await owner.incomePage({ ym: '2026-12' })).carryIn.reinvest_quarterly).toBe(4_850);
+  });
+
   it('shows what December holds when it was opened early', async () => {
     await november();
     await openMonth(t.db, OWNER, '2026-12', NOW);

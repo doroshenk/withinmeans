@@ -77,7 +77,13 @@ describe('P6-03 live split preview', () => {
   const setting = (effectiveYm: string, savings: number, checking: number): SplitSettingItem => ({
     effectiveYm,
     incomeType: 'weekly',
-    split: { savings, checking, reinvest_weekly: 100 - savings - checking, reinvest_monthly: 0 },
+    split: {
+      savings,
+      checking,
+      reinvest_weekly: 100 - savings - checking,
+      reinvest_monthly: 0,
+      reinvest_quarterly: 0,
+    },
   });
   const settings = [setting('2026-01', 0, 25), setting('2026-12', 50, 50)];
   const preview = (date: string, amountCents = 416) =>
@@ -114,7 +120,13 @@ describe('P6-03 live split preview', () => {
     const all = (['options', 'monthly'] as const).map((incomeType) => ({
       effectiveYm: '2026-01',
       incomeType,
-      split: { savings: 0, checking: 0, reinvest_weekly: 0, reinvest_monthly: 100 },
+      split: {
+        savings: 0,
+        checking: 0,
+        reinvest_weekly: 0,
+        reinvest_monthly: 100,
+        reinvest_quarterly: 0,
+      },
     }));
     const title = (incomeType: 'options' | 'monthly') =>
       logSplitPreview({ settings: all, date: today, incomeType, amountCents: 100 });

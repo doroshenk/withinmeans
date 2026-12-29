@@ -218,7 +218,7 @@ function moveItems({ income }: HouseholdWeek, today: string): DueItem[] {
       date: today,
       overdue: false,
       title: `Week ${currentWeek} money moves`,
-      detail: `${doneCount} of 4 done`,
+      detail: `${doneCount} of ${BUCKETS.length} done`,
       // What is left, as the sidebar card says it.
       amountCents: defaultMoveCents(totals.carryOutCents),
       needsYou: true,

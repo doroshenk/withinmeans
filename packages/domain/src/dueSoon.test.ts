@@ -14,9 +14,21 @@ const income: IncomeData = {
   settings: (['options', 'weekly', 'monthly'] as const).map((incomeType) => ({
     effectiveYm: '2026-01',
     incomeType,
-    split: { savings: 25, checking: 25, reinvest_weekly: 25, reinvest_monthly: 25 },
+    split: {
+      savings: 25,
+      checking: 25,
+      reinvest_weekly: 25,
+      reinvest_monthly: 25,
+      reinvest_quarterly: 0,
+    },
   })),
-  carryIn: { savings: 0, checking: 0, reinvest_weekly: 0, reinvest_monthly: 0 },
+  carryIn: {
+    savings: 0,
+    checking: 0,
+    reinvest_weekly: 0,
+    reinvest_monthly: 0,
+    reinvest_quarterly: 0,
+  },
   moves: [],
 };
 
@@ -232,7 +244,7 @@ describe('P4-05 money moves and options', () => {
     expect(items({ income: withMoney })).toMatchObject([
       {
         title: 'Week 3 money moves',
-        detail: '0 of 4 done',
+        detail: '0 of 5 done', // F-04: five buckets (was 4)
         date: TODAY,
         amountCents: 12_269,
         // F-02: moves open on Weekly allocation (was Investment income).

@@ -130,6 +130,7 @@ async function readMonth(
     checking: carriedInto('checking'),
     reinvest_weekly: carriedInto('reinvest_weekly'),
     reinvest_monthly: carriedInto('reinvest_monthly'),
+    reinvest_quarterly: carriedInto('reinvest_quarterly'),
   };
   return movesOfMonth({
     income: investmentIncome(ym, {

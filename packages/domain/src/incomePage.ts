@@ -153,8 +153,9 @@ function weekActivity(data: IncomeData, n: Week): string {
   const inWeek = (date: string | null) =>
     date !== null && inMonth(date, data.ym) && week(Temporal.PlainDate.from(date)) === n;
   const paid = data.payments.filter((p) => inWeek(p.date));
+  // Monthly and quarterly payers are named: each pays once in the week.
   const monthly = [
-    ...new Set(paid.filter((p) => p.incomeType === 'monthly').map((p) => p.ticker)),
+    ...new Set(paid.filter((p) => p.incomeType !== 'weekly').map((p) => p.ticker)),
   ].sort();
   const parts = [
     ...counted(data.trades.filter((t) => inWeek(t.openDate)).length, 'options trade'),
@@ -245,6 +246,7 @@ const CAPTION: Record<Bucket, string> = {
   checking: 'checking',
   reinvest_weekly: 'reinvest weekly',
   reinvest_monthly: 'reinvest monthly',
+  reinvest_quarterly: 'reinvest quarterly',
 };
 
 /** "25% checking · 75% reinvest weekly" */
@@ -377,6 +379,7 @@ export function defaultGridWeek(data: Pick<IncomeData, 'ym' | 'today'>): string 
 const PRICE_GROUPS: readonly { label: string; type: DividendIncomeType }[] = [
   { label: 'Weekly & daily payers', type: 'weekly' },
   { label: 'Monthly payers', type: 'monthly' },
+  { label: 'Quarterly payers', type: 'quarterly' },
 ];
 
 /** Spec §5.5: the holdings the suggestions buy from, by bucket, cheapest first. */
@@ -392,7 +395,9 @@ export function priceGroups(
 }
 
 export function newThisWeekText(shown: IncomeByType): string {
-  return `New this week: Options ${formatMoney(shown.options)} · Weekly ${formatMoney(shown.weekly)} · Monthly ${formatMoney(shown.monthly)}`;
+  // Quarterly dividends only show in a week they came in: most weeks have none.
+  const quarterly = shown.quarterly === 0 ? '' : ` · Quarterly ${formatMoney(shown.quarterly)}`;
+  return `New this week: Options ${formatMoney(shown.options)} · Weekly ${formatMoney(shown.weekly)} · Monthly ${formatMoney(shown.monthly)}${quarterly}`;
 }
 
 /** The date a new payment starts with: today, or in an earlier month its first day. */
@@ -417,5 +422,9 @@ export const incomePageInput = z.object({
 
 /** Every ticker that can be paid, whichever tab it is on. */
 export function allPayingTickers(data: IncomeData): string[] {
-  return [...payingTickers(data, 'weekly'), ...payingTickers(data, 'monthly')].sort();
+  return [
+    ...payingTickers(data, 'weekly'),
+    ...payingTickers(data, 'monthly'),
+    ...payingTickers(data, 'quarterly'),
+  ].sort();
 }

@@ -63,7 +63,7 @@ export function PhoneMoneyMoves({
           ))}
         </span>
         <p className="help">
-          {`${week.doneCount} of 4 done · ${formatMoney(card.moves.totals.movedCents)} moved`}
+          {`${week.doneCount} of ${BUCKETS.length} done · ${formatMoney(card.moves.totals.movedCents)} moved`}
         </p>
       </section>
       <ul className="move-cards">

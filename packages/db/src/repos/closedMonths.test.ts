@@ -18,8 +18,14 @@ let A: Seeded;
 
 const AT = new Date('2026-11-30T12:00:00Z');
 const LATER = new Date('2027-01-05T12:00:00Z');
-const all = { savings: 100, checking: 0, reinvest_weekly: 0, reinvest_monthly: 0 };
-const splits = { options: all, weekly: all, monthly: all };
+const all = {
+  savings: 100,
+  checking: 0,
+  reinvest_weekly: 0,
+  reinvest_monthly: 0,
+  reinvest_quarterly: 0,
+};
+const splits = { options: all, weekly: all, monthly: all, quarterly: all };
 
 beforeAll(async () => {
   t = await createTestDb();

@@ -15,6 +15,7 @@ export const tokens = {
   options: '#6B57C9',
   weeklyDaily: '#A87A00',
   monthly: '#C2417F',
+  quarterly: '#9C5B3B',
   savingsBucket: '#0F6E74',
   checkingBucket: '#8A7D70',
   warningBg: '#FFF8EC',

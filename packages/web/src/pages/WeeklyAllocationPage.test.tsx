@@ -486,3 +486,53 @@ describe('F-03 carry a move over at $0', () => {
     expect(screen.queryByRole('button', { name: /^Carry over/ })).not.toBeInTheDocument();
   });
 });
+
+describe('F-04 the reinvest quarterly row', () => {
+  const withQuarterly: IncomeData = {
+    ...novemberIncome,
+    payments: [
+      ...novemberIncome.payments,
+      { id: 'KO', ticker: 'KO', date: '2026-11-17', amountCents: 5_000, incomeType: 'quarterly' },
+    ],
+    holdings: [
+      ...novemberIncome.holdings,
+      {
+        id: 'KO',
+        ticker: 'KO',
+        payFrequency: 'quarterly',
+        sharesMicro: 1_000_000,
+        priceCents: 2_500,
+        priceUpdatedOn: '2026-11-15',
+      },
+    ],
+  };
+
+  it('each week has a fifth row, with a suggestion from quarterly payers', async () => {
+    const { user, client } = open(withQuarterly);
+    await loaded();
+    const row = within(weekCard(3)).getByRole('row', { name: /^Reinvest · quarterly payers/ });
+
+    expect(row).toHaveTextContent('$50.00');
+    expect(row).toHaveTextContent(/Buy 2 KO/);
+    expect(
+      screen.getByRole('button', { name: 'Carry over: Reinvest · quarterly payers, week 3' }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Use: Reinvest · quarterly payers, week 3' }),
+    );
+    expect(client.applyMoveSuggestion.mutate).toHaveBeenCalledWith({
+      ym: '2026-11',
+      week: 3,
+      bucket: 'reinvest_quarterly',
+    });
+  });
+
+  it('the week total includes it', async () => {
+    open(withQuarterly);
+    await loaded();
+
+    expect(within(weekCard(3)).getByRole('row', { name: /^Week total/ })).toHaveTextContent(
+      '$327.14',
+    );
+  });
+});

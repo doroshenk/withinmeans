@@ -11,7 +11,13 @@ export const emptyIncome: IncomeData = {
   payments: [],
   holdings: [],
   settings: [],
-  carryIn: { savings: 0, checking: 0, reinvest_weekly: 0, reinvest_monthly: 0 },
+  carryIn: {
+    savings: 0,
+    checking: 0,
+    reinvest_weekly: 0,
+    reinvest_monthly: 0,
+    reinvest_quarterly: 0,
+  },
   moves: [],
 };
 

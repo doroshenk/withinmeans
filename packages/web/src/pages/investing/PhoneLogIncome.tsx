@@ -35,6 +35,7 @@ const TABS = [
   { id: 'options', label: 'Options' },
   { id: 'weekly', label: 'Weekly/daily' },
   { id: 'monthly', label: 'Monthly' },
+  { id: 'quarterly', label: 'Quarterly' },
 ] as const;
 
 const NO_AMOUNT = 'Enter the amount paid.';

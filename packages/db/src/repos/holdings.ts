@@ -69,7 +69,7 @@ export const holdings = {
     assertSharePrice(input.priceCents);
     assertRealDate(input.today);
     if (!HOLDING_PAY_FREQUENCIES.includes(input.payFrequency)) {
-      throw new InvalidInput('pays must be daily, weekly, monthly or none');
+      throw new InvalidInput('pays must be daily, weekly, monthly, quarterly or none');
     }
     return orConflict(
       () =>

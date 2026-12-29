@@ -29,7 +29,7 @@ test('P6-04: at 390px, a move is checked off on the Money moves screen', async (
   expect(target?.height).toBeGreaterThanOrEqual(44);
   expect(target?.width).toBeGreaterThanOrEqual(44);
   await savings.click();
-  await expect(left).toContainText('1 of 4 done · $71.76 moved');
+  await expect(left).toContainText('1 of 5 done · $71.76 moved');
 
   await page.getByRole('button', { name: 'Moved a different amount: Checking' }).click();
   await page.screenshot({ path: 'test-results/phone-money-moves-amount.png', fullPage: true });

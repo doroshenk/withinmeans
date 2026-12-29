@@ -197,7 +197,7 @@ describe('P4-02 the Dashboard query', () => {
     ]);
     expect(november?.checkingMovedCents).toBe(6_000);
     expect(data.payments.map((p) => [p.ticker, p.amountCents])).toEqual([['YMAX', 40_000]]);
-    expect(data.settings).toHaveLength(3);
+    expect(data.settings).toHaveLength(4); // F-04: four income types
   });
 
   it('leaves a month not started empty: a preview is not money in or out', async () => {

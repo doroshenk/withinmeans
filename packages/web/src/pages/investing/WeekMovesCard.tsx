@@ -25,6 +25,7 @@ export const HOW: Record<Bucket, string> = {
   checking: 'Transfer to everyday checking',
   reinvest_weekly: 'Spread across your weekly & daily payers',
   reinvest_monthly: 'Spread across your monthly payers',
+  reinvest_quarterly: 'Spread across your quarterly payers',
 };
 
 const STATE_LABEL: Record<MoveWeekState, string> = {

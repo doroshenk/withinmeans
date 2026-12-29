@@ -163,6 +163,26 @@ month's carry-in is $0 on the site.
 the Monday the new month begins. A month opened early with the old button is still wrapped up this
 way, and gets its carry-over then. This includes migration `0019`, which only adds a column.
 
+## Releasing F-04 (quarterly dividends)
+
+This release applies migration `0022_quarterly_dividends.sql`. It is DDL only and additive:
+
+- `split_settings` gets a nullable `reinvest_quarterly_pct` column. Every split saved before it reads
+  0% for reinvest quarterly, so no month's figures change.
+- The checks on holdings' pay frequency, dividend payments' income type, split settings' income type
+  and 100% total, and money moves' and carry-ins' bucket are replaced to accept `quarterly` and
+  `reinvest_quarterly`. No row is rewritten.
+- The old API runs on the new schema for a few minutes during the deploy, and every check still
+  accepts what it writes.
+
+Nothing changes on the site until you set a holding to **Quarterly** (Accounts). Its payments are then
+logged on Investment income's **Quarterly dividends** tab and go all to **Reinvest · quarterly
+payers** until you save another split for quarterly dividends on Allocation settings.
+
+**Rolling back:** redeploying the previous tag is safe only until a quarterly holding, payment, split or
+move is saved. After that the old site cannot read those rows: fix forward with a new release instead,
+and never edit the database by hand.
+
 ## The side-by-side month
 
 Run the site and your Google Sheet together for one full calendar month, starting with the first

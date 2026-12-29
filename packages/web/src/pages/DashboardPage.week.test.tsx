@@ -185,9 +185,21 @@ describe('P4-05 This week on the dashboard (spec §5.13, §6.1)', () => {
         settings: (['options', 'weekly', 'monthly'] as const).map((incomeType) => ({
           effectiveYm: '2026-01',
           incomeType,
-          split: { savings: 25, checking: 25, reinvest_weekly: 25, reinvest_monthly: 25 },
+          split: {
+            savings: 25,
+            checking: 25,
+            reinvest_weekly: 25,
+            reinvest_monthly: 25,
+            reinvest_quarterly: 0,
+          },
         })),
-        carryIn: { savings: 100, checking: 0, reinvest_weekly: 0, reinvest_monthly: 0 },
+        carryIn: {
+          savings: 100,
+          checking: 0,
+          reinvest_weekly: 0,
+          reinvest_monthly: 0,
+          reinvest_quarterly: 0,
+        },
       },
     };
     const { calls, user } = open({ week });

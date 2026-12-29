@@ -1,7 +1,11 @@
 import type { HoldingPayFrequency } from './holdings';
 import { assertCents, formatMoney, subCents, wholeTimes, type Cents } from './money';
 
-export const REINVEST_BUCKETS = ['reinvest_weekly', 'reinvest_monthly'] as const;
+export const REINVEST_BUCKETS = [
+  'reinvest_weekly',
+  'reinvest_monthly',
+  'reinvest_quarterly',
+] as const;
 export type ReinvestBucket = (typeof REINVEST_BUCKETS)[number];
 
 export function isReinvestBucket(bucket: string): bucket is ReinvestBucket {
@@ -12,6 +16,7 @@ export function isReinvestBucket(bucket: string): bucket is ReinvestBucket {
 const BUCKET_FREQUENCIES: Record<ReinvestBucket, readonly HoldingPayFrequency[]> = {
   reinvest_weekly: ['daily', 'weekly'],
   reinvest_monthly: ['monthly'],
+  reinvest_quarterly: ['quarterly'],
 };
 
 /** What a suggestion needs to know about a holding. */

@@ -20,7 +20,7 @@ const empty: AllocationData = {
   currentYm: '2026-11',
   startYm: '2026-11',
   settings: [],
-  income: { options: 0, weekly: 0, monthly: 0 },
+  income: { options: 0, weekly: 0, monthly: 0, quarterly: 0 },
 };
 const existing: AllocationData = {
   ...empty,

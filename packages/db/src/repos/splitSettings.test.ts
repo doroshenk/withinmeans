@@ -23,7 +23,13 @@ beforeEach(async () => {
 const balanced = SPLIT_PRESETS[0]?.splits as SplitSet;
 const before: SplitSet = {
   ...balanced,
-  weekly: { savings: 0, checking: 30, reinvest_weekly: 70, reinvest_monthly: 0 },
+  weekly: {
+    savings: 0,
+    checking: 30,
+    reinvest_weekly: 70,
+    reinvest_monthly: 0,
+    reinvest_quarterly: 0,
+  },
 };
 
 const save = (effectiveYm: string, splits: SplitSet = balanced) =>
@@ -38,6 +44,7 @@ const items = async () =>
       checking: row.checking_pct,
       reinvest_weekly: row.reinvest_weekly_pct,
       reinvest_monthly: row.reinvest_monthly_pct,
+      reinvest_quarterly: row.reinvest_quarterly_pct ?? 0,
     },
   }));
 const months = async () => [...new Set((await items()).map((row) => row.effectiveYm))].sort();
@@ -46,7 +53,7 @@ describe('P3-05 saving splits', () => {
   it('keeps one row for each income type', async () => {
     await save('2026-11');
 
-    expect(await items()).toHaveLength(3);
+    expect(await items()).toHaveLength(4); // F-04: four income types
     for (const type of ['options', 'weekly', 'monthly'] as const) {
       expect(splitsFor(await items(), '2026-11', type)).toEqual(balanced[type]);
     }
@@ -65,7 +72,7 @@ describe('P3-05 saving splits', () => {
     await save('2026-11', before);
     await save('2026-11');
 
-    expect(await items()).toHaveLength(3);
+    expect(await items()).toHaveLength(4); // F-04: four income types
     expect(splitsFor(await items(), '2026-11', 'weekly')?.checking).toBe(25);
   });
 
@@ -95,14 +102,35 @@ describe('P3-05 saving splits', () => {
   });
 
   it.each([
-    { ...balanced, weekly: { savings: 0, checking: 25, reinvest_weekly: 74, reinvest_monthly: 0 } },
     {
       ...balanced,
-      options: { savings: 101, checking: -1, reinvest_weekly: 0, reinvest_monthly: 0 },
+      weekly: {
+        savings: 0,
+        checking: 25,
+        reinvest_weekly: 74,
+        reinvest_monthly: 0,
+        reinvest_quarterly: 0,
+      },
     },
     {
       ...balanced,
-      monthly: { savings: 0.5, checking: 99.5, reinvest_weekly: 0, reinvest_monthly: 0 },
+      options: {
+        savings: 101,
+        checking: -1,
+        reinvest_weekly: 0,
+        reinvest_monthly: 0,
+        reinvest_quarterly: 0,
+      },
+    },
+    {
+      ...balanced,
+      monthly: {
+        savings: 0.5,
+        checking: 99.5,
+        reinvest_weekly: 0,
+        reinvest_monthly: 0,
+        reinvest_quarterly: 0,
+      },
     },
   ])('refuses %o and changes nothing', async (bad) => {
     await save('2026-09', before);
@@ -127,7 +155,7 @@ describe('P3-05 starting splits', () => {
     await start();
 
     expect(await months()).toEqual(['2026-11']);
-    expect(await items()).toHaveLength(3);
+    expect(await items()).toHaveLength(4); // F-04: four income types
   });
 
   it('never overwrite splits that are there', async () => {

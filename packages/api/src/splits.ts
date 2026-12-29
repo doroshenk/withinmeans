@@ -3,10 +3,12 @@ import {
   applyFromYm,
   investmentIncome,
   SPLIT_PRESETS,
+  splitsFor,
   startingSplitsYm,
   today,
   type IncomeByType,
   type saveSplitsInput,
+  type Split,
   type saveStartingSplitsInput,
   type SplitSettingItem,
   monthOf,
@@ -58,9 +60,15 @@ export const saveSplits = (ctx: Ctx, input: z.infer<typeof saveSplitsInput>) =>
       householdMonths(ctx),
       splitSettings.list(ctx.db, ctx.household),
     ]);
+    const effectiveYm = existing.length === 0 ? startYm : applyFromYm(currentYm, input.applyFrom);
+    // A page loaded before F-04 sends no quarterly split: the one in force that month is kept.
+    // splitsFor always has one for quarterly: the starting split when none was saved.
+    const quarterly =
+      input.splits.quarterly ??
+      (splitsFor(existing.map(splitSettingItem), effectiveYm, 'quarterly') as Split);
     await splitSettings.saveFrom(ctx.db, ctx.household, {
-      effectiveYm: existing.length === 0 ? startYm : applyFromYm(currentYm, input.applyFrom),
-      splits: input.splits,
+      effectiveYm,
+      splits: { ...input.splits, quarterly },
     });
   });
 

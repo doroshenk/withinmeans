@@ -27,6 +27,7 @@ const TABS = [
   { id: 'options', label: 'Options premiums' },
   { id: 'weekly', label: 'Weekly & daily dividends' },
   { id: 'monthly', label: 'Monthly dividends' },
+  { id: 'quarterly', label: 'Quarterly dividends' },
 ] as const;
 
 type Tab = (typeof TABS)[number]['id'];

@@ -1035,3 +1035,25 @@ describe('P6-05 review findings: a window narrowed while typing', () => {
     ).toHaveValue('SPY');
   });
 });
+
+describe('F-04 a quarterly payer', () => {
+  const form = () => within(section()).getByRole('form', { name: 'Add a holding' });
+
+  it('a holding can pay quarterly', async () => {
+    const { client, calls } = fakeClient();
+    const user = await open(client);
+
+    for (const [label, value] of Object.entries({
+      Ticker: 'ko',
+      Shares: '10',
+      'Current price': '60',
+    })) {
+      await user.type(within(form()).getByLabelText(label), value);
+    }
+    await user.selectOptions(within(form()).getByLabelText('Pays'), 'Quarterly');
+    await user.click(within(form()).getByRole('button', { name: 'Add holding' }));
+
+    expect(calls.add).toHaveBeenCalledWith(expect.objectContaining({ payFrequency: 'quarterly' }));
+    await waitFor(() => expect(row('KO')).toHaveTextContent('Quarterly'));
+  });
+});

@@ -173,9 +173,21 @@ describe('P4-09 a five-week month', () => {
     settings: (['options', 'weekly', 'monthly'] as const).map((incomeType) => ({
       effectiveYm: '2026-01',
       incomeType,
-      split: { savings: 100, checking: 0, reinvest_weekly: 0, reinvest_monthly: 0 },
+      split: {
+        savings: 100,
+        checking: 0,
+        reinvest_weekly: 0,
+        reinvest_monthly: 0,
+        reinvest_quarterly: 0,
+      },
     })),
-    carryIn: { savings: 1_000, checking: 0, reinvest_weekly: 0, reinvest_monthly: 0 },
+    carryIn: {
+      savings: 1_000,
+      checking: 0,
+      reinvest_weekly: 0,
+      reinvest_monthly: 0,
+      reinvest_quarterly: 0,
+    },
     moves: [],
   };
 

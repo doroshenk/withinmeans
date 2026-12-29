@@ -73,7 +73,7 @@ const box = (name: string) => screen.getByRole('textbox', { name });
 const preview = () => screen.getByRole('region', { name: /^How it splits/ });
 
 describe('P6-03 phone Log income', () => {
-  it('opens a screen with the three type tabs, and closes back to the page', async () => {
+  it('opens a screen with the four type tabs, and closes back to the page', async () => {
     const { user } = await logScreen();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Log income' })).toBeInTheDocument();
@@ -81,6 +81,7 @@ describe('P6-03 phone Log income', () => {
       'Options',
       'Weekly/daily',
       'Monthly',
+      'Quarterly', // F-04
     ]);
 
     await user.click(button('Close'));

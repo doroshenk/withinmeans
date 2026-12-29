@@ -11,6 +11,7 @@ const HEADINGS = {
   options: 'Options premiums',
   weekly: 'Weekly & daily',
   monthly: 'Monthly dividends',
+  quarterly: 'Quarterly dividends',
 } as const;
 
 /** Spec §5.2: each month's splits, newest first. */

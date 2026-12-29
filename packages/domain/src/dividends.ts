@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { tickerInput, type HoldingPayFrequency } from './holdings';
 import { sumCents, type Cents } from './money';
 
-export const DIVIDEND_INCOME_TYPES = ['weekly', 'monthly'] as const;
+export const DIVIDEND_INCOME_TYPES = ['weekly', 'monthly', 'quarterly'] as const;
 export type DividendIncomeType = (typeof DIVIDEND_INCOME_TYPES)[number];
 
 /** $10,000,000 in one payment. */
@@ -33,6 +33,7 @@ const INCOME_TYPE_OF: Record<HoldingPayFrequency, DividendIncomeType | undefined
   daily: 'weekly',
   weekly: 'weekly',
   monthly: 'monthly',
+  quarterly: 'quarterly',
   none: undefined,
 };
 

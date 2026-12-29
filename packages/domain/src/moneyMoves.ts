@@ -55,6 +55,7 @@ export function newMoney(income: IncomeByType, splits: SplitSet): BucketAmounts 
     checking: hundredths('checking'),
     reinvest_weekly: hundredths('reinvest_weekly'),
     reinvest_monthly: hundredths('reinvest_monthly'),
+    reinvest_quarterly: hundredths('reinvest_quarterly'),
   });
 }
 
@@ -63,6 +64,7 @@ const byBucket = <T>(value: (bucket: Bucket) => T): Record<Bucket, T> => ({
   checking: value('checking'),
   reinvest_weekly: value('reinvest_weekly'),
   reinvest_monthly: value('reinvest_monthly'),
+  reinvest_quarterly: value('reinvest_quarterly'),
 });
 
 function weekMoves(

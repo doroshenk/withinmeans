@@ -170,8 +170,9 @@ describe('P6-04 phone Money moves', () => {
     expect(screen.getByText('Week 3 · Nov 15 – 21')).toBeInTheDocument();
     const left = screen.getByRole('region', { name: 'Left to move this week' });
     expect(left).toHaveTextContent('$277.14');
-    expect(left).toHaveTextContent('0 of 4 done · $0.00 moved');
-    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    // F-04: five buckets (was four).
+    expect(left).toHaveTextContent('0 of 5 done · $0.00 moved');
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
     expect(row('Long-term savings')).toHaveTextContent('$71.76');
     expect(row('Checking')).toHaveTextContent('$50.93');
     expect(row('Reinvest · weekly payers')).toHaveTextContent(
@@ -188,7 +189,7 @@ describe('P6-04 phone Money moves', () => {
     expect(row('Checking')).toHaveTextContent('$20.00');
     expect(row('Checking')).toHaveTextContent('$30.93 carries over');
     expect(screen.getByRole('region', { name: 'Left to move this week' })).toHaveTextContent(
-      '1 of 4 done · $20.00 moved',
+      '1 of 5 done · $20.00 moved',
     );
     expect(button('Moved a different amount: Checking')).toBeInTheDocument();
   });
@@ -241,7 +242,7 @@ describe('P6-04 where Money moves opens from', () => {
   it('has a card on the phone Weekly allocation page, and closes back to it', async () => {
     const { user } = open();
     await loaded();
-    expect(openButton()).toHaveTextContent('$277.14 left · 0 of 4 done');
+    expect(openButton()).toHaveTextContent('$277.14 left · 0 of 5 done');
     await user.click(button(/^This week’s money moves/));
     await user.click(button('Close'));
 
@@ -338,5 +339,17 @@ describe('F-03 carry a move over at $0 on phone', () => {
     await movesScreen({ role: 'view' });
 
     expect(screen.queryByRole('button', { name: /^Carry over/ })).toBeNull();
+  });
+});
+
+describe('F-04 five moves on phone', () => {
+  it('lists five moves, and counts them out of five', async () => {
+    await movesScreen();
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    expect(row('Reinvest · quarterly payers')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Left to move this week' })).toHaveTextContent(
+      '0 of 5 done',
+    );
   });
 });

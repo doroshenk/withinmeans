@@ -49,7 +49,13 @@ const startDecember: StartMonthData = {
   ],
   cardsMissing: ['Gas card'],
   weeksNotMoved: [3, 4],
-  carryOut: { savings: 7_176, checking: 5_093, reinvest_weekly: 1_420, reinvest_monthly: 14_025 },
+  carryOut: {
+    savings: 7_176,
+    checking: 5_093,
+    reinvest_weekly: 1_420,
+    reinvest_monthly: 14_025,
+    reinvest_quarterly: 0,
+  },
   carryOutCents: 27_714,
   cardsCarried: [{ nickname: 'Everyday card', cents: 18_743 }],
   nextBills: [{ name: 'Water & sewer', dueDate: '2026-12-18', amountCents: 6_800 }],
@@ -68,9 +74,34 @@ const startDecember: StartMonthData = {
     },
   ],
   splits: {
-    options: { savings: 40, checking: 20, reinvest_weekly: 0, reinvest_monthly: 40 },
-    weekly: { savings: 25, checking: 25, reinvest_weekly: 25, reinvest_monthly: 25 },
-    monthly: { savings: 20, checking: 20, reinvest_weekly: 0, reinvest_monthly: 60 },
+    options: {
+      savings: 40,
+      checking: 20,
+      reinvest_weekly: 0,
+      reinvest_monthly: 40,
+      reinvest_quarterly: 0,
+    },
+    weekly: {
+      savings: 25,
+      checking: 25,
+      reinvest_weekly: 25,
+      reinvest_monthly: 25,
+      reinvest_quarterly: 0,
+    },
+    monthly: {
+      savings: 20,
+      checking: 20,
+      reinvest_weekly: 0,
+      reinvest_monthly: 60,
+      reinvest_quarterly: 0,
+    },
+    quarterly: {
+      savings: 0,
+      checking: 0,
+      reinvest_weekly: 0,
+      reinvest_monthly: 0,
+      reinvest_quarterly: 100,
+    },
   },
 };
 
@@ -149,15 +180,27 @@ describe('P4-06 wrap-up progress', () => {
 });
 
 describe('P4-06 weeks whose money moves are not entered', () => {
-  const only = { savings: 100, checking: 0, reinvest_weekly: 0, reinvest_monthly: 0 };
-  const none = { savings: 0, checking: 0, reinvest_weekly: 0, reinvest_monthly: 0 };
+  const only = {
+    savings: 100,
+    checking: 0,
+    reinvest_weekly: 0,
+    reinvest_monthly: 0,
+    reinvest_quarterly: 0,
+  };
+  const none = {
+    savings: 0,
+    checking: 0,
+    reinvest_weekly: 0,
+    reinvest_monthly: 0,
+    reinvest_quarterly: 0,
+  };
   const month = (done: (1 | 2 | 3 | 4)[], carryIn = none): MonthMoves =>
     moneyMoves({
       income: investmentIncome('2026-11', {
         trades: [],
         dividends: [{ date: '2026-11-17', amountCents: 1_000, incomeType: 'weekly' }],
       }),
-      splits: { options: only, weekly: only, monthly: only },
+      splits: { options: only, weekly: only, monthly: only, quarterly: only },
       carryIn,
       moves: done.map((week) => ({ week, bucket: 'savings', movedCents: 0 })),
     });

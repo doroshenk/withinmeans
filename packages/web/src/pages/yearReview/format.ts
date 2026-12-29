@@ -25,6 +25,7 @@ export const TYPE_LABELS: Record<IncomeType, string> = {
   options: 'Options premiums',
   weekly: 'Weekly & daily dividends',
   monthly: 'Monthly dividends',
+  quarterly: 'Quarterly dividends',
 };
 
 /** The line under each of the four totals. */

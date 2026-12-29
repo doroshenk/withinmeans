@@ -32,7 +32,7 @@ const RECURRING = [
 
 /** A month whose weeks 1 holds all of its movable income. */
 const monthIncome = (...weeks: IncomeByType[]): MonthIncome => {
-  const none = { options: 0, weekly: 0, monthly: 0 };
+  const none = { options: 0, weekly: 0, monthly: 0, quarterly: 0 };
   const week = (movable: IncomeByType) => ({ shown: movable, totalCents: 0, movable });
   return {
     weeks: {
@@ -202,9 +202,9 @@ describe('P3-10 bills covered by investment income (spec §5.7)', () => {
 describe('P3-10 the planned checking share (spec §5.7)', () => {
   it('T10: November planned checking share = $396.57', () => {
     const income = monthIncome(
-      { options: 96_000, weekly: 0, monthly: 0 },
-      { options: 0, weekly: 27_873, monthly: 0 },
-      { options: 0, weekly: 0, monthly: 67_445 },
+      { options: 96_000, weekly: 0, monthly: 0, quarterly: 0 },
+      { options: 0, weekly: 27_873, monthly: 0, quarterly: 0 },
+      { options: 0, weekly: 0, monthly: 67_445, quarterly: 0 },
     );
 
     expect(plannedCheckingCents(income, balanced)).toBe(39_657);
@@ -212,11 +212,36 @@ describe('P3-10 the planned checking share (spec §5.7)', () => {
 
   it('rounds once over the month, halves up', () => {
     const half: SplitSet = {
-      options: { savings: 50, checking: 50, reinvest_weekly: 0, reinvest_monthly: 0 },
-      weekly: { savings: 50, checking: 50, reinvest_weekly: 0, reinvest_monthly: 0 },
-      monthly: { savings: 50, checking: 50, reinvest_weekly: 0, reinvest_monthly: 0 },
+      options: {
+        savings: 50,
+        checking: 50,
+        reinvest_weekly: 0,
+        reinvest_monthly: 0,
+        reinvest_quarterly: 0,
+      },
+      weekly: {
+        savings: 50,
+        checking: 50,
+        reinvest_weekly: 0,
+        reinvest_monthly: 0,
+        reinvest_quarterly: 0,
+      },
+      monthly: {
+        savings: 50,
+        checking: 50,
+        reinvest_weekly: 0,
+        reinvest_monthly: 0,
+        reinvest_quarterly: 0,
+      },
+      quarterly: {
+        savings: 50,
+        checking: 50,
+        reinvest_weekly: 0,
+        reinvest_monthly: 0,
+        reinvest_quarterly: 0,
+      },
     };
-    const one = { options: 1, weekly: 0, monthly: 0 };
+    const one = { options: 1, weekly: 0, monthly: 0, quarterly: 0 };
 
     // Three halves of a cent: 1.5¢ rounds to 2¢, not three roundings to 3¢.
     expect(plannedCheckingCents(monthIncome(one, one, one), half)).toBe(2);
@@ -232,9 +257,9 @@ describe('P3-10 the planned checking share (spec §5.7)', () => {
       weeks: {
         ...income.weeks,
         2: {
-          shown: { options: -5_000, weekly: 0, monthly: 0 },
+          shown: { options: -5_000, weekly: 0, monthly: 0, quarterly: 0 },
           totalCents: -5_000,
-          movable: { options: 0, weekly: 0, monthly: 0 },
+          movable: { options: 0, weekly: 0, monthly: 0, quarterly: 0 },
         },
       },
     };

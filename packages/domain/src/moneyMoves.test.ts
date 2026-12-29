@@ -20,13 +20,15 @@ const amounts = (
   checking: number,
   reinvest_weekly: number,
   reinvest_monthly: number,
-): BucketAmounts => ({ savings, checking, reinvest_weekly, reinvest_monthly });
+  reinvest_quarterly = 0,
+): BucketAmounts => ({ savings, checking, reinvest_weekly, reinvest_monthly, reinvest_quarterly });
 
 const NOTHING = amounts(0, 0, 0, 0);
 const balanced = (SPLIT_PRESETS[0] as (typeof SPLIT_PRESETS)[number]).splits;
 /** Every income type split the same way. */
 const same = (split: BucketAmounts): SplitSet => ({
   options: split,
+  quarterly: split,
   weekly: split,
   monthly: split,
 });
@@ -93,41 +95,46 @@ const column = (
 describe('P3-06 new money by bucket', () => {
   it('adds up each income type’s share, then rounds each bucket once', () => {
     // November week 3: checking is 308.75 + 4,784 cents, rounded once.
-    expect(newMoney({ options: 0, weekly: 1_235, monthly: 23_920 }, balanced)).toEqual(
-      amounts(7_176, 5_093, 926, 11_960),
-    );
+    expect(
+      newMoney({ options: 0, weekly: 1_235, monthly: 23_920, quarterly: 0 }, balanced),
+    ).toEqual(amounts(7_176, 5_093, 926, 11_960));
   });
 
   it('Rounding leftover cent goes to the bucket with the largest share', () => {
     // 10 cents at 25/45/15/15 rounds to 3 + 5 + 2 + 2 = 12: checking gives the 2 back.
-    expect(newMoney({ options: 10, weekly: 0, monthly: 0 }, same(amounts(25, 45, 15, 15)))).toEqual(
-      amounts(3, 3, 2, 2),
-    );
+    expect(
+      newMoney({ options: 10, weekly: 0, monthly: 0, quarterly: 0 }, same(amounts(25, 45, 15, 15))),
+    ).toEqual(amounts(3, 3, 2, 2));
     // 101 cents at 20/20/20/40 rounds to 20 + 20 + 20 + 40 = 100: the monthly bucket takes 1.
     expect(
-      newMoney({ options: 101, weekly: 0, monthly: 0 }, same(amounts(20, 20, 20, 40))),
+      newMoney(
+        { options: 101, weekly: 0, monthly: 0, quarterly: 0 },
+        same(amounts(20, 20, 20, 40)),
+      ),
     ).toEqual(amounts(20, 20, 20, 41));
   });
 
   it('the largest share is the largest across income types; the first wins when level', () => {
     // Week 1: four half cents round up, 2 over, off savings ($342.575, the largest).
-    expect(newMoney({ options: 53_000, weekly: 13_434, monthly: 43_525 }, balanced)).toEqual(
-      amounts(34_256, 22_664, 20_676, 32_363),
-    );
-    expect(newMoney({ options: 1, weekly: 0, monthly: 0 }, same(amounts(0, 50, 50, 0)))).toEqual(
-      amounts(0, 0, 1, 0),
-    );
+    expect(
+      newMoney({ options: 53_000, weekly: 13_434, monthly: 43_525, quarterly: 0 }, balanced),
+    ).toEqual(amounts(34_256, 22_664, 20_676, 32_363));
+    expect(
+      newMoney({ options: 1, weekly: 0, monthly: 0, quarterly: 0 }, same(amounts(0, 50, 50, 0))),
+    ).toEqual(amounts(0, 0, 1, 0));
   });
 
   it('never takes a bucket below $0 to give back rounding', () => {
     // 2 cents at a quarter each rounds to 1 each, 2 over.
-    expect(newMoney({ options: 2, weekly: 0, monthly: 0 }, same(amounts(25, 25, 25, 25)))).toEqual(
-      amounts(0, 0, 1, 1),
-    );
+    expect(
+      newMoney({ options: 2, weekly: 0, monthly: 0, quarterly: 0 }, same(amounts(25, 25, 25, 25))),
+    ).toEqual(amounts(0, 0, 1, 1));
   });
 
   it('is nothing when nothing came in', () => {
-    expect(newMoney({ options: 0, weekly: 0, monthly: 0 }, balanced)).toEqual(NOTHING);
+    expect(newMoney({ options: 0, weekly: 0, monthly: 0, quarterly: 0 }, balanced)).toEqual(
+      NOTHING,
+    );
   });
 });
 
@@ -156,7 +163,7 @@ describe('P3-06 money moves, week by week', () => {
     expect(result.weeks[1].totals.carryOutCents).toBe(3_270);
     expect(column(result, 2, 'carryInCents')).toEqual(column(result, 1, 'carryOutCents'));
     expect(result.weeks[2].totals.movedCents).toBe(56_915);
-    expect(result.weeks[2].doneCount).toBe(4);
+    expect(result.weeks[2].doneCount).toBe(5); // F-04: all five checked off, reinvest quarterly at $0
     expect(result.carryInCents).toBe(7_235);
     expect(result.movedCents).toBe(170_839);
   });
@@ -189,7 +196,7 @@ describe('P3-06 money moves, week by week', () => {
     const result = month([{ week: 1, bucket: 'savings', movedCents: 0 }]);
 
     expect(result.weeks[1].buckets.savings).toMatchObject({ done: true, carryOutCents: 34_256 });
-    // F-03: it counts as done ("{done} of 4 done"), and all of it is the next week's carry-in.
+    // F-03: it counts as done ("{done} of 5 done"), and all of it is the next week's carry-in.
     expect(result.weeks[1].doneCount).toBe(1);
     expect(result.weeks[2].buckets.savings.carryInCents).toBe(34_256);
   });

@@ -457,6 +457,7 @@ describe('P3-01 labels', () => {
       daily: 'Daily',
       weekly: 'Weekly',
       monthly: 'Monthly',
+      quarterly: 'Quarterly', // F-04
       none: 'None',
     });
   });

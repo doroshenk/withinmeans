@@ -351,3 +351,36 @@ describe('P4-06 the Start banner', () => {
     expect(screen.queryByRole('button', { name: 'Start December' })).not.toBeInTheDocument();
   });
 });
+
+describe('F-04 quarterly dividends on the dashboard', () => {
+  const withKo: DashboardData = {
+    ...dashboard2026,
+    payments: [
+      ...dashboard2026.payments,
+      { id: 'q1', ticker: 'KO', date: '2026-11-16', amountCents: 12_000, incomeType: 'quarterly' },
+    ],
+  };
+
+  it('charts quarterly dividends with the other types, in words too', async () => {
+    open('owner', withKo);
+    await loaded();
+    const region = screen.getByRole('region', { name: 'Investment income, by type' });
+    const words = within(
+      screen.getByRole('list', { name: 'Investment income by type, in words' }),
+    ).getAllByRole('listitem');
+
+    expect(region).toHaveTextContent('Quarterly $120');
+    expect(words[10]).toHaveTextContent(
+      'Nov: options $960.00, weekly $278.73, monthly $674.45, quarterly $120.00',
+    );
+  });
+
+  it('shows reinvest quarterly among where it went', async () => {
+    open('owner', withKo);
+    await loaded();
+
+    expect(screen.getByRole('region', { name: 'Where it went' })).toHaveTextContent(
+      'Reinvest · quarterly payers',
+    );
+  });
+});
