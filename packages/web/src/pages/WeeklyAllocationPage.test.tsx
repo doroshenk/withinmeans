@@ -441,7 +441,22 @@ describe('F-03 carry a move over at $0', () => {
     // Available, and all of it carries over.
     expect(within(row).getAllByRole('cell', { name: '$71.76' })).toHaveLength(2);
     expect(row).toHaveTextContent('Moved');
+    expect(
+      screen.getByRole('textbox', { name: 'You moved: Long-term savings, week 3' }),
+    ).toHaveValue('0.00');
     expect(carryOver('Long-term savings, week 3')).not.toBeInTheDocument();
+  });
+
+  it('carries a $0 move into the next week', async () => {
+    const { user } = open({
+      ...novemberIncome,
+      moves: [...novemberIncome.moves, { week: 3, bucket: 'savings', movedCents: 0 }],
+    });
+    await loaded();
+    await user.click(weekHead(4));
+    const next = within(weekCard(4)).getByRole('row', { name: /^Long-term savings/ });
+
+    expect(within(next).getAllByRole('cell')[0]).toHaveTextContent('$71.76');
   });
 
   it('is offered only on a move not done, with money to move', async () => {

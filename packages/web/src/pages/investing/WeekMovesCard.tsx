@@ -162,6 +162,8 @@ function MoveRow({ ym, week, bucket, row, holdings, client, changeable, act }: M
 
   const commit = (box: HTMLInputElement) => {
     if (!typed.current) return;
+    // Reset before saving: a refused save puts the saved amount back, and leaving the box again
+    // without typing doesn't retry it.
     typed.current = false;
     const movedCents = parseDollars(box.value);
     if (box.value.trim() === '' || movedCents === undefined || movedCents < 0) {

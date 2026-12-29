@@ -189,6 +189,9 @@ describe('P3-06 money moves, week by week', () => {
     const result = month([{ week: 1, bucket: 'savings', movedCents: 0 }]);
 
     expect(result.weeks[1].buckets.savings).toMatchObject({ done: true, carryOutCents: 34_256 });
+    // F-03: it counts as done ("{done} of 4 done"), and all of it is the next week's carry-in.
+    expect(result.weeks[1].doneCount).toBe(1);
+    expect(result.weeks[2].buckets.savings.carryInCents).toBe(34_256);
   });
 
   it('a move larger than what is now available carries the difference as owed', () => {
