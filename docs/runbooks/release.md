@@ -179,6 +179,10 @@ Nothing changes on the site until you set a holding to **Quarterly** (Accounts).
 logged on Investment income's **Quarterly dividends** tab and go all to **Reinvest · quarterly
 payers** until you save another split for quarterly dividends on Allocation settings.
 
+**Rolling back:** redeploying the previous tag is safe only until a quarterly holding, payment, split or
+move is saved. After that the old site cannot read those rows: fix forward with a new release instead,
+and never edit the database by hand.
+
 ## The side-by-side month
 
 Run the site and your Google Sheet together for one full calendar month, starting with the first

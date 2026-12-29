@@ -593,7 +593,7 @@ Tone rules:
   1. **Home:** the month verdict (in / out / kept, spent bar), the checking forecast line, and This week with inline actions.
   2. **Paychecks:** "It landed — mark received" opens a bottom sheet with a large amount field, the date (early or on time) and Mark received. Afterward it shows the new money-in total, the difference from expected, and Undo.
   3. **Log income:** type tabs (Options, Weekly/daily, Monthly, Quarterly), ticker chips, a Mon–Fri grid for daily payers, a large amount field, "Same as Tue" chips and a live split preview. For options, the premium screen leads on to strike and expiration.
-  4. **Money moves:** the amount left to move with a progress bar, then 4 checkable moves with suggestions and "Moved a different amount".
+  4. **Money moves:** the amount left to move with a progress bar, then 5 checkable moves with suggestions and "Moved a different amount".
 - **Every other page** stacks into a single column: tables become cards and charts scroll sideways.
 - **Forms** open as bottom sheets with numeric keyboards (`inputmode="decimal"`).
 

@@ -174,3 +174,35 @@ describe('P3-08 money moves API', () => {
     expect(await rows()).toHaveLength(1);
   });
 });
+
+describe('F-04 the reinvest quarterly bucket through the API', () => {
+  /** November with a quarterly payer that paid $50.00 in week 3, all of it to reinvest quarterly. */
+  async function withQuarterly() {
+    const owner = await november();
+    await owner.addHolding({
+      ticker: 'KO',
+      payFrequency: 'quarterly',
+      sharesMicro: 1_000_000,
+      priceCents: 2_500,
+    });
+    await owner.logDividend({ ticker: 'KO', date: '2026-11-17', amountCents: 5_000 });
+    return owner;
+  }
+  const quarterly = { ym: '2026-11', week: 3, bucket: 'reinvest_quarterly' } as const;
+
+  it('checks off, and unchecks, a reinvest quarterly move', async () => {
+    const owner = await withQuarterly();
+
+    expect(await owner.checkOffMove({ ...quarterly, movedCents: 1_000 })).toEqual({
+      movedCents: 1_000,
+    });
+    await owner.uncheckMove(quarterly);
+    expect(await rows()).toEqual([]);
+  });
+
+  it('“Use” buys quarterly payers with what reinvest quarterly has', async () => {
+    const owner = await withQuarterly();
+
+    expect(await owner.applyMoveSuggestion(quarterly)).toEqual({ movedCents: 5_000 });
+  });
+});
