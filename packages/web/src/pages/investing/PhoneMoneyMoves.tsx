@@ -167,6 +167,17 @@ function MoveCard({
             )}
           </p>
         )}
+        {changeable && !row.done && row.availableCents > 0 && (
+          <button
+            type="button"
+            className="link-button"
+            aria-label={`Carry over: ${where}`}
+            disabled={act.saving}
+            onClick={() => void act.act(() => client.checkOffMove.mutate({ ...at, movedCents: 0 }))}
+          >
+            Carry over
+          </button>
+        )}
         {changeable && something && <DifferentAmount at={at} row={row} client={client} act={act} />}
         <Messages problem={act.problem} notice={act.notice} />
       </div>

@@ -250,6 +250,7 @@ carryIn[w+1][b] = carryOut[w][b]
 - Round each bucket's `new` amount to cents, once, over all income types (halves up). If rounding leaves a cent over or short, the bucket with the largest share of that week's new money takes the difference (the first of savings, checking, reinvest weekly, reinvest monthly when level). No bucket's new amount goes below $0: what the largest can't give back, the next largest does.
 - **Checking off a move** records `moved = available` by default.
 - **"Moved a different amount"** lets the user enter less than available, and the rest carries over. Moving more than available is rejected.
+- **"Carry over"** (F-03) checks the move off at $0.00, so everything available carries over: into the next week, or from the month's last week into the next month. Entering $0.00 as the amount moved does the same. It is offered on a move that isn't done and has money available.
 - Unchecking a move deletes its moved amount.
 - Moves can be checked off or unchecked only in a month that has been started and isn't closed (§5.11), and only once the month has splits.
 - What a week moves comes out of every later week. Moving more in an earlier week than a later checked-off move leaves over is rejected: uncheck the later one first, or enter less.
@@ -528,7 +529,7 @@ Its own screen since F-02 (owner, Dec 9, 2026); before, these were part of §6.6
 
 - **Money moves:**
   - Carry-in from the previous month.
-  - A card for each week (4 or 5), the current week open: 4 bucket rows, each with available, a suggestion, a "Use" button, an amount moved and a done checkbox. A total row.
+  - A card for each week (4 or 5), the current week open: 4 bucket rows, each with available, a suggestion, a "Use" button, a "Carry over" button (§5.4), an amount moved and a done checkbox. A total row.
   - Carry-out to the next month.
 - **Prices panel:** §5.5, next to the suggestions it drives.
 - A month navigator; past and future months as in §6.6.
