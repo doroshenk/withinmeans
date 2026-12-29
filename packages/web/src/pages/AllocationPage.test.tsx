@@ -235,3 +235,57 @@ describe('P3-05 Allocation settings', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
   });
 });
+
+describe('F-04 quarterly dividends and reinvest quarterly', () => {
+  it('shows four splits, each with five percentages, quarterly going all to reinvest quarterly', async () => {
+    open({ income: { ...data.income, quarterly: 12_000 } });
+
+    const quarterly = await card('Quarterly dividends');
+    expect(percent(quarterly, 'Reinvest · quarterly payers')).toHaveValue(100);
+    expect(percent(quarterly, 'Long-term savings')).toHaveValue(0);
+    expect(quarterly).toHaveTextContent('Preview with November’s $120.00');
+    const options = await card('Options premiums');
+    expect(within(options).getAllByRole('spinbutton')).toHaveLength(5);
+    expect(percent(options, 'Reinvest · quarterly payers')).toHaveValue(0);
+  });
+
+  it('saves the fifth percentage and the quarterly splits', async () => {
+    const { user, client } = open();
+    const options = await card('Options premiums');
+
+    await type(user, percent(options, 'Reinvest · monthly payers'), '10');
+    await type(user, percent(options, 'Reinvest · quarterly payers'), '10');
+    await user.click(screen.getByRole('button', { name: 'Save splits' }));
+
+    expect(client.saveSplits.mutate).toHaveBeenCalledWith({
+      applyFrom: 'next',
+      splits: {
+        ...balanced,
+        options: {
+          savings: 40,
+          checking: 20,
+          reinvest_weekly: 20,
+          reinvest_monthly: 10,
+          reinvest_quarterly: 10,
+        },
+        quarterly: {
+          savings: 0,
+          checking: 0,
+          reinvest_weekly: 0,
+          reinvest_monthly: 0,
+          reinvest_quarterly: 100,
+        },
+      },
+    });
+  });
+
+  it('the history shows five figures for each split', async () => {
+    open();
+
+    const history = await screen.findByRole('table', { name: 'Splits by month' });
+    const [header, , november] = within(history).getAllByRole('row');
+    expect(header).toHaveTextContent('Quarterly');
+    expect(november).toHaveTextContent('40 · 20 · 20 · 20 · 0');
+    expect(november).toHaveTextContent('0 · 0 · 0 · 0 · 100');
+  });
+});

@@ -76,12 +76,12 @@ async function onRecurring(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('P3-09 the sidebar money-moves card', () => {
-  it('Sidebar card shows "{done} of 4 done · ${total} ready to move" for the current week', async () => {
+  it('Sidebar card shows "{done} of 5 done · ${total} ready to move" for the current week', async () => {
     const user = start({ incomePage: { query: () => Promise.resolve(novemberIncome) } });
     await onRecurring(user);
 
     expect(await within(card()).findByText('Week 3 · Nov 15 – 21')).toBeInTheDocument();
-    expect(card()).toHaveTextContent('0 of 4 done · $277.14 ready to move');
+    expect(card()).toHaveTextContent('0 of 5 done · $277.14 ready to move');
   });
 
   // F-02: this week's moves are on Weekly allocation now (was Investment income).
@@ -123,7 +123,7 @@ describe('P3-09 the sidebar money-moves card', () => {
     );
 
     expect(await within(card()).findByText('$205.38')).toBeInTheDocument();
-    expect(card()).toHaveTextContent('1 of 4 done · $205.38 ready to move');
+    expect(card()).toHaveTextContent('1 of 5 done · $205.38 ready to move');
   });
 
   it('says there is nothing to move yet', async () => {

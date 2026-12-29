@@ -198,7 +198,13 @@ describe('P3-09 empty and view-only', () => {
     const { user } = open(novemberIncome, 'view');
     await loaded();
 
-    for (const tab of ['Options premiums', 'Weekly & daily dividends', 'Monthly dividends']) {
+    // F-04: and quarterly.
+    for (const tab of [
+      'Options premiums',
+      'Weekly & daily dividends',
+      'Monthly dividends',
+      'Quarterly dividends',
+    ]) {
       await user.click(screen.getByRole('tab', { name: tab }));
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
@@ -332,5 +338,61 @@ describe('F-02 the money moves have moved to Weekly allocation', () => {
     expect(
       screen.queryByRole('button', { name: /^This week’s money moves/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('F-04 quarterly dividends', () => {
+  const withKo: IncomeData = {
+    ...novemberIncome,
+    holdings: [
+      ...novemberIncome.holdings,
+      {
+        id: 'KO',
+        ticker: 'KO',
+        payFrequency: 'quarterly',
+        sharesMicro: 1_000_000,
+        priceCents: 6_000,
+        priceUpdatedOn: '2026-11-15',
+      },
+    ],
+    payments: [
+      ...novemberIncome.payments,
+      {
+        id: 'KO 2026-11-16',
+        ticker: 'KO',
+        date: '2026-11-16',
+        amountCents: 4_850,
+        incomeType: 'quarterly',
+      },
+    ],
+  };
+
+  it('has a Quarterly dividends tab that logs a quarterly payer’s payment', async () => {
+    const { user, client } = open(withKo);
+    await loaded();
+
+    await user.click(screen.getByRole('tab', { name: 'Quarterly dividends' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Quarterly dividends' });
+    expect(panel).toHaveTextContent('Quarterly dividends total');
+    expect(panel).toHaveTextContent('$48.50');
+    const form = within(panel).getByRole('form', { name: 'Log a payment' });
+    expect(within(form).getByLabelText('Ticker')).toHaveDisplayValue('KO');
+    await user.type(within(form).getByLabelText('Amount'), '12.00');
+    await user.click(within(form).getByRole('button', { name: 'Save payment' }));
+
+    expect(client.logDividend.mutate).toHaveBeenCalledWith({
+      ticker: 'KO',
+      date: '2026-11-18',
+      amountCents: 1_200,
+    });
+  });
+
+  it('monthly payers are not offered on the quarterly tab', async () => {
+    const { user } = open(withKo);
+    await loaded();
+
+    await user.click(screen.getByRole('tab', { name: 'Quarterly dividends' }));
+    const form = screen.getByRole('form', { name: 'Log a payment' });
+    expect(within(form).queryByRole('option', { name: 'CONY' })).not.toBeInTheDocument();
   });
 });

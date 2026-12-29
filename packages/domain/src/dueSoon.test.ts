@@ -232,7 +232,7 @@ describe('P4-05 money moves and options', () => {
     expect(items({ income: withMoney })).toMatchObject([
       {
         title: 'Week 3 money moves',
-        detail: '0 of 4 done',
+        detail: '0 of 5 done', // F-04: five buckets (was 4)
         date: TODAY,
         amountCents: 12_269,
         // F-02: moves open on Weekly allocation (was Investment income).

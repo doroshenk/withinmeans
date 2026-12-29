@@ -238,3 +238,21 @@ describe('P6-06 "View last year in review" from a new year', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('F-04 quarterly dividends in the review', () => {
+  it('lists quarterly dividends by type, and reinvest quarterly where it went', async () => {
+    open('owner', {
+      ...yearReview2026,
+      payments: [
+        ...yearReview2026.payments,
+        { id: 'q', ticker: 'KO', date: '2026-03-16', amountCents: 50_000, incomeType: 'quarterly' },
+      ],
+    });
+    await loaded();
+
+    expect(region('Investment income').getByText('Quarterly dividends')).toBeInTheDocument();
+    expect(
+      region('Investment income').getAllByText('Reinvest · quarterly payers'),
+    ).not.toHaveLength(0);
+  });
+});

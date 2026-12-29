@@ -89,7 +89,7 @@ describe('P3-05 splits API', () => {
       currentYm: '2026-11',
       startYm: '2026-11',
       settings: [],
-      income: { options: 0, weekly: 0, monthly: 0 },
+      income: { options: 0, weekly: 0, monthly: 0, quarterly: 0 }, // F-04: quarterly too
     });
   });
 
@@ -99,7 +99,13 @@ describe('P3-05 splits API', () => {
     await owner.saveStartingSplits({ preset: 'balanced' });
 
     const { settings } = await owner.allocationPage();
-    expect(settings.map((s) => s.effectiveYm)).toEqual(['2026-11', '2026-11', '2026-11']);
+    // F-04: a fourth row, quarterly.
+    expect(settings.map((s) => s.effectiveYm)).toEqual([
+      '2026-11',
+      '2026-11',
+      '2026-11',
+      '2026-11',
+    ]);
     expect(splitsFor(settings, '2026-11', 'monthly')).toEqual(balanced.monthly);
     await expect(owner.saveStartingSplits({ preset: 'build_savings' })).rejects.toMatchObject({
       code: 'CONFLICT',
@@ -152,6 +158,7 @@ describe('P3-05 splits API', () => {
       options: 24_600,
       weekly: 0,
       monthly: 5_000,
+      quarterly: 0, // F-04
     });
   });
 
@@ -160,6 +167,70 @@ describe('P3-05 splits API', () => {
     await owner.saveStartingSplits({ preset: 'balanced' });
 
     expect((await (await caller('sub-other')).allocationPage()).settings).toEqual([]);
-    expect((await (await caller('sub-view')).allocationPage()).settings).toHaveLength(3);
+    // F-04: four income types.
+    expect((await (await caller('sub-view')).allocationPage()).settings).toHaveLength(4);
+  });
+});
+
+describe('F-04 quarterly dividends through the API', () => {
+  it('a quarterly payer’s dividend is quarterly income in the preview', async () => {
+    const owner = await caller('sub-owner');
+    await owner.addHolding({
+      ticker: 'KO',
+      payFrequency: 'quarterly',
+      sharesMicro: 1_000_000,
+      priceCents: 6_000,
+    });
+    await owner.logDividend({ ticker: 'KO', date: '2026-11-17', amountCents: 4_850 });
+
+    expect((await owner.allocationPage()).income).toEqual({
+      options: 0,
+      weekly: 0,
+      monthly: 0,
+      quarterly: 4_850,
+    });
+  });
+
+  it('saves quarterly splits and the fifth percentage', async () => {
+    const owner = await caller('sub-owner');
+    const splits: SplitSet = {
+      ...balanced,
+      options: { ...balanced.options, reinvest_monthly: 10, reinvest_quarterly: 10 },
+      quarterly: {
+        savings: 20,
+        checking: 0,
+        reinvest_weekly: 0,
+        reinvest_monthly: 0,
+        reinvest_quarterly: 80,
+      },
+    };
+
+    await owner.saveSplits({ applyFrom: 'this', splits });
+
+    const { settings } = await owner.allocationPage();
+    expect(splitsFor(settings, '2026-11', 'options')).toEqual(splits.options);
+    expect(splitsFor(settings, '2026-11', 'quarterly')).toEqual(splits.quarterly);
+  });
+
+  it('a save from an older page, without quarterly splits, keeps the quarterly split in force', async () => {
+    const owner = await caller('sub-owner');
+    const quarterly = {
+      savings: 20,
+      checking: 0,
+      reinvest_weekly: 0,
+      reinvest_monthly: 0,
+      reinvest_quarterly: 80,
+    };
+    await owner.saveSplits({ applyFrom: 'this', splits: { ...balanced, quarterly } });
+    const four = { savings: 40, checking: 20, reinvest_weekly: 20, reinvest_monthly: 20 };
+
+    await owner.saveSplits({
+      applyFrom: 'next',
+      splits: { options: four, weekly: four, monthly: four },
+    } as never);
+
+    const { settings } = await owner.allocationPage();
+    expect(splitsFor(settings, '2026-12', 'options')).toEqual({ ...four, reinvest_quarterly: 0 });
+    expect(splitsFor(settings, '2026-12', 'quarterly')).toEqual(quarterly);
   });
 });

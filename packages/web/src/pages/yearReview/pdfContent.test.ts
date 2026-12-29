@@ -175,3 +175,18 @@ describe('P5-03 the PDF content (spec §5.12)', () => {
     expect(JSON.stringify(pdfContent(yearReview2026))).not.toContain('→');
   });
 });
+
+describe('F-04 quarterly dividends in the PDF', () => {
+  it('lists quarterly dividends and reinvest quarterly', () => {
+    const content = pdfContent({
+      ...data2025,
+      payments: [
+        ...data2025.payments,
+        { id: 'q', ticker: 'KO', date: '2025-03-17', amountCents: 50_000, incomeType: 'quarterly' },
+      ],
+    });
+
+    expect(words(content, 'investment')).toContain('Quarterly dividends');
+    expect(words(content, 'investment')).toContain('Reinvest · quarterly payers');
+  });
+});
