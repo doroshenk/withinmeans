@@ -120,7 +120,7 @@ const empty: IncomeData = {
 };
 
 describe('P3-09 the sidebar money-moves card', () => {
-  it('Sidebar card shows "{done} of 4 done · ${total} ready to move" for the current week', () => {
+  it('Sidebar card shows "{done} of 5 done · ${total} ready to move" for the current week', () => {
     expect(movesCard(november)).toEqual({
       kind: 'ready',
       week: 3,
